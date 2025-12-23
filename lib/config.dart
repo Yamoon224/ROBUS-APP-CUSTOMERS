@@ -1,0 +1,25 @@
+const appTitle = 'Robus';
+// const apiUrl = 'https://robus.home.ci/api/v1/';
+// const path = 'https://robus.home.ci';
+// const path = 'http://10.0.2.2:9800';
+
+const apiUrl = 'http://api2.robus.africa/api/v1/';
+const path = 'http://api2.robus.africa';
+const pathPublic = 'http://api2.robus.africa/public';
+
+// Pusher
+const pusherAppId = '1475349';
+const pusherAppKey = '6def2bf59050804f7478';
+const pusherAppSecret = '04fa158e7fa941dc81ff';
+const pusherHost = '04fa158e7fa941dc81ff';
+const pusherPort = 443;
+const pusherScheme = 'https';
+const pusherAppCluster = 'eu';
+
+// Developper
+const devName = 'Anani Eric';
+const devEmail = 'ananieric16@gmail.com';
+
+// Other
+const robusPhone = '+2250502069491';
+const whatsApp = '+2250711745881';

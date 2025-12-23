@@ -1,0 +1,136 @@
+class FactureModel {
+  late int id;
+  late String provider;
+  late String nameFacture;
+  late String type;
+  late String description;
+  late String percent;
+  late String amount;
+  late String reference;
+  late String numberDecoderFacture;
+  late String idInvoiceFacture;
+  late String offerFacture;
+  late String numberContractFacture;
+  late String numberPhoneFacture;
+  late String paiementChoixPhone;
+  late String factureChoixType;
+  late String devise;
+  late String status;
+  late String dateCreated;
+  late String dateTreatment;
+  late String solde;
+  // Command
+  late String cardIdCommand;
+  late String phoneCommand;
+  late String emailCommand;
+  late String adressCommand;
+  late String providerCommand;
+  // Envoi
+  late String numberPhoneEnvoi;
+  late String walletReceiverEnvoi;
+  late String userSenderEnvoi;
+  late String userPhoneSenderEnvoi;
+  late String userReceiverEnvoi;
+  late String userPhoneReceiverEnvoi;
+  // Transfert
+  late String userSenderTransfert;
+  late String userPhoneSenderTransfert;
+  late String countrySenderTransfert;
+  late String amountReceiverTransfert;
+  late String userReceiverTransfert;
+  late String userPhoneReceiverTransfert;
+  late String walletReceiverTransfert;
+  late String countryReceiverTransfert;
+  // Versement
+  late String numberCompteVersement;
+  late String clientFullnameVersement;
+  late String clientPhoneVersement;
+  // Rechargement
+  late String nameRechargement;
+  late String numCarteRechargement;
+  // Credit
+  late String phoneCredit;
+  late String choiseType;
+
+  FactureModel({
+    required this.id,
+    required this.provider,
+    required this.nameFacture,
+    required this.type,
+    required this.description,
+    required this.percent,
+    required this.amount,
+    required this.reference,
+    required this.numberDecoderFacture,
+    required this.idInvoiceFacture,
+    required this.offerFacture,
+    required this.numberContractFacture,
+    required this.numberPhoneFacture,
+    required this.paiementChoixPhone,
+    required this.factureChoixType,
+    required this.devise,
+    required this.status,
+    required this.dateCreated,
+    required this.dateTreatment,
+    required this.solde,
+    // Command
+    this.cardIdCommand = '',
+    this.phoneCommand = '',
+    this.emailCommand = '',
+    this.adressCommand = '',
+    this.providerCommand = '',
+    // Envoi
+    this.numberPhoneEnvoi = '',
+    this.walletReceiverEnvoi = '',
+    this.userSenderEnvoi = '',
+    this.userPhoneSenderEnvoi = '',
+    this.userReceiverEnvoi = '',
+    this.userPhoneReceiverEnvoi = '',
+    // Transfert
+    this.userSenderTransfert = '',
+    this.userPhoneSenderTransfert = '',
+    this.countrySenderTransfert = '',
+    this.amountReceiverTransfert = '',
+    this.userReceiverTransfert = '',
+    this.userPhoneReceiverTransfert = '',
+    this.walletReceiverTransfert = '',
+    this.countryReceiverTransfert = '',
+    // Versement
+    this.numberCompteVersement = '',
+    this.clientFullnameVersement = '',
+    this.clientPhoneVersement = '',
+    // Rechargement
+    this.nameRechargement = '',
+    this.numCarteRechargement = '',
+    // Credit
+    this.phoneCredit = '',
+    this.choiseType = '',
+
+  });
+
+  factory FactureModel.fromJson(Map<String, dynamic> json) {
+    return FactureModel(
+      id: json['id'],
+      provider: json['provider'] ?? '',
+      nameFacture: json['name'] ?? '',
+      type: json['type'] ?? '',
+      amount: json['amount'] ?? '',
+      reference: json['Reference'] ?? '',
+      description: json['description'] ?? '',
+      percent: json['payment_cost_percent'] ?? '',
+      numberDecoderFacture: json['number_decoder'] ?? '',
+      idInvoiceFacture: json['id_invoice'] ?? '',
+      offerFacture: json['offer'] ?? '',
+      choiseType: json['choose_transaction'] ?? 'Transfert',
+      numberContractFacture: json['number_contract'] ?? '',
+      numberPhoneFacture: json['number_phone'] ?? '',
+      paiementChoixPhone: json['paiementChoix_phone'] ?? '',
+      factureChoixType: json['factureChoix_type'] ?? '',
+      devise: json['devise'] ?? '',
+      status: json['status'] ?? '',
+      dateCreated: json['date_created'] ?? '',
+      dateTreatment: json['date_treatment'] ?? '',
+      solde: json['solde_account'] ?? '',
+    );
+  }
+}

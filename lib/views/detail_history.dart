@@ -1,0 +1,851 @@
+import 'dart:convert';
+
+import 'package:date_format/date_format.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:provider/provider.dart';
+import 'package:robus/constant.dart';
+import 'package:robus/providers/combine.dart';
+import 'package:robus/settings/color.dart';
+import 'package:robus/settings/path.dart';
+import 'package:robus/views/layouts/navbar.dart';
+
+class DetailHistory extends StatefulWidget {
+  final dynamic item;
+
+  const DetailHistory({super.key, required this.item});
+
+  @override
+  State<DetailHistory> createState() => _DetailHistoryState();
+}
+
+class _DetailHistoryState extends State<DetailHistory> {
+  String _formatDate(String date) {
+    if (date.isNotEmpty) {
+      try {
+        final converted = DateTime.parse(date);
+        return formatDate(converted, [
+          dd,
+          '/',
+          mm,
+          '/',
+          yyyy,
+          ' à ',
+          HH,
+          ':',
+          nn,
+        ]);
+      } catch (e) {
+        return date;
+      }
+    }
+    return '';
+  }
+
+  final commissionTypes = [
+    'Commission sur Moneys',
+    'Commission sur Paiements',
+    'Commission sur Transactions',
+    'Commission sur Crédits',
+    'Commission sur International',
+    'Commission sur Rechargements',
+    'Commission sur Depots',
+    'Commission sur Retraits',
+    'Commission sur Commande de carte',
+    'Commission sur Virements',
+    'COMMISSION',
+  ];
+
+  Color _getAmountColor(CombineProvider provider) {
+    if (widget.item.type == 'COMMISSION') {
+      return AppColors.red;
+    }
+
+    final isReceiver =
+        widget.item.walletReceiverEnvoi == provider.wallet ||
+        widget.item.walletReceiverTransfert == provider.wallet;
+
+    if (isReceiver) {
+      return Colors.green.shade700;
+    } else {
+      return AppColors.red;
+    }
+  }
+
+  String _getAmountPrefix(CombineProvider provider) {
+    final isReceiver =
+        widget.item.walletReceiverEnvoi == provider.wallet ||
+        widget.item.walletReceiverTransfert == provider.wallet;
+
+    if (widget.item.type == 'Compense') {
+      return '-';
+    }
+
+    if (widget.item.type == 'Commission sur Moneys' ||
+        widget.item.type == 'Commission sur Paiements' ||
+        widget.item.type == 'Commission sur Transactions' ||
+        widget.item.type == 'Commission sur Crédits' ||
+        widget.item.type == 'Commission sur International' ||
+        widget.item.type == 'Commission sur Rechargements' ||
+        widget.item.type == 'Commission sur Depots' ||
+        widget.item.type == 'Commission sur Retraits' ||
+        widget.item.type == 'Commission sur Commande de carte' ||
+        widget.item.type == 'COMMISSION' ||
+        widget.item.type == 'Commission sur Virements') {
+      return '+';
+    }
+
+    if (isReceiver &&
+        (widget.item.type == 'Transfert' ||
+            widget.item.type == 'Transfert international' ||
+            widget.item.type == 'Depot' ||
+            widget.item.type == 'Réequilibrage')) {
+      return '+';
+    }
+
+    if (!isReceiver && widget.item.type == 'Retrait') {
+      return '+';
+    }
+
+    return '-';
+  }
+
+  Widget _buildStatusIcon(CombineProvider provider) {
+    final size = MediaQuery.of(context).size.shortestSide * 0.15;
+
+    if (widget.item.type == 'Réequilibrage') {
+      final isReceiver =
+          widget.item.walletReceiverEnvoi == provider.wallet ||
+          widget.item.walletReceiverTransfert == provider.wallet;
+
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isReceiver
+              ? Colors.green.withOpacity(0.1)
+              : Colors.red.withOpacity(0.1),
+          border: Border.all(
+            color: isReceiver ? Colors.green : Colors.red,
+            width: 2,
+          ),
+        ),
+        child: Icon(
+          isReceiver ? Icons.arrow_downward : Icons.arrow_upward,
+          color: isReceiver ? Colors.green : Colors.red,
+          size: size * 0.6,
+        ),
+      );
+    }
+
+    if (widget.item.status == 'SUCCESS') {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.green.withOpacity(0.1),
+          border: Border.all(color: Colors.green, width: 2),
+        ),
+        child: Icon(Icons.check_circle, color: Colors.green, size: size * 0.6),
+      );
+    }
+
+    if (widget.item.status == 'ERROR' || widget.item.status == 'FAILED') {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.red.withOpacity(0.1),
+          border: Border.all(color: Colors.red, width: 2),
+        ),
+        child: Icon(Icons.error_outline, color: Colors.red, size: size * 0.6),
+      );
+    }
+
+    if (widget.item.status == 'PENDING') {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.orange.withOpacity(0.1),
+          border: Border.all(color: Colors.orange, width: 2),
+        ),
+        child: Icon(Icons.schedule, color: Colors.orange, size: size * 0.6),
+      );
+    }
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.grey.withOpacity(0.1),
+        border: Border.all(color: Colors.grey, width: 2),
+      ),
+      child: Icon(Icons.info_outline, color: Colors.grey, size: size * 0.6),
+    );
+  }
+
+  Widget _buildInfoCard({
+    required String title,
+    required String value,
+    IconData? icon,
+    Color? iconColor,
+  }) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Colors.grey.shade200, width: 1),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: icon != null
+            ? Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color:
+                      iconColor?.withOpacity(0.1) ??
+                      Colors.grey.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: iconColor ?? Colors.grey, size: 18),
+              )
+            : null,
+        title: Text(
+          title,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.grey.shade600,
+          ),
+        ),
+        subtitle: Text(
+          value,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: CommonVariable.color,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAmountSection(CombineProvider provider) {
+    final bool isCommission = commissionTypes.contains(widget.item.type);
+
+    final bool isReceiver =
+        widget.item.walletReceiverEnvoi == provider.wallet ||
+        widget.item.walletReceiverTransfert == provider.wallet ||
+        isCommission;
+
+    final bool isWithdraw = widget.item.type == 'Retrait';
+
+    final Color amountColor = isCommission || isReceiver
+        ? Colors.green
+        : Colors.red;
+
+    final String prefix = isCommission || isReceiver ? '+' : '-';
+
+    String amountText;
+    String subTitle;
+    String title;
+
+    // 🔹 TITRE
+    if (isCommission) {
+      title = 'Commission gagnée';
+    } else if (isWithdraw) {
+      title = 'Montant retiré';
+    } else if (isReceiver) {
+      title = 'Montant reçu';
+    } else {
+      title = 'Montant envoyé';
+    }
+
+    // 🔹 MONTANT
+    if (isCommission) {
+      amountText = '${widget.item.amount} ${widget.item.devise ?? ''}';
+      subTitle = widget.item.type;
+    } else if (widget.item.type == 'Compense') {
+      amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
+      subTitle = widget.item.description ?? '';
+    } else if (isReceiver &&
+        (widget.item.type == 'Transfert' ||
+            widget.item.type == 'Transfert international' ||
+            widget.item.type == 'Depot' ||
+            widget.item.type == 'Réequilibrage')) {
+      amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
+      subTitle = widget.item.description ?? '';
+    } else {
+      amountText = '${widget.item.amount} ${widget.item.devise ?? ''}';
+      subTitle = widget.item.description ?? widget.item.type;
+    }
+
+    return Card(
+      margin: const EdgeInsets.all(16),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$prefix $amountText',
+              style: TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                color: amountColor,
+                fontFamily: 'Roboto-Bold',
+              ),
+            ),
+            if (subTitle.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                subTitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: amountColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                widget.item.type,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: amountColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildTransactionDetails(CombineProvider provider) {
+    final details = <Widget>[];
+
+    // Informations de base
+    if (widget.item.type != 'COMMISSION') {
+      details.add(_buildSectionHeader('Détails de la transaction'));
+
+      if (widget.item.amount != null && widget.item.amount != '') {
+        final bool isCommission = commissionTypes.contains(widget.item.type);
+
+        final bool isIncoming =
+            widget.item.walletReceiverEnvoi == provider.wallet ||
+            widget.item.walletReceiverTransfert == provider.wallet ||
+            isCommission;
+
+        final bool isWithdraw = widget.item.type == 'Retrait';
+
+        String title;
+        if (isCommission) {
+          title = 'Commission remonté';
+        } else if (isWithdraw) {
+          title = 'Montant retiré';
+        } else if (isIncoming) {
+          title = 'Montant reçu';
+        } else if (widget.item.provider == '1XBET' ||
+            widget.item.provider == 'UV Wave') {
+          title = widget.item.type;
+        } else {
+          title = 'Montant envoyé';
+        }
+
+        IconData icon;
+        Color iconColor;
+
+        if (isCommission) {
+          icon = Icons.attach_money_rounded;
+          iconColor = Colors.deepPurple;
+        } else if (isIncoming) {
+          icon = Icons.download_rounded;
+          iconColor = Colors.green;
+        } else {
+          icon = Icons.upload_rounded;
+          iconColor = Colors.red;
+        }
+
+        details.add(
+          _buildInfoCard(
+            title: title,
+            value: '${widget.item.amount} ${widget.item.devise ?? ''}',
+            icon: icon,
+            iconColor: iconColor,
+          ),
+        );
+      }
+
+      if (widget.item.type == 'Réequilibrage') {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: widget.item.amountDrawal,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
+      if (widget.item.solde != null &&
+          widget.item.solde != '' &&
+          widget.item.type != 'Réequilibrage') {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
+      if (!commissionTypes.contains(widget.item.type) &&
+          widget.item.description != null &&
+          widget.item.description!.isNotEmpty)
+        if (widget.item.percent != null && widget.item.percent != '') {
+          details.add(
+            _buildInfoCard(
+              title: 'Commission',
+              value: widget.item.percent,
+              icon: Icons.percent,
+              iconColor: Colors.orange,
+            ),
+          );
+        }
+    }
+
+    if (!commissionTypes.contains(widget.item.type)) {
+      final specificInfo = _buildSpecificInfo(provider);
+      details.add(_buildSectionHeader('Informations supplémentaires'));
+      details.addAll(specificInfo);
+    }
+
+    return details;
+  }
+
+  List<Widget> _buildSpecificInfo(CombineProvider provider) {
+    final info = <Widget>[];
+    final isReceiver =
+        widget.item.walletReceiverEnvoi == provider.wallet ||
+        widget.item.walletReceiverTransfert == provider.wallet;
+
+    // Command
+    _addIfNotEmpty(
+      info,
+      'Type de carte',
+      widget.item.providerCommand,
+      Icons.credit_card,
+    );
+    _addIfNotEmpty(
+      info,
+      'Numéro de carte',
+      widget.item.cardIdCommand,
+      Icons.numbers,
+    );
+    _addIfNotEmpty(info, 'Téléphone', widget.item.phoneCommand, Icons.phone);
+
+    if (isReceiver) {
+      _addIfNotEmpty(
+        info,
+        'Expéditeur',
+        widget.item.userSenderEnvoi ?? widget.item.userSenderTransfert,
+        Icons.person_outline,
+      );
+      _addIfNotEmpty(
+        info,
+        'Téléphone expéditeur',
+        widget.item.userPhoneSenderEnvoi ??
+            widget.item.userPhoneSenderTransfert,
+        Icons.phone,
+      );
+      _addIfNotEmpty(
+        info,
+        'Nom & Prénom',
+        widget.item.userSenderEnvoi ?? widget.item.userSenderEnvoi,
+        Icons.person,
+      );
+
+      _addIfNotEmpty(
+        info,
+        'Type de transaction',
+        widget.item.choiseType ?? 'Transfert',
+        _getTransactionTypeIcon(widget.item.choiseType),
+      );
+
+      if (widget.item.countrySenderTransfert != null &&
+          widget.item.countrySenderTransfert != '') {
+        info.add(
+          _buildInfoCard(
+            title: 'Pays expéditeur',
+            value: widget.item.countrySenderTransfert,
+            icon: Icons.flag,
+            iconColor: Colors.blue,
+          ),
+        );
+      }
+    } else {
+      if (widget.item.type == 'Push' || widget.item.type == 'Tresort Money') {
+        _addIfNotEmpty(
+          info,
+          'Nom & Prénom',
+          widget.item.full_name,
+          Icons.person,
+        );
+      }
+
+      if (widget.item.provider == "UBA" ||
+          widget.item.provider == "GT BANK" ||
+          widget.item.provider == "VERSUS BANK" ||
+          widget.item.provider == "NSIA" ||
+          widget.item.provider == "ATLANTIQUE BANQUE" ||
+          widget.item.provider == "BNI" ||
+          widget.item.provider == "SGBCI" ||
+          widget.item.provider == "SIB" ||
+          widget.item.provider == "BANK OF AFRICA(BOA)" ||
+          widget.item.provider == "AFG" ||
+          widget.item.provider == "BDA" ||
+          widget.item.provider == "BRIDGE BANK" ||
+          widget.item.provider == "ORABANK") {
+        _addIfNotEmpty(
+          info,
+          'Numéro du compte',
+          widget.item.numberDecoder,
+          Icons.account_balance,
+          iconColor: Colors.blue,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Code banque',
+          widget.item.idInvoice,
+          Icons.business,
+          iconColor: Colors.indigo,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Clé RIB',
+          widget.item.offer,
+          Icons.vpn_key,
+          iconColor: Colors.green,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Code guichet',
+          widget.item.numberContract,
+          Icons.confirmation_number,
+          iconColor: Colors.orange,
+        );
+      }
+
+      if (widget.item.provider == "Bank send") {
+        _addIfNotEmpty(
+          info,
+          'Nom du bénéficiaire',
+          widget.item.userNameBenef,
+          Icons.person, // plus logique pour un nom
+          iconColor: Colors.blue,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Téléphone du bénéficiaire',
+          widget.item.userPhoneReceiverEnvoi,
+          Icons.phone, // icône téléphone
+          iconColor: Colors.blue,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Numéro de la pièce',
+          widget.item.userPiece,
+          Icons.credit_card, // pièce d'identité ou carte
+          iconColor: Colors.indigo,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Date de validation',
+          widget.item.userValidated,
+          Icons.date_range, // icône calendrier
+          iconColor: Colors.indigo,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Numéro du compte',
+          widget.item.userNumCompte,
+          Icons.account_balance_wallet, // compte bancaire
+          iconColor: Colors.indigo,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Numéro SWIFT',
+          widget.item.userSwit,
+          Icons.vpn_key, // clé pour SWIFT
+          iconColor: Colors.green,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Pays destinataire',
+          widget.item.userCountryDesti,
+          Icons.public, // globe pour pays
+          iconColor: Colors.orange,
+        );
+      }
+
+      _addIfNotEmpty(
+        info,
+        'Destinataire',
+        widget.item.userReceiverEnvoi ?? widget.item.userReceiverTransfert,
+        Icons.person,
+      );
+      _addIfNotEmpty(
+        info,
+        'Téléphone destinataire',
+        widget.item.userPhoneReceiverEnvoi ??
+            widget.item.userPhoneReceiverTransfert,
+        Icons.phone,
+      );
+      if (widget.item.countryReceiverTransfert != null &&
+          widget.item.countryReceiverTransfert != '') {
+        info.add(
+          _buildInfoCard(
+            title: 'Pays destinataire',
+            value: widget.item.countryReceiverTransfert,
+            icon: Icons.flag,
+            iconColor: Colors.blue,
+          ),
+        );
+      }
+    }
+
+    // Facture
+    _addIfNotEmpty(
+      info,
+      'Numéro facture',
+      widget.item.idInvoiceFacture,
+      Icons.receipt,
+    );
+    _addIfNotEmpty(
+      info,
+      'Contrat',
+      widget.item.numberContractFacture,
+      Icons.description,
+    );
+    _addIfNotEmpty(info, 'Offre', widget.item.offerFacture, Icons.sell);
+
+    return info;
+  }
+
+  void _addIfNotEmpty(
+    List<Widget> list,
+    String title,
+    String? value,
+    IconData icon, {
+    Color? iconColor,
+  }) {
+    if (value != null && value.isNotEmpty && value != 'null') {
+      list.add(
+        _buildInfoCard(
+          title: title,
+          value: value,
+          icon: icon,
+          iconColor: iconColor,
+        ),
+      );
+    }
+  }
+
+  IconData _getTransactionTypeIcon(String? type) {
+    final value = (type ?? '').toLowerCase();
+
+    if (value.contains('retrait')) {
+      return Icons.account_balance_wallet_outlined;
+    } else if (value.contains('transfert')) {
+      return Icons.swap_horiz_rounded;
+    } else if (value.contains('depot')) {
+      return Icons.south_west_rounded;
+    } else {
+      return Icons.compare_arrows_rounded; // fallback
+    }
+  }
+
+  Widget _buildMetadataSection() {
+    final metadata = <Widget>[];
+
+    if (widget.item.dateTreatment != null && widget.item.dateTreatment != '') {
+      metadata.add(
+        _buildInfoCard(
+          title: 'Date et heure',
+          value: _formatDate(widget.item.dateTreatment),
+          icon: Icons.calendar_today,
+          iconColor: Colors.purple,
+        ),
+      );
+    }
+
+    if (widget.item.reference != null &&
+        widget.item.reference != '' &&
+        widget.item.type != 'COMMISSION') {
+      metadata.add(
+        _buildInfoCard(
+          title: 'Référence',
+          value: widget.item.reference,
+          icon: Icons.tag,
+          iconColor: Colors.blue,
+        ),
+      );
+    }
+
+    if (widget.item.status != null && widget.item.status != '') {
+      Color statusColor;
+      IconData statusIcon;
+
+      switch (widget.item.status) {
+        case 'SUCCESS':
+          statusColor = Colors.green;
+          statusIcon = Icons.check_circle;
+          break;
+        case 'ERROR':
+        case 'FAILED':
+          statusColor = Colors.red;
+          statusIcon = Icons.error;
+          break;
+        case 'PENDING':
+          statusColor = Colors.orange;
+          statusIcon = Icons.schedule;
+          break;
+        default:
+          statusColor = Colors.grey;
+          statusIcon = Icons.info;
+      }
+
+      metadata.add(
+        _buildInfoCard(
+          title: 'Statut',
+          value: widget.item.status,
+          icon: statusIcon,
+          iconColor: statusColor,
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [_buildSectionHeader('Informations générales'), ...metadata],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final combineProvider = Provider.of<CombineProvider>(context);
+
+    return Scaffold(
+      appBar: const NavBar(back: true),
+      body: Column(
+        children: [
+          // Header avec icône de statut
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade50,
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(24),
+                bottomRight: Radius.circular(24),
+              ),
+            ),
+            child: Column(
+              children: [
+                _buildStatusIcon(combineProvider),
+                const SizedBox(height: 16),
+                Center(
+                  child: Text(
+                    widget.item.type,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.grey.shade800,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                if (!commissionTypes.contains(widget.item.type) &&
+                    widget.item.description != null &&
+                    widget.item.description!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Text(
+                      widget.item.description!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade600,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // Contenu principal
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                _buildAmountSection(combineProvider),
+                ..._buildTransactionDetails(combineProvider),
+                _buildMetadataSection(),
+                const SizedBox(height: 32),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
