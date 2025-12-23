@@ -125,23 +125,19 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
     }
   }
 
+Future<void> _makePhoneCall(String phoneNumber) async {
+  final cleanedPhone = phoneNumber.replaceAll(RegExp(r'[^0-9+]'), '');
+  final uri = Uri.parse('tel:$cleanedPhone');
 
-  Future<void> _makePhoneCall(String phoneNumber) async {
-    final cleanedPhone = phoneNumber.replaceAll(RegExp(r'[^0-9+]'), '');
-    final url = 'tel:$cleanedPhone';
-    
-    if (await canLaunchUrl(Uri.parse(url))) {
-      await launchUrl(Uri.parse(url));
-    } else {
-      // Afficher un toast d'erreur
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Impossible de lancer l\'appel'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+  if (!await launchUrl(
+    uri,
+    mode: LaunchMode.externalApplication,
+  )) {
+    throw 'Impossible de lancer l’appel';
   }
+}
+
+
 
   void _showSDDetails(BuildContext context, SousDistributeur sd) {
     showModalBottomSheet(
@@ -203,16 +199,9 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
                 child: sd.image != null && sd.image!.isNotEmpty
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(32),
-                        child: Image.network(
-                          sd.image!,
-                          fit: BoxFit.cover,
-                        ),
+                        child: Image.network(sd.image!, fit: BoxFit.cover),
                       )
-                    : Icon(
-                        Icons.person,
-                        size: 30,
-                        color: _primaryColor,
-                      ),
+                    : Icon(Icons.person, size: 30, color: _primaryColor),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -247,11 +236,15 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildDetailItem('📍 Localisation', sd.location, Icons.location_on_outlined),
+              _buildDetailItem(
+                '📍 Localisation',
+                sd.location,
+                Icons.location_on_outlined,
+              ),
               const SizedBox(height: 16),
-              _buildDetailItem('📞 Téléphone', sd.phone, Icons.phone_outlined),
+              _buildPhoneItem('📞 Téléphone', sd.phone, Icons.phone_outlined),
               const SizedBox(height: 16),
-            
+
               if (sd.zone != null && sd.zone!.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 _buildDetailItem('🏷️ Zone', sd.zone!, Icons.place_outlined),
@@ -260,64 +253,12 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
           ),
 
           const SizedBox(height: 32),
-
-          // Boutons d'action
-          Row(
-            children: [
-              // Bouton Appeler
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _makePhoneCall(sd.phone);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  icon: Icon(Icons.call, size: 20),
-                  label: Text(
-                    'Appeler',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              
-              // Bouton Message
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    // Implémenter l'envoi de message
-                    Navigator.pop(context);
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _primaryColor,
-                    side: BorderSide(color: _primaryColor),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  icon: Icon(Icons.message_outlined, size: 20),
-                  label: Text(
-                    'Message',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
   }
 
-    Widget _buildDetailItem(String label, String value, IconData icon) {
+  Widget _buildDetailItem(String label, String value, IconData icon) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -329,10 +270,7 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
             children: [
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade600,
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 4),
               Text(
@@ -349,12 +287,59 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
       ],
     );
   }
-  
- Widget _buildSDCard(SousDistributeur sd, int index) {
+
+  Widget _buildPhoneItem(String label, String value, IconData icon) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: Colors.grey.shade600),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey.shade900,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+        GestureDetector(
+          onTap: () => _makePhoneCall(value),
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: _primaryColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _primaryColor.withOpacity(0.2)),
+            ),
+            child: Icon(Icons.call_outlined, size: 18, color: _primaryColor),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSDCard(SousDistributeur sd, int index) {
     return GestureDetector(
       onTap: () => _showSDDetails(context, sd),
       child: Container(
-        margin: EdgeInsets.fromLTRB(16, 8, 16, index == _filteredSdList.length - 1 ? 16 : 8),
+        margin: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          index == _filteredSdList.length - 1 ? 16 : 8,
+        ),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
@@ -365,10 +350,7 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
               offset: const Offset(0, 6),
             ),
           ],
-          border: Border.all(
-            color: Colors.grey.shade100,
-            width: 1,
-          ),
+          border: Border.all(color: Colors.grey.shade100, width: 1),
         ),
         child: Column(
           children: [
@@ -405,15 +387,11 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
                               },
                             ),
                           )
-                        : Icon(
-                            Icons.person,
-                            size: 28,
-                            color: _primaryColor,
-                          ),
+                        : Icon(Icons.person, size: 28, color: _primaryColor),
                   ),
-                  
+
                   const SizedBox(width: 16),
-                  
+
                   // Infos principales
                   Expanded(
                     child: Column(
@@ -427,86 +405,15 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
                             color: Colors.grey.shade900,
                           ),
                         ),
-                        
+
                         const SizedBox(height: 4),
-                        
-                        // Badges
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            // Type d'utilisateur
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _primaryColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: _primaryColor.withOpacity(0.2),
-                                ),
-                              ),
-                              child: Text(
-                                sd.typeUsers,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: _primaryColor,
-                                ),
-                              ),
-                            ),
-                            
-                            // Statut actif
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: sd.isActive 
-                                    ? Colors.green.withOpacity(0.1)
-                                    : Colors.red.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: sd.isActive 
-                                      ? Colors.green.withOpacity(0.2)
-                                      : Colors.red.withOpacity(0.2),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: sd.isActive ? Colors.green : Colors.red,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    sd.isActive ? 'Actif' : 'Inactif',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: sd.isActive ? Colors.green : Colors.red,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-            
+
             // Divider
             Container(
               height: 1,
@@ -521,7 +428,7 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
                 ),
               ),
             ),
-            
+
             // Détails de contact
             Padding(
               padding: const EdgeInsets.all(20),
@@ -549,9 +456,9 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
                       ),
                     ],
                   ),
-                  
+
                   const SizedBox(height: 12),
-                  
+
                   // Téléphone avec bouton d'appel
                   Row(
                     children: [
@@ -592,7 +499,7 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
                       ),
                     ],
                   ),
-                                                        
+
                   // Indicateur de clic
                   const SizedBox(height: 16),
                   Row(
@@ -658,7 +565,8 @@ class _SDLocationsPageState extends State<SDLocationsPage> {
                         color: Colors.grey.shade900,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Rechercher un SD...',
+                        hintText:
+                            'Rechercher un par ville , quartier , communes...',
                         hintStyle: TextStyle(
                           color: Colors.grey.shade500,
                           fontSize: 14,

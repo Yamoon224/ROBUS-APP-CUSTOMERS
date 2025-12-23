@@ -107,7 +107,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   int _selectedIndex = 0;
   bool _isRefreshing = false;
   final bool _isExtended = false;
-  static const int _pageSize = 15;
+  static const int _pageSize = 10;
   String _historyKey(dynamic item) =>
       '${item.type}_${item.id}_${item.dateCreated}';
   final Set<String> _loadedKeys = {};
@@ -266,9 +266,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = _getServiceColor(index);
 
-    // Taille plus grande pour les icônes
-    final iconContainerSize = gridWidth * 0.55; // plus grand
-    final iconSize = gridWidth * 0.35; // plus grand
+    // 🔹 Tailles proportionnelles
+    final iconContainerSize = gridWidth * 0.65; // container plus grand
+    final iconSize = gridWidth * 0.45; // icône plus grande
+    final titleFontSize = gridWidth * 0.12; // texte plus lisible
+    final badgeFontSize = gridWidth * 0.09; // badge plus lisible
+    final badgePaddingH = gridWidth * 0.15;
+    final badgePaddingV = gridWidth * 0.04;
 
     return Material(
       color: Colors.transparent,
@@ -283,7 +287,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             );
           }
         },
-        splashColor: accentColor.withOpacity(0.1),
+        splashColor: accentColor.withOpacity(0.15),
         highlightColor: accentColor.withOpacity(0.05),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -293,8 +297,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               width: iconContainerSize,
               height: iconContainerSize,
               decoration: BoxDecoration(
-                color: accentColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(16),
+                color: accentColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Center(
                 child: item['image'] != null && item['image'] != ''
@@ -309,15 +313,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               ),
             ),
 
-            SizedBox(height: gridWidth * 0.05), // un peu d’espace
+            SizedBox(height: gridWidth * 0.06), // espacement
             // Titre
             Text(
               _getServiceTitle(item['title']),
               style: TextStyle(
-                fontSize: gridWidth * 0.11,
+                fontSize: titleFontSize,
                 fontWeight: FontWeight.w700,
                 color: isDark ? Colors.grey.shade300 : Colors.grey.shade800,
-                height: 1.1, // interligne réduit pour rester compact
+                height: 1.15,
               ),
               maxLines: 3,
               textAlign: TextAlign.center,
@@ -327,22 +331,20 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             // Badge "Nouveau"
             if (_isNewService(item['title']))
               Container(
-                margin: EdgeInsets.only(
-                  top: gridWidth * 0.02,
-                ), // un peu plus d’espace
+                margin: EdgeInsets.only(top: gridWidth * 0.025),
                 padding: EdgeInsets.symmetric(
-                  horizontal: gridWidth * 0.12, // badge plus large
-                  vertical: gridWidth * 0.03, // badge plus haut
+                  horizontal: badgePaddingH,
+                  vertical: badgePaddingV,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.green.shade100,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Nouveau',
                   style: TextStyle(
                     color: Colors.green.shade800,
-                    fontSize: gridWidth * 0.08, // texte plus grand
+                    fontSize: badgeFontSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -352,7 +354,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       ),
     );
   }
-
   String _getServiceTitle(String title) {
     switch (title) {
       case 'Factures':
@@ -639,9 +640,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       _currentPageIds.clear();
       _currentPageItems.clear();
       _loadedKeys.clear();
-      combineService.getOffers(context);
-      combineService.getNotifications(context);
-      combineService.getKYCFile(context);
      await _loadInitialData(); 
       _pagingController.refresh();
     } catch (e) {
@@ -748,7 +746,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     provider.setHistoryLoading(true);
 
     try {
-      await Future.wait([getDashboard(), getProvider(), faqs(), pusher()]);
+
+      combineService.getOffers(context);
+      combineService.getNotifications(context);
+      combineService.getKYCFile(context);
+
+      await Future.wait([getDashboard() , getProvider(), faqs(), pusher()]);
     } catch (e) {
       debugPrint('Erreur background: $e');
     } finally {
@@ -1298,7 +1301,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             builder: (context, constraints) {
                               final width = MediaQuery.of(context).size.width;
                               final horizontalPadding = 16.0;
-                              final spacing = 7.0;
+                              final spacing = 8.0;
                               final crossAxisCount = 4; // toujours 4 par ligne
 
                               final gridWidth =
@@ -1310,7 +1313,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               final childAspectRatio =
                                   gridWidth /
                                   (gridWidth *
-                                      1.1); // plus haut pour icône + texte
+                                      1.3); // plus haut pour icône + texte
 
                               return Container(
                                 margin: EdgeInsets.symmetric(

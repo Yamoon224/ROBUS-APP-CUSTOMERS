@@ -33,7 +33,7 @@ import 'package:robus/widets/splash.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Configuration initiale
   _initializeApp();
 }
@@ -52,14 +52,12 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-       providers: [
+      providers: [
         ChangeNotifierProvider.value(value: DatabaseHelper()),
         ChangeNotifierProvider.value(value: CombineProvider()),
       ],
       child: Consumer<DatabaseHelper>(
-        builder: (ctx, auth, _) => ConnectivityAppWrapper(
-          app: _buildApp(),
-        ),
+        builder: (ctx, auth, _) => ConnectivityAppWrapper(app: _buildApp()),
       ),
     );
   }
@@ -78,20 +76,20 @@ class MyApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
         ],
-        supportedLocales: const [
-          Locale('fr', 'FR'),
-          Locale('en', 'US'),
-        ],
+        supportedLocales: const [Locale('fr', 'FR'), Locale('en', 'US')],
         locale: const Locale('fr', 'FR'),
         home: const SplashScreenPage(),
         builder: (context, child) {
-          return EasyLoading.init()(context, child);
+          // ⚡ On ignore le textScaleFactor pour l’UI fixe
+          final mediaQuery = MediaQuery.of(context);
+          return MediaQuery(
+            data: mediaQuery.copyWith(textScaleFactor: 1.0),
+            child: EasyLoading.init()(context, child),
+          );
         },
         routes: _buildRoutes(),
         onUnknownRoute: (settings) {
-          return MaterialPageRoute(
-            builder: (context) => const HomePage(),
-          );
+          return MaterialPageRoute(builder: (context) => const HomePage());
         },
       ),
     );
@@ -165,7 +163,10 @@ class MyApp extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color.fromRGBO(203, 120, 13, 1), width: 2),
+          borderSide: const BorderSide(
+            color: Color.fromRGBO(203, 120, 13, 1),
+            width: 2,
+          ),
         ),
         contentPadding: const EdgeInsets.all(16),
       ),
@@ -185,16 +186,8 @@ class MyApp extends StatelessWidget {
           fontWeight: FontWeight.bold,
           color: Colors.black,
         ),
-        bodyLarge: TextStyle(
-          fontSize: 16,
-          color: Colors.black87,
-          height: 1.5,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: 14,
-          color: Colors.black54,
-          height: 1.5,
-        ),
+        bodyLarge: TextStyle(fontSize: 16, color: Colors.black87, height: 1.5),
+        bodyMedium: TextStyle(fontSize: 14, color: Colors.black54, height: 1.5),
         labelLarge: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
@@ -205,16 +198,16 @@ class MyApp extends StatelessWidget {
   }
 
   Map<String, WidgetBuilder> _buildRoutes() => {
-        SplashScreenPage.routeName: (context) => const SplashScreenPage(),
-        HomePage.routeName: (context) => const HomePage(),
-        LoginPage.routeName: (context) => const LoginPage(),
-        RegisterPage.routeName: (context) => const RegisterPage(),
-        HistoryPage.routeName: (context) => const HistoryPage(),
-        ProfilePage.routeName: (context) => const ProfilePage(),
-        UpdateAccountPage.routeName: (context) => const UpdateAccountPage(),
-        KYCPage.routeName: (context) => const KYCPage(),
-        Convertisseur.routeName: (context) => const Convertisseur(),
-        Pin.routeName: (context) => const Pin(),
-        UpdatePassword.routeName: (context) => const UpdatePassword(),
-      };
+    SplashScreenPage.routeName: (context) => const SplashScreenPage(),
+    HomePage.routeName: (context) => const HomePage(),
+    LoginPage.routeName: (context) => const LoginPage(),
+    RegisterPage.routeName: (context) => const RegisterPage(),
+    HistoryPage.routeName: (context) => const HistoryPage(),
+    ProfilePage.routeName: (context) => const ProfilePage(),
+    UpdateAccountPage.routeName: (context) => const UpdateAccountPage(),
+    KYCPage.routeName: (context) => const KYCPage(),
+    Convertisseur.routeName: (context) => const Convertisseur(),
+    Pin.routeName: (context) => const Pin(),
+    UpdatePassword.routeName: (context) => const UpdatePassword(),
+  };
 }

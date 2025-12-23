@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:robus/config.dart';
+import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/widets/SendMoneyPage.dart';
 import '../constant.dart';
 import '../providers/combine.dart';
@@ -19,10 +20,13 @@ class Solde extends StatefulWidget {
 class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   MobileScannerController? _scannerController;
+  final DatabaseHelper _databaseHelper = DatabaseHelper();
   bool _isScanning = false;
-  bool _scannerActive = true; // Nouveau: contrôle l'état actif du scanner
+  bool _scannerActive = true;
   int _scanCount = 0;
-  BuildContext? _scannerContext; // Pour garder le contexte du scanner
+  BuildContext? _scannerContext;
+  String? _lastScannedCode; // Pour éviter les scans en double
+  DateTime? _lastScanTime; // Dernier temps de scan
 
   @override
   void initState() {
@@ -32,11 +36,34 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
       vsync: this,
     );
 
+    _initializeScanner();
+  }
+
+  void _initializeScanner() {
     _scannerController = MobileScannerController(
       detectionSpeed: DetectionSpeed.normal,
       facing: CameraFacing.back,
       torchEnabled: false,
+      returnImage: false,
+      detectionTimeoutMs: 2000, // Timeout pour éviter les blocages
     );
+  }
+
+  void _restartScanner() {
+    if (_scannerController != null) {
+      _scannerController!.dispose();
+      _scannerController = null;
+    }
+
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        setState(() {
+          _initializeScanner();
+          _isScanning = true;
+          _scannerActive = true;
+        });
+      }
+    });
   }
 
   @override
@@ -58,19 +85,19 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     setState(() {
       _scannerActive = true;
       _isScanning = true;
+      _lastScannedCode = null; // Réinitialiser le dernier code scanné
     });
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      isDismissible: true, // Permet de fermer en glissant
+      isDismissible: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        _scannerContext = context; // Sauvegarde le contexte
+        _scannerContext = context;
         return _buildQrScanner();
       },
     ).then((_) {
-      // Quand le modal est fermé, réinitialiser l'état
       setState(() {
         _scannerActive = false;
         _isScanning = false;
@@ -90,7 +117,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
   }
 
   void _showInvalidQr() {
-    // Ne pas fermer le scanner, juste montrer un message temporaire
     if (_scannerContext != null && _scannerActive) {
       ScaffoldMessenger.of(_scannerContext!).showSnackBar(
         SnackBar(
@@ -110,44 +136,60 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     }
   }
 
-  void _handleQrResult(String qrValue) {
-    try {
-      final Map<String, dynamic> data = jsonDecode(qrValue);
+void _handleQrResult(String qrValue) {
+  try {
+    final Map<String, dynamic> data = jsonDecode(qrValue);
 
-      final int walletId = data['wallet_id'];
-      final String user = data['user'];
-      final String countrie = data['countrie'];
-      final String currencie = data['currencie'];
-
-      // Fermer le scanner seulement si le QR est valide
-      if (_scannerContext != null) {
-        Navigator.pop(_scannerContext!);
-      }
-      
-      _showParsedQrResult(
-        walletId: walletId,
-        user: user,
-        countrie: countrie,
-        currencie: currencie,
-      );
-    } catch (e) {
-      // En cas d'erreur, ne pas fermer le scanner
-      // Juste montrer un message et continuer à scanner
-      _showInvalidQr();
-      
-      // Réactiver le scanning après un court délai
-      Future.delayed(const Duration(milliseconds: 1500), () {
-        if (mounted && _scannerActive) {
-          setState(() {
-            _isScanning = true;
-          });
-        }
-      });
+    if (!data.containsKey('wallet_id')) {
+      throw const FormatException('wallet_id manquant');
     }
+
+    final String walletId = (data['wallet_id'].toString()) ?? "";
+
+    if (walletId == "") {
+      throw const FormatException('wallet_id invalide');
+    }
+
+    // Fermer le scanner
+    if (_scannerContext != null && mounted) {
+      Navigator.pop(_scannerContext!);
+    }
+
+    _restartScanner();
+
+    // 👉 ICI tu appelles ton API
+    _fetchWalletInfo(walletId);
+
+  } catch (e) {
+    debugPrint('QR invalide: $e');
+    _showInvalidQr();
+  }
+}
+
+Future<void> _fetchWalletInfo(String walletId) async {
+  final response =
+      await _databaseHelper.searchUser("ROBUS", walletId);
+
+  if (response == null || response['success'] != true) {
+    _showInvalidQr();
+    return;
   }
 
+  final data = response['data'] as Map<String, dynamic>;
+
+  _showParsedQrResult(
+    walletId: walletId,
+    user: data['user']?.toString() ?? 'Utilisateur inconnu',
+    countrie: data['countrie']?.toString() ?? '—',
+    currencie: data['currencie']?.toString() ?? '',
+  );
+}
+
+
+
+
   void _showParsedQrResult({
-    required int walletId,
+    required String walletId,
     required String user,
     required String countrie,
     required String currencie,
@@ -157,7 +199,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => _buildResultSheet(
-        walletId: walletId,
+        walletId: walletId.toString(),
         user: user,
         countrie: countrie,
         currencie: currencie,
@@ -166,7 +208,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
   }
 
   Widget _buildResultSheet({
-    required int walletId,
+    required String walletId,
     required String user,
     required String countrie,
     required String currencie,
@@ -190,7 +232,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
           ),
           child: Column(
             children: [
-              // En-tête
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -218,14 +259,12 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                 ),
               ),
 
-              // Contenu
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Avatar et nom
                       Row(
                         children: [
                           Container(
@@ -269,7 +308,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
                       const SizedBox(height: 24),
 
-                      // Détails
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -303,7 +341,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
                       const Spacer(),
 
-                      // Boutons d'action
                       Column(
                         children: [
                           SizedBox(
@@ -334,15 +371,17 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
                           const SizedBox(height: 12),
 
-                          // BOUTON POUR SCANNER UN AUTRE CODE
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton.icon(
                               onPressed: () {
-                                Navigator.pop(context); // Fermer la sheet
-                                Future.delayed(const Duration(milliseconds: 300), () {
-                                  _showQrScanner(); // Réouvrir le scanner
-                                });
+                                Navigator.pop(context);
+                                Future.delayed(
+                                  const Duration(milliseconds: 300),
+                                  () {
+                                    _showQrScanner();
+                                  },
+                                );
                               },
                               icon: const Icon(Icons.qr_code_scanner),
                               label: const Text('Scanner un autre code'),
@@ -419,9 +458,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => SendMoneyPage(
-          walletId: walletId,
-        ),
+        builder: (context) => SendMoneyPage(walletId: walletId),
       ),
     );
   }
@@ -463,7 +500,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
             ),
             child: Row(
               children: [
-                // QR compact
                 GestureDetector(
                   onTap: _showMyQrCode,
                   onLongPress: _showQrScanner,
@@ -506,7 +542,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
                 const SizedBox(width: 16),
 
-                // Zone solde
                 Expanded(
                   child: GestureDetector(
                     onTap: _toggleVisibility,
@@ -597,7 +632,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                   ),
                 ),
 
-                // Bouton œil
                 Consumer<CombineProvider>(
                   builder: (context, provider, child) {
                     return IconButton(
@@ -633,7 +667,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
           ),
           child: Column(
             children: [
-              // HEADER
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -668,35 +701,55 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
               const SizedBox(height: 24),
 
-              // SCANNER
-              Center(
-                child: Container(
-                  width: 280,
-                  height: 280,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: CommonVariable.color, width: 3),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
-                    child: MobileScanner(
-                      controller: _scannerController,
-                      onDetect: (capture) {
-                        // Vérifier que le scanner est actif
-                        if (!_scannerActive || !_isScanning) return;
+              // SCANNER AVEC RECONSTRUCTION CONDITIONNELLE
+              Expanded(
+                child: Center(
+                  child: Container(
+                    width: 280,
+                    height: 280,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: CommonVariable.color, width: 3),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(13),
+                      child: _scannerController != null
+                          ? MobileScanner(
+                              controller: _scannerController!,
+                              onDetect: (capture) {
+                                if (!_scannerActive || !_isScanning) return;
 
-                        final String? code = capture.barcodes.first.rawValue;
-                        if (code == null) return;
+                                final List<Barcode> barcodes = capture.barcodes;
+                                if (barcodes.isEmpty) return;
 
-                        // Temporairement désactiver le scanning pendant le traitement
-                        setState(() {
-                          _isScanning = false;
-                          _scanCount++;
-                        });
+                                final String? code = barcodes.first.rawValue;
+                                if (code == null || code.isEmpty) return;
 
-                        // Traiter le résultat
-                        _handleQrResult(code);
-                      },
+                                // Temporairement désactiver le scanning
+                                setState(() {
+                                  _isScanning = false;
+                                  _scanCount++;
+                                });
+
+                                // Traiter le résultat
+                                _handleQrResult(code);
+                              },
+                            )
+                          : Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  CircularProgressIndicator(
+                                    color: CommonVariable.color,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Initialisation du scanner...',
+                                    style: TextStyle(color: Colors.grey[600]),
+                                  ),
+                                ],
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -704,7 +757,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
               const SizedBox(height: 24),
 
-              // Message d'instructions
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
@@ -720,7 +772,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
               const SizedBox(height: 24),
 
-              // Bouton pour réactiver manuellement le scanner en cas de problème
               if (!_isScanning)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -728,14 +779,12 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        setState(() {
-                          _isScanning = true;
-                        });
+                        _restartScanner();
                       },
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Réactiver le scanner'),
+                      label: const Text('Redémarrer le scanner'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
+                        backgroundColor: CommonVariable.color,
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -747,7 +796,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
               const SizedBox(height: 24),
 
-              // ACTIONS
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -767,7 +815,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
               const SizedBox(height: 12),
 
-              // Compteur de scans
               Text(
                 'Scans effectués : $_scanCount',
                 style: TextStyle(
@@ -779,18 +826,16 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
               const SizedBox(height: 16),
 
-              // Message informatif
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
                   'Vous pouvez scanner plusieurs codes QR. En cas d\'erreur, le scanner reste actif.',
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
                   textAlign: TextAlign.center,
                 ),
               ),
+
+              const SizedBox(height: 20),
             ],
           ),
         );
@@ -800,10 +845,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
   Widget _buildMyQrCodeDialog(CombineProvider provider) {
     final qrData = jsonEncode({
-      'wallet_id': provider.wallet_id,
-      'currencie': provider.currencie,
-      'solde': provider.solde,
-      'timestamp': DateTime.now().millisecondsSinceEpoch,
+      'wallet_id': provider.wallet_id
     });
 
     String myUrlQrCode = "$pathPublic${provider.qrCode ?? ''}";
