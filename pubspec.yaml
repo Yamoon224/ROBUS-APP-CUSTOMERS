@@ -55,7 +55,7 @@ dependencies:
   pinput: ^2.2.12
   flutter_countdown_timer: ^4.1.0
   gif: ^2.2.0
-  flutter_launcher_icons: "^0.10.0"
+  flutter_launcher_icons: "^0.13.1"
   date_format: ^2.0.7
   pusher_channels_flutter: ^2.0.2
   status_change: ^2.0.0

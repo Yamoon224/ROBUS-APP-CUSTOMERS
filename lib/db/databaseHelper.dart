@@ -186,6 +186,34 @@ class DatabaseHelper extends ChangeNotifier {
     } catch (error) {}
   }
 
+  Future<Map<String, dynamic>> getDashHistories(
+    BuildContext context,
+    int page, {
+    String search = '',
+    int perPage = 20,
+  }) async {
+    try {
+
+      final String myUrl =
+          "${apiUrl}user/historicals?page=$page&per_page=$perPage${search.isNotEmpty ? '&search=$search' : ''}";
+
+      final response = await http.get(
+        Uri.parse(myUrl),
+        headers: await getHeader(),
+      );
+      if (response.statusCode != 200) {
+        throw Exception('Erreur API: ${response.statusCode}');
+      }
+
+      final Map<String, dynamic> extractedData = json.decode(response.body);
+      final Map<String, dynamic> data = extractedData["historicals"] ?? {};
+      return data;
+    } catch (error) {
+      debugPrint('Erreur getDashHistories API: $error');
+      return {};
+    }
+  }
+
   getHistories(context, int page, {String search = ''}) async {
     try {
       String myUrl = "${apiUrl}user/historicals?page=$page";

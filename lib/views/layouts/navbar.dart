@@ -17,10 +17,10 @@ class NavBar extends StatefulWidget implements PreferredSizeWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
   final double elevation;
-  final double borderRadius;
-
+  final double borderRadius; // Nouveau paramètre pour le border radius
+  
   const NavBar({
-    super.key,
+    Key? key, 
     required this.back,
     this.customTitle,
     this.showActions = true,
@@ -28,8 +28,8 @@ class NavBar extends StatefulWidget implements PreferredSizeWidget {
     this.backgroundColor,
     this.foregroundColor,
     this.elevation = 1,
-    this.borderRadius = 20,
-  });
+    this.borderRadius = 20, // Valeur par défaut
+  }) : super(key: key);
 
   @override
   State<NavBar> createState() => _NavBarState();
@@ -66,35 +66,41 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDarkMode = theme.brightness == Brightness.dark;
-
-    final unreadCount = notifications.isNotEmpty
-        ? notifications.where((e) => e.readAt == '' || e.readAt == null).length
+    
+    final unreadCount = notifications.isNotEmpty 
+        ? notifications.where((e) => e.readAt == '' || e.readAt == null).length 
         : 0;
-
+    
     if (unreadCount > _lastUnreadCount && _lastUnreadCount > 0) {
       _triggerNotificationAnimation();
     }
     _lastUnreadCount = unreadCount;
 
-    final bgColor =
-        widget.backgroundColor ?? (isDarkMode ? colorScheme.surface : Colors.white);
-    final fgColor =
-        widget.foregroundColor ?? (isDarkMode ? colorScheme.onSurface : Colors.black);
-
-    double buttonSize = MediaQuery.of(context).size.width * 0.08;
-    buttonSize = buttonSize.clamp(40, 60);
+    // Couleurs
+    final bgColor = widget.backgroundColor ?? (isDarkMode ? colorScheme.surface : Colors.white);
+    final fgColor = widget.foregroundColor ?? (isDarkMode ? colorScheme.onSurface : Colors.black);
 
     return Container(
+      // decoration: BoxDecoration(
+      //   boxShadow: [
+      //     BoxShadow(
+      //       color: Colors.black.withOpacity(0.05),
+      //       blurRadius: 16,
+      //       offset: const Offset(0, 4),
+      //       spreadRadius: 0,
+      //     ),
+      //   ],
+      // ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(widget.borderRadius),
+        borderRadius: BorderRadius.circular(widget.borderRadius), 
         child: Container(
           decoration: BoxDecoration(
             color: bgColor,
             border: Border(
               bottom: BorderSide(
-                color: isDarkMode
-                    ? Colors.grey.withOpacity(0.2)
-                    : Colors.grey.withOpacity(0.08),
+                color: isDarkMode 
+                  ? Colors.grey.withOpacity(0.2)
+                  : Colors.grey.withOpacity(0.08),
                 width: 1,
               ),
             ),
@@ -102,30 +108,34 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
           child: SafeArea(
             bottom: false,
             child: Padding(
-              padding: EdgeInsets.symmetric(
-                  horizontal: MediaQuery.of(context).size.width * 0.03,
-                  vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
+                  
                   widget.back
-                      ? _buildBackButton(fgColor, buttonSize)
-                      : _buildMenuButton(fgColor, buttonSize),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildTitle(fgColor),
-                  ),
-                  const SizedBox(width: 8),
-                  if (widget.showActions)
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _buildWhatsAppButton(fgColor, buttonSize),
-                          const SizedBox(width: 8),
-                          _buildNotificationButton(
-                              unreadCount, fgColor, colorScheme, buttonSize),
-                        ],
-                      ),
+                      ? _buildBackButton(fgColor)
+                      : _buildMenuButton(fgColor),
+                  
+                  const Spacer(),
+                  
+                  // Titre
+                  // _buildTitle(fgColor),
+                  
+                  const Spacer(),
+                  
+                  // Actions
+                  if (widget.showActions) 
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Bouton WhatsApp
+                        _buildWhatsAppButton(fgColor),
+                        
+                        const SizedBox(width: 8),
+                        
+                        // Bouton Notifications
+                        _buildNotificationButton(unreadCount, fgColor, colorScheme),
+                      ],
                     ),
                 ],
               ),
@@ -136,10 +146,10 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildBackButton(Color fgColor, double size) {
+  Widget _buildBackButton(Color fgColor) {
     return Container(
-      width: size,
-      height: size,
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: fgColor.withOpacity(0.05),
@@ -149,7 +159,7 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
         shape: const CircleBorder(),
         child: InkWell(
           onTap: widget.onBackPressed ?? () => Navigator.pop(context),
-          borderRadius: BorderRadius.circular(size / 2),
+          borderRadius: BorderRadius.circular(22),
           splashColor: fgColor.withOpacity(0.1),
           highlightColor: fgColor.withOpacity(0.05),
           child: Padding(
@@ -166,10 +176,10 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildMenuButton(Color fgColor, double size) {
+  Widget _buildMenuButton(Color fgColor) {
     return Container(
-      width: size,
-      height: size,
+      width: 60,
+      height: 60,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: fgColor.withOpacity(0.05),
@@ -179,7 +189,7 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
         shape: const CircleBorder(),
         child: InkWell(
           onTap: () => Scaffold.of(context).openDrawer(),
-          borderRadius: BorderRadius.circular(size / 2),
+          borderRadius: BorderRadius.circular(22),
           splashColor: fgColor.withOpacity(0.1),
           highlightColor: fgColor.withOpacity(0.05),
           child: Padding(
@@ -197,34 +207,36 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
   }
 
   Widget _buildTitle(Color fgColor) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.center,
-      child: Text(
-        widget.customTitle ?? appTitle,
-        style: TextStyle(
-          color: fgColor,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
-          height: 1.2,
+    return Flexible(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Text(
+          widget.customTitle ?? appTitle,
+          style: TextStyle(
+            color: fgColor,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+            height: 1.2,
+          ),
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
       ),
     );
   }
 
-  Widget _buildWhatsAppButton(Color fgColor, double size) {
+  Widget _buildWhatsAppButton(Color fgColor) {
     return MouseRegion(
       onEnter: (_) => setState(() => _isHoveringWhatsapp = true),
       onExit: (_) => setState(() => _isHoveringWhatsapp = false),
       child: Container(
-        width: size,
-        height: size,
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: _isHoveringWhatsapp
+          color: _isHoveringWhatsapp 
               ? const Color(0xFF25D366).withOpacity(0.1)
               : fgColor.withOpacity(0.05),
         ),
@@ -233,7 +245,7 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
           shape: const CircleBorder(),
           child: InkWell(
             onTap: _openWhatsApp,
-            borderRadius: BorderRadius.circular(size / 2),
+            borderRadius: BorderRadius.circular(22),
             splashColor: const Color(0xFF25D366).withOpacity(0.2),
             highlightColor: const Color(0xFF25D366).withOpacity(0.1),
             child: Padding(
@@ -251,17 +263,16 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildNotificationButton(
-      int unreadCount, Color fgColor, ColorScheme colorScheme, double size) {
+  Widget _buildNotificationButton(int unreadCount, Color fgColor, ColorScheme colorScheme) {
     return MouseRegion(
       onEnter: (_) => setState(() => _isHoveringNotification = true),
       onExit: (_) => setState(() => _isHoveringNotification = false),
       child: Container(
-        width: size,
-        height: size,
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: _isHoveringNotification
+          color: _isHoveringNotification 
               ? colorScheme.primary.withOpacity(0.1)
               : fgColor.withOpacity(0.05),
         ),
@@ -270,12 +281,13 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
           shape: const CircleBorder(),
           child: InkWell(
             onTap: () => Helper.nextPage(context, const NotificationPage()),
-            borderRadius: BorderRadius.circular(size / 2),
+            borderRadius: BorderRadius.circular(22),
             splashColor: colorScheme.primary.withOpacity(0.2),
             highlightColor: colorScheme.primary.withOpacity(0.1),
             child: Stack(
               alignment: Alignment.center,
               children: [
+                // Icône de notification
                 Padding(
                   padding: const EdgeInsets.all(10),
                   child: _buildColoredSvg(
@@ -285,6 +297,8 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
                     height: 20,
                   ),
                 ),
+                
+                // Badge de notification
                 if (unreadCount > 0)
                   Positioned(
                     top: 6,
@@ -306,7 +320,10 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: colorScheme.error,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(
+          color: Colors.white,
+          width: 2,
+        ),
         boxShadow: [
           BoxShadow(
             color: colorScheme.error.withOpacity(0.4),
@@ -329,31 +346,34 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildColoredSvg(String path,
-      {Color? color, double? width, double? height}) {
+  Widget _buildColoredSvg(String path, {Color? color, double? width, double? height}) {
     try {
       return SvgPicture.asset(
         path,
         width: width,
         height: height,
-        color: color,
+        color: color ,
         fit: BoxFit.contain,
       );
     } catch (e) {
       debugPrint('Error loading SVG: $e');
-      return Icon(Icons.error_outline, color: color, size: width);
+      return Icon(
+        Icons.error_outline,
+        color: color,
+        size: width,
+      );
     }
   }
 
   void _triggerNotificationAnimation() {
+    // Animation simple pour les nouvelles notifications
     _pulseController.forward(from: 0);
   }
 
   void _openWhatsApp() async {
     try {
-      final url =
-          "https://api.whatsapp.com/send?phone=$whatsApp&text=${Uri.encodeComponent('$appTitle j\'ai une préoccupation')}";
-
+      final url = "https://api.whatsapp.com/send?phone=$whatsApp&text=${Uri.encodeComponent('$appTitle j\'ai une préoccupation')}";
+      
       await FlutterWebBrowser.openWebPage(
         url: url,
         customTabsOptions: const CustomTabsOptions(
@@ -373,6 +393,8 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
       );
     } catch (e) {
       debugPrint('Error opening WhatsApp: $e');
+      // Fallback option
+      // ignore: use_build_context_synchronously
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Impossible d\'ouvrir WhatsApp'),

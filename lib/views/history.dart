@@ -1,11 +1,16 @@
 // ignore_for_file: curly_braces_in_flow_control_structures, prefer_typing_uninitialized_variables, unnecessary_new, prefer_collection_literals, unnecessary_null_comparison, prefer_is_empty
+import 'dart:async';
+
 import 'package:date_format/date_format.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:provider/provider.dart';
+import 'package:robus/constant.dart';
+import 'package:robus/debug.dart';
 import 'package:robus/helpers/historiqueHelpers.dart';
 import 'package:robus/helpers/navigate.dart';
+import 'package:robus/models/VersmentModel.dart';
 import 'package:robus/models/bankSend.dart';
 import 'package:robus/models/djamoModel.dart';
 import 'package:robus/models/tresortModel.dart';
@@ -22,12 +27,15 @@ import '../models/rechargement.dart';
 import '../models/transfert.dart';
 import '../models/uv.dart';
 import '../models/virement.dart';
+import '../providers/combine.dart';
 import '../widets/status.dart';
+
+typedef HistoryParser = dynamic Function(dynamic);
 
 class HistoryPage extends StatefulWidget {
   static const routeName = '/historique';
 
-  const HistoryPage({super.key});
+  const HistoryPage({Key? key}) : super(key: key);
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -40,6 +48,7 @@ class _HistoryPageState extends State<HistoryPage> {
   );
   final TextEditingController _searchController = TextEditingController();
   final _numberOfPostsPerRequest = 20;
+  final int _pageSize = 20;
   DateTime _parseDate(dynamic value) {
     if (value == null) return DateTime.fromMillisecondsSinceEpoch(0);
     if (value is DateTime) return value;
@@ -55,93 +64,116 @@ class _HistoryPageState extends State<HistoryPage> {
 
   final combineService = CombineService();
   int _currentPage = 1;
+  final Set<String> _historyKeys = {}; // Clés uniques pour éviter les doublons
+
+  String _historyKey(dynamic item) => '${item.type}_${item.id}';
   String _selectedDate = 'Toutes les dates';
   DateTime? _selectedFilterDate;
-  final List<String> _dateFilterOptions = [
+  List<String> _dateFilterOptions = [
     'Toutes les dates',
     "Aujourd'hui",
     'Cette semaine',
     'Ce mois',
   ];
-  final List<dynamic> _historiqueItems = [];
+  List<dynamic> _historiqueItems = [];
   bool _isRefreshing = false;
   final List<String> _customDates = [];
 
+  // 🔄 Mappers
+  final Map<String, HistoryParser> _historyMappers = {
+    "Rechargement d'UV": (e) => UvModel.fromJson(e),
+    "Transactions": (e) => EnvoiModel.fromJson(e),
+    "Tresort Money": (e) => TresortModel.fromJson(e),
+    "Push": (e) => TresortModel.fromJson(e),
+    "Djamo": (e) => DjamoModel.fromJson(e),
+    "Paiements": (e) => FactureModel.fromJson(e),
+    "Transfers inter": (e) => TransfertModel.fromJson(e),
+    "Versements": (e) => VirementModel.fromJson(e),
+    "Virements": (e) => VersmentModel.fromJson(e),
+    "Bank send": (e) => BankSend.fromJson(e),
+    "Rechargement de carte": (e) => FactureModel.fromJson(e),
+    "Credit telephoniques": (e) => CreditModel.fromJson(e),
+    "Commande de carte": (e) => CommandModel.fromJson(e),
+    "Commission remonté": (e) => CommissionModel.fromJson(e),
+    "1xbet": (e) => SameModel.fromJson(e),
+    "Achat UV wave": (e) => SameModel.fromJson(e),
+  };
+
   Future<void> _getHistories(int pageKey) async {
     try {
-      final data = await _databaseHelper.getHistories(
+      final data = await _databaseHelper.getDashHistories(
         context,
         pageKey,
         search: _searchController.text,
+        perPage: _pageSize,
       );
 
       final List<dynamic> newItems = [];
 
-      void processData(
-        String key,
-        dynamic Function(Map<String, dynamic>) createModel,
-      ) {
-        if (data.containsKey(key)) {
-          for (var element in data[key]) {
-            newItems.add(createModel(element));
+      bool isLastPage = true;
+
+      for (final entry in _historyMappers.entries) {
+        final raw = data[entry.key];
+        List rawList = [];
+
+        if (raw == null) continue;
+
+        if (raw is List) {
+          rawList = raw;
+        } else if (raw is Map &&
+            raw.containsKey('data') &&
+            raw['data'] is List) {
+          rawList = raw['data'];
+
+          final pagination = raw['pagination'];
+          if (pagination is Map && pagination.containsKey('last_page')) {
+            isLastPage = (pageKey + 1) >= pagination['last_page'];
+          }
+        } else {
+          continue;
+        }
+
+        for (final e in rawList) {
+          final item = entry.value(e);
+          final key = _historyKey(item);
+
+          if (_historyKeys.add(key)) {
+            newItems.add(item);
           }
         }
       }
 
-      processData("Rechargement d'UV", (e) => UvModel.fromJson(e));
-      processData('Transactions', (e) => EnvoiModel.fromJson(e));
-      processData('Paiements', (e) => FactureModel.fromJson(e));
-      processData('Transfers inter', (e) => TransfertModel.fromJson(e));
-      processData('Versements', (e) => VirementModel.fromJson(e));
-      processData('Rechargement de carte', (e) => RechargeModel.fromJson(e));
-      processData('Credit telephoniques', (e) => CreditModel.fromJson(e));
-      processData('Commande de carte', (e) => CommandModel.fromJson(e));
-      processData('Commission remonté', (e) => CommissionModel.fromJson(e));
-      processData('1xbet', (e) => SameModel.fromJson(e));
-      processData('Achat UV wave', (e) => SameModel.fromJson(e));
-      processData('Bank send', (e) => BankSend.fromJson(e));
-      processData('Push', (e) => TresortModel.fromJson(e));
-      processData('Djamo', (e) => DjamoModel.fromJson(e));
-      processData('Tresort Money', (e) => TresortModel.fromJson(e));
-
+      // Filtrer par date
       List<dynamic> filteredItems = _applyDateFilter(newItems);
-      filteredItems.sort((a, b) => b.dateCreated.compareTo(a.dateCreated));
 
-      if (pageKey == 1) {
-        _historiqueItems.clear();
-      }
-
-      _historiqueItems.addAll(filteredItems);
-
-      _historiqueItems.sort((a, b) {
+      // Trier par date et type si besoin
+      filteredItems.sort((a, b) {
         final dateCompare = _parseDate(
           b.dateCreated,
         ).compareTo(_parseDate(a.dateCreated));
         if (dateCompare != 0) return dateCompare;
-
-        final aIsCommission = a is CommissionModel;
-        final bIsCommission = b is CommissionModel;
-        if (aIsCommission && !bIsCommission) return -1;
-        if (!aIsCommission && bIsCommission) return 1;
         return 0;
       });
 
-      final isLastPage = _isLastPage(data);
-
-      if (isLastPage) {
-        _pagingController.appendLastPage(_historiqueItems);
+      if (pageKey == 1) {
+        _historiqueItems.clear();
+        _historyKeys.clear();
+        _historiqueItems.addAll(filteredItems);
+        _pagingController.appendPage(filteredItems, pageKey + 1);
       } else {
-        setState(() => _currentPage += 1);
-        final nextPageKey = _currentPage;
-        _pagingController.appendPage(_historiqueItems, nextPageKey);
+        _historiqueItems.addAll(filteredItems);
+        final isLastPage = _isLastPage(data);
+        if (isLastPage) {
+          _pagingController.appendLastPage(filteredItems);
+        } else {
+          _pagingController.appendPage(filteredItems, pageKey + 1);
+        }
       }
     } catch (e) {
       debugPrint('Erreur lors du chargement des historiques: $e');
       _pagingController.error = e;
     } finally {
-      if (_isRefreshing) {
-        setState(() => _isRefreshing = false);
-      }
+      if (_isRefreshing) setState(() => _isRefreshing = false);
     }
   }
 
@@ -155,37 +187,44 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   List<dynamic> _applyDateFilter(List<dynamic> items) {
-    if (_selectedFilterDate == null || _selectedDate == 'Toutes les dates') {
-      return items;
-    }
+    if (_selectedDate == 'Toutes les dates') return items;
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final selected = DateTime(
-      _selectedFilterDate!.year,
-      _selectedFilterDate!.month,
-      _selectedFilterDate!.day,
-    );
+
+    DateTime start;
+    DateTime end;
+
+    switch (_selectedDate) {
+      case "Aujourd'hui":
+        start = today;
+        end = today.add(const Duration(days: 1));
+        break;
+      case 'Cette semaine':
+        start = today.subtract(Duration(days: today.weekday - 1));
+        end = start.add(const Duration(days: 7));
+        break;
+      case 'Ce mois':
+        start = DateTime(now.year, now.month, 1);
+        end = DateTime(now.year, now.month + 1, 1);
+        break;
+      default:
+        if (_selectedFilterDate != null) {
+          start = DateTime(
+            _selectedFilterDate!.year,
+            _selectedFilterDate!.month,
+            _selectedFilterDate!.day,
+          );
+          end = start.add(const Duration(days: 1));
+        } else {
+          return items;
+        }
+    }
 
     return items.where((item) {
       final itemDate = _parseDate(item.dateCreated);
-      final itemDay = DateTime(itemDate.year, itemDate.month, itemDate.day);
-
-      switch (_selectedDate) {
-        case "Aujourd'hui":
-          return itemDay == today;
-        case 'Cette semaine':
-          final startOfWeek = today.subtract(Duration(days: today.weekday - 1));
-          final endOfWeek = startOfWeek.add(const Duration(days: 6));
-          return itemDay.isAfter(
-                startOfWeek.subtract(const Duration(days: 1)),
-              ) &&
-              itemDay.isBefore(endOfWeek.add(const Duration(days: 1)));
-        case 'Ce mois':
-          return itemDate.month == now.month && itemDate.year == now.year;
-        default:
-          return itemDay == selected;
-      }
+      return itemDate.isAfter(start.subtract(const Duration(seconds: 1))) &&
+          itemDate.isBefore(end);
     }).toList();
   }
 
@@ -239,13 +278,48 @@ class _HistoryPageState extends State<HistoryPage> {
     _currentPage = 1;
     _historiqueItems.clear();
     _pagingController.refresh();
-    combineService.getOffers(context);
-    combineService.getNotifications(context);
-    combineService.getBlackCommission(context);
-    combineService.getTransactionJournalier(context);
-    combineService.getStateJournalier(context);
-    combineService.getTransactionMonth(context);
-    combineService.getKYCFile(context);
+    unawaited(_loadBackgroundData());
+  }
+
+  Future<void> _loadBackgroundData() async {
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+
+    try {
+      await Future.delayed(const Duration(milliseconds: 300));
+
+      // 🔹 Charger les données non essentielles en parallèle
+      await Future.wait([
+        combineService.getOffers(context),
+        combineService.getNotifications(context),
+        combineService.getBlackCommission(context),
+        combineService.getTransactionJournalier(context),
+        combineService.getStateJournalier(context),
+        combineService.getTransactionMonth(context),
+      ], eagerError: false);
+
+      // 🔹 Charger uniquement le dashboard pour infos wallet / user
+      final dashboardData = await _databaseHelper.getDashboard(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        setState(() {
+          combineProvider.changeWallet(
+            dashboardData['wallet_user']['wallet_id'],
+          );
+          combineProvider.changeQrCode(
+            dashboardData['wallet_user']['wallet_qrcode'],
+          );
+          combineProvider.changeSolde(dashboardData['wallet_user']['amount']);
+          combineProvider.changeCurrencie(
+            dashboardData['wallet_user']['user']['currencie'],
+          );
+          combineProvider.userData(dashboardData['wallet_user']['user']);
+        });
+      });
+    } catch (e) {
+      debugPrint('Erreur lors du chargement en arrière-plan: $e');
+    }
   }
 
   void _onSearchChanged(String value) {
@@ -298,6 +372,7 @@ class _HistoryPageState extends State<HistoryPage> {
     _pagingController.addPageRequestListener((pageKey) {
       _getHistories(pageKey);
     });
+    unawaited(_loadBackgroundData());
   }
 
   @override
@@ -777,7 +852,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
 // Widgets de chargement et d'états vides
 class _HistoryLoadingSkeleton extends StatelessWidget {
-  const _HistoryLoadingSkeleton({super.key});
+  const _HistoryLoadingSkeleton({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -867,7 +942,7 @@ class _HistoryLoadingSkeleton extends StatelessWidget {
 }
 
 class _HistoryLoadingItem extends StatelessWidget {
-  const _HistoryLoadingItem({super.key});
+  const _HistoryLoadingItem({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -896,7 +971,7 @@ class _HistoryLoadingItem extends StatelessWidget {
 class _EmptyHistoryWidget extends StatelessWidget {
   final ThemeData theme;
 
-  const _EmptyHistoryWidget({super.key, required this.theme});
+  const _EmptyHistoryWidget({Key? key, required this.theme}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -908,15 +983,15 @@ class _EmptyHistoryWidget extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 80,
-            height: 80,
+            width: 120,
+            height: 120,
             decoration: BoxDecoration(
               color: theme.colorScheme.primary.withOpacity(0.08),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.history_toggle_off_rounded,
-              size: 40,
+              size: 60,
               color: theme.colorScheme.primary.withOpacity(0.5),
             ),
           ),
@@ -974,7 +1049,8 @@ class _EmptyHistoryWidget extends StatelessWidget {
 class _EndOfHistoryListWidget extends StatelessWidget {
   final ThemeData theme;
 
-  const _EndOfHistoryListWidget({super.key, required this.theme});
+  const _EndOfHistoryListWidget({Key? key, required this.theme})
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {

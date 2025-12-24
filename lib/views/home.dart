@@ -354,6 +354,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       ),
     );
   }
+
   String _getServiceTitle(String title) {
     switch (title) {
       case 'Factures':
@@ -392,36 +393,57 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     try {
       final List<dynamic> fetchedItems = [];
 
+      // Réinitialiser les clés uniquement si c'est la première page
       if (pageKey == 0) {
         _historyKeys.clear();
       }
 
-      final data = await _databaseHelper.getHistories(
+      final data = await _databaseHelper.getDashHistories(
         context,
         pageKey,
         search: search.text,
+        perPage: _pageSize,
       );
 
+      bool isLastPage = true;
+
       for (final entry in _historyMappers.entries) {
-        final rawList = data[entry.key];
-        if (rawList == null || rawList is! List) continue;
+        final raw = data[entry.key];
+        List rawList = [];
+
+        if (raw == null) continue;
+
+        if (raw is List) {
+          rawList = raw;
+        } else if (raw is Map &&
+            raw.containsKey('data') &&
+            raw['data'] is List) {
+          rawList = raw['data'];
+
+          final pagination = raw['pagination'];
+          if (pagination is Map && pagination.containsKey('last_page')) {
+            isLastPage = (pageKey + 1) >= pagination['last_page'];
+          }
+        } else {
+          continue;
+        }
 
         for (final e in rawList) {
           final item = entry.value(e);
           final key = _historyKey(item);
 
+          // ✅ Ajouter seulement si la clé n'existe pas encore
           if (_historyKeys.add(key)) {
             fetchedItems.add(item);
           }
         }
       }
 
+      // Trier par date
       fetchedItems.sort(
         (a, b) =>
             _parseDate(b.dateCreated).compareTo(_parseDate(a.dateCreated)),
       );
-
-      final isLastPage = fetchedItems.length < _pageSize;
 
       if (isLastPage) {
         _pagingController.appendLastPage(fetchedItems);
@@ -442,58 +464,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
     try {
       final data = await _databaseHelper.getDashboard(context);
-      final List<dynamic> dashboardItems = [];
 
-      // ⚡ Infos essentielles déjà chargées dans _loadInitialData
-      combineProvider.historyItems.clear();
-
-      void addItem(dynamic item) {
-        final key = _historyKey(item);
-        if (!_loadedKeys.contains(key)) {
-          _loadedKeys.add(key);
-          dashboardItems.add(item);
-        }
-      }
-
-      // ⚡ Parsing en arrière-plan
-      unawaited(
-        Future(() {
-          final categories = {
-            "Rechargement d'UV": (e) => UvModel.fromJson(e),
-            "Transactions": (e) => EnvoiModel.fromJson(e),
-            "Tresort Money": (e) => TresortModel.fromJson(e),
-            "Push": (e) => TresortModel.fromJson(e),
-            "Djamo": (e) => DjamoModel.fromJson(e),
-            "Paiements": (e) => FactureModel.fromJson(e),
-            "Transfers inter": (e) => TransfertModel.fromJson(e),
-            "Versements": (e) => VirementModel.fromJson(e),
-            "Virements": (e) => VersmentModel.fromJson(e),
-            "Bank send": (e) => BankSend.fromJson(e),
-            "Rechargement de carte": (e) => FactureModel.fromJson(e),
-            "Credit telephoniques": (e) => CreditModel.fromJson(e),
-            "Commande de carte": (e) => CommandModel.fromJson(e),
-            "Commission remonté": (e) => CommissionModel.fromJson(e),
-            "1xbet": (e) => SameModel.fromJson(e),
-            "Achat UV wave": (e) => SameModel.fromJson(e),
-          };
-
-          categories.forEach((key, parser) {
-            if (data.containsKey(key)) {
-              for (var e in data[key]) addItem(parser(e));
-            }
-          });
-
-          // 🔥 Tri décroissant
-          dashboardItems.sort(
-            (a, b) =>
-                _parseDate(b.dateCreated).compareTo(_parseDate(a.dateCreated)),
+      // ⚡ Mettre à jour uniquement les infos essentielles du wallet et de l'utilisateur
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        setState(() {
+          combineProvider.changeWallet(data['wallet_user']['wallet_id']);
+          combineProvider.changeQrCode(data['wallet_user']['wallet_qrcode']);
+          combineProvider.changeSolde(data['wallet_user']['amount']);
+          combineProvider.changeCurrencie(
+            data['wallet_user']['user']['currencie'],
           );
-
-          for (final item in dashboardItems) {
-            combineProvider.addHistoryItem(item);
-          }
-        }),
-      );
+          combineProvider.userData(data['wallet_user']['user']);
+        });
+      });
     } catch (e) {
       debugPrint('Erreur getDashboard: $e');
       Toast().errorToast(
@@ -502,9 +485,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       );
     }
   }
-
-
-
 
   Future<void> getProvider() async {
     try {
@@ -555,7 +535,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   page = DrawalOperatorPage(items: _toList(v));
                   imagePath = '${CommonVariable.imgRoute}retrait.png';
                   break;
-                 case "Xbets":
+                case "Xbets":
                   page = GameOperatorPage();
                   imagePath = '${CommonVariable.imgRoute}exchange.png';
                   break;
@@ -640,13 +620,96 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       _currentPageIds.clear();
       _currentPageItems.clear();
       _loadedKeys.clear();
-     await _loadInitialData(); 
+      await _loadInitialData();
+      unawaited(_loadBackgroundData());
       _pagingController.refresh();
     } catch (e) {
       debugPrint('Erreur lors du rafraîchissement: $e');
       Toast().errorToast(context, 'Erreur lors du rafraîchissement');
     } finally {
       setState(() => _isRefreshing = false);
+    }
+  }
+
+  Future<void> _loadInitialData() async {
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+
+    try {
+      // ⚡ Charger UNIQUEMENT les données critiques pour l'affichage initial
+      final dashboardData = await _databaseHelper.getDashboard(context);
+
+      // Mettre à jour le state de manière optimisée
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        setState(() {
+          combineProvider.changeWallet(
+            dashboardData['wallet_user']['wallet_id'],
+          );
+          combineProvider.changeQrCode(
+            dashboardData['wallet_user']['wallet_qrcode'],
+          );
+          combineProvider.changeSolde(dashboardData['wallet_user']['amount']);
+          combineProvider.changeCurrencie(
+            dashboardData['wallet_user']['user']['currencie'],
+          );
+          combineProvider.userData(dashboardData['wallet_user']['user']);
+        });
+      });
+    } catch (e) {
+      debugPrint('Erreur lors du chargement initial: $e');
+    } finally {
+      if (context.loaderOverlay.visible) {
+        context.loaderOverlay.hide();
+      }
+      if (_isRefreshing) {
+        setState(() => _isRefreshing = false);
+      }
+      combineProvider.setHistoryLoading(false);
+      combineProvider.setFirstLoadComplete(false);
+    }
+  }
+
+  Future<void> _loadBackgroundData() async {
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+
+    try {
+      await Future.delayed(const Duration(milliseconds: 300));
+
+      // 🔹 Charger les données non essentielles en parallèle
+      await Future.wait([
+        combineService.getOffers(context),
+        combineService.getNotifications(context),
+        combineService.getKYCFile(context),
+      ], eagerError: false);
+
+      // 🔹 Charger uniquement le dashboard pour infos wallet / user
+      final dashboardData = await _databaseHelper.getDashboard(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        setState(() {
+          combineProvider.changeWallet(
+            dashboardData['wallet_user']['wallet_id'],
+          );
+          combineProvider.changeQrCode(
+            dashboardData['wallet_user']['wallet_qrcode'],
+          );
+          combineProvider.changeSolde(dashboardData['wallet_user']['amount']);
+          combineProvider.changeCurrencie(
+            dashboardData['wallet_user']['user']['currencie'],
+          );
+          combineProvider.userData(dashboardData['wallet_user']['user']);
+        });
+      });
+
+      // 🔹 Charger les fournisseurs
+      await getProvider();
+      await Future.wait<void>([pusher(), faqs()], eagerError: false);
+    } catch (e) {
+      debugPrint('Erreur lors du chargement en arrière-plan: $e');
     }
   }
 
@@ -713,61 +776,31 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       exit(0);
   }
 
-  Future<void> _loadInitialData() async {
-    final combineProvider = context.read<CombineProvider>();
-
-    try {
-      final dashboardData = await _databaseHelper.getDashboard(context);
-
-      combineProvider.changeWallet(dashboardData['wallet_user']['wallet_id']);
-      combineProvider.changeQrCode(
-        dashboardData['wallet_user']['wallet_qrcode'],
-      );
-      combineProvider.changeSolde(dashboardData['wallet_user']['amount']);
-      combineProvider.changeCurrencie(
-        dashboardData['wallet_user']['user']['currencie'],
-      );
-      combineProvider.userData(dashboardData['wallet_user']['user']);
-
-      // ⚡ UI affichée immédiatement
-      context.loaderOverlay.hide();
-
-      // 🧠 Lourd en arrière-plan
-      unawaited(_loadBackgroundData());
-    } catch (e) {
-      debugPrint('Erreur load initial: $e');
-      context.loaderOverlay.hide();
-    }
-  }
-
-  Future<void> _loadBackgroundData() async {
-    final provider = context.read<CombineProvider>();
-
-    provider.setHistoryLoading(true);
-
-    try {
-
-      combineService.getOffers(context);
-      combineService.getNotifications(context);
-      combineService.getKYCFile(context);
-
-      await Future.wait([getDashboard() , getProvider(), faqs(), pusher()]);
-    } catch (e) {
-      debugPrint('Erreur background: $e');
-    } finally {
-      provider.setHistoryLoading(false);
-    }
-  }
-
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.loaderOverlay.show();
+    });
 
-    context.loaderOverlay.show();
-
+    // PagingController déclenchera getHistories automatiquement
     _pagingController.addPageRequestListener(getHistories);
 
-    _loadInitialData(); 
+    _loadInitialData()
+        .then((_) {
+          // Cacher le loader quand les données critiques sont prêtes
+          if (context.loaderOverlay.visible) {
+            context.loaderOverlay.hide();
+          }
+          // Charger le reste en arrière-plan
+          unawaited(_loadBackgroundData());
+        })
+        .catchError((error) {
+          debugPrint('Erreur lors du chargement initial: $error');
+          if (context.loaderOverlay.visible) {
+            context.loaderOverlay.hide();
+          }
+        });
   }
 
   @override
@@ -1451,6 +1484,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     const SizedBox(height: 24),
 
                                     // Bouton principal "Tout afficher"
+                                    // Bouton principal "Tout afficher"
                                     Container(
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(12),
@@ -1459,10 +1493,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                           end: Alignment.bottomRight,
                                           colors: [
                                             CommonVariable.color.withOpacity(
-                                              0.9,
+                                              0.2,
                                             ),
                                             CommonVariable.color.withOpacity(
-                                              0.7,
+                                              0.6,
                                             ),
                                           ],
                                         ),
@@ -1487,15 +1521,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                         },
                                         icon: Icon(
                                           Icons.history_toggle_off_rounded,
-                                          size: 20,
+                                          size: 15,
                                           color: Colors.white,
                                         ),
                                         label: Text(
-                                          'Voir tout l\'historique'
-                                              .toUpperCase(),
+                                          'HISTORIQUE COMPLET',
                                           style: const TextStyle(
                                             color: Colors.white,
-                                            fontSize: 14,
+                                            fontSize: 10,
                                             fontWeight: FontWeight.w700,
                                             letterSpacing: 0.8,
                                           ),
