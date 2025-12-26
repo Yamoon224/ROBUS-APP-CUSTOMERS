@@ -319,8 +319,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               _getServiceTitle(item['title']),
               style: TextStyle(
                 fontSize: titleFontSize,
-                fontWeight: FontWeight.w700,
-                color: isDark ? Colors.grey.shade300 : Colors.grey.shade800,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.grey.shade300 : Colors.black87,
                 height: 1.15,
               ),
               maxLines: 3,
@@ -1335,7 +1335,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               final width = MediaQuery.of(context).size.width;
                               final horizontalPadding = 16.0;
                               final spacing = 8.0;
-                              final crossAxisCount = 4; // toujours 4 par ligne
+                              final crossAxisCount = 4; 
 
                               final gridWidth =
                                   (width -
