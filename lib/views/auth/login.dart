@@ -61,57 +61,6 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => indicatif = choice);
   }
 
-  void _showCountrySearchDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Sélectionner un pays'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Champ de recherche
-              TextField(
-                controller: _countrySearchController,
-                decoration: const InputDecoration(
-                  hintText: 'Rechercher un pays...',
-                  prefixIcon: Icon(Icons.search),
-                ),
-                onChanged: (value) {
-                  // Implémentez la logique de filtrage
-                },
-              ),
-
-              // Liste des pays
-              Expanded(
-                child: ListView.builder(
-                  itemCount: _filteredCountries.length,
-                  itemBuilder: (context, index) {
-                    final country = _filteredCountries[index];
-                    return ListTile(
-                      leading: Text(country['flag']),
-                      title: Text(country['name']),
-                      trailing: Text(country['dialCode']),
-                      onTap: () {
-                        setState(() {
-                          _phoneNumber = PhoneNumber(
-                            isoCode: country['isoCode'],
-                            dialCode: country['dialCode'],
-                          );
-                        });
-                        Navigator.pop(context);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   // Initialiser les fonctionnalités biométriques
   Future<void> _initBiometric() async {
     try {
@@ -231,22 +180,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // Effacer les identifiants stockés
-  Future<void> _clearStoredCredentials() async {
-    try {
-      await _secureStorage.delete(key: 'user_phone');
-      await _secureStorage.delete(key: 'user_pin');
-      setState(() {
-        _hasStoredCredentials = false;
-        _storedPhone = null;
-        _storedPin = null;
-        _showBiometricOption = false;
-      });
-    } catch (e) {
-      print('Erreur suppression identifiants: $e');
-    }
-  }
-
   // Authentification biométrique - CORRIGÉ POUR local_auth 3.0.0
   Future<void> _authenticateWithBiometrics() async {
     if (!_supportsBiometrics || !_hasStoredCredentials) {
@@ -302,9 +235,9 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-
   Future<void> _submit() async {
     // Valider le numéro de téléphone
+
     if (_phoneNumber.phoneNumber == null || _phoneNumber.phoneNumber!.isEmpty) {
       setState(
         () =>
@@ -326,7 +259,6 @@ class _LoginPageState extends State<LoginPage> {
     // EasyLoading.show(status: 'Connexion...');
 
     try {
-
       final deviceInfoPlugin = DeviceInfoPlugin();
 
       // Utiliser le numéro de téléphone complet avec indicatif
@@ -360,6 +292,8 @@ class _LoginPageState extends State<LoginPage> {
             Response().response(context, data, dialog: false);
           }
         }
+      } else {
+        Toast().errorToast(context, data['message']);
       }
     } catch (e) {
       setState(() => _isSubmitting = false);
@@ -800,9 +734,9 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
 
-                          const SizedBox(height: 32),                         
+                          const SizedBox(height: 32),
 
-                            // Bouton de connexion biométrique
+                          // Bouton de connexion biométrique
                           if (_showBiometricOption && !_isBiometricLoading)
                             SizedBox(
                               width: double.infinity,

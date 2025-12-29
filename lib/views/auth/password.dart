@@ -5,7 +5,6 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/views/auth/login.dart';
 import 'package:robus/widets/toast.dart';
-import 'package:search_page/search_page.dart';
 import '../../widets/response.dart';
 
 class UpdatePassword extends StatefulWidget {
@@ -24,7 +23,7 @@ class _UpdatePasswordState extends State<UpdatePassword> {
   final FocusNode _phoneFocus = FocusNode();
   final FocusNode _emailFocus = FocusNode();
   
-  List itemsPays = [];
+  List<Map<String, dynamic>> itemsPays = [];
   String userCountry = 'Sélectionnez votre pays';
   String countryFlag = '🌍';
   var indicatif;
@@ -38,119 +37,27 @@ class _UpdatePasswordState extends State<UpdatePassword> {
   final Color textColor = Color.fromRGBO(51, 51, 51, 1);
   final Color secondaryTextColor = Color.fromRGBO(102, 102, 102, 1);
 
-  Future<void> getPays() async {
+  // Contrôleur pour la recherche dans le modal
+  final TextEditingController _countrySearchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCountries();
+  }
+
+  Future<void> _loadCountries() async {
     setState(() => _isLoading = true);
     try {
       final data = await _databaseHelper.getCountry();
-      setState(() => itemsPays = data);
+      setState(() {
+        itemsPays = List<Map<String, dynamic>>.from(data);
+        _isLoading = false;
+      });
     } catch (e) {
-      print('Erreur chargement pays: $e');
-      Toast().errorToast(context, 'Erreur de chargement des pays');
-    } finally {
       setState(() => _isLoading = false);
+      Toast().errorToast(context, 'Erreur de chargement des pays');
     }
-  }
-
-  void _selectCountry(BuildContext context) {
-    if (itemsPays.isEmpty) {
-      Toast().errorToast(context, 'Chargement des pays en cours...');
-      return;
-    }
-
-    showSearch(
-      context: context,
-      delegate: SearchPage(
-        items: itemsPays,
-        searchLabel: 'Rechercher un pays...',
-        suggestion: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Text(
-              'Commencez à taper pour rechercher un pays',
-              style: TextStyle(
-                color: secondaryTextColor,
-                fontSize: 14,
-              ),
-            ),
-          ),
-        ),
-        failure: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.search_off,
-                  size: 50,
-                  color: secondaryTextColor.withOpacity(0.5),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Aucun pays trouvé',
-                  style: TextStyle(
-                    color: secondaryTextColor,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        filter: (value) => [value['name']],
-        builder: (value) => ListTile(
-          leading: CircleAvatar(
-            backgroundColor: primaryColor.withOpacity(0.1),
-            child: Text(
-              _getFlagEmoji(value['iso_code'] ?? ''),
-              style: const TextStyle(fontSize: 16),
-            ),
-          ),
-          title: Text(
-            value['name'],
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          subtitle: Text(
-            value['indecative'] ?? '',
-            style: TextStyle(color: secondaryTextColor),
-          ),
-          trailing: Icon(
-            Icons.chevron_right,
-            color: primaryColor,
-          ),
-          onTap: () {
-            Navigator.pop(context);
-            _onCountrySelected(value);
-          },
-        ),
-        barTheme: ThemeData(
-          appBarTheme: AppBarTheme(
-            backgroundColor: cardColor,
-            elevation: 2,
-            iconTheme: IconThemeData(color: primaryColor),
-            titleTextStyle: TextStyle(
-              color: textColor,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          inputDecorationTheme: InputDecorationTheme(
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor.withOpacity(0.3)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor, width: 2),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   String _getFlagEmoji(String isoCode) {
@@ -169,7 +76,7 @@ class _UpdatePasswordState extends State<UpdatePassword> {
     setState(() {
       userCountry = country['name'];
       countryFlag = _getFlagEmoji(country['iso_code'] ?? '');
-      indicatif = country['indecative'];
+      indicatif = country['indecative'] ?? country['phone_code'] ?? '';
       countryId = country['id'];
       
       // Clear previous input when country changes
@@ -178,39 +85,211 @@ class _UpdatePasswordState extends State<UpdatePassword> {
     });
   }
 
-  Future<void> _submit() async {
-    if (_formKey.currentState!.validate() && countryId != null) {
-      setState(() => _isSubmitting = true);
-      EasyLoading.show(status: 'Envoi en cours...');
+  // Fonction pour filtrer les pays basée sur la recherche
+  List<Map<String, dynamic>> _getFilteredCountries(String query) {
+    if (query.isEmpty) return itemsPays;
+    
+    return itemsPays.where((country) {
+      final name = country['name']?.toString().toLowerCase() ?? '';
+      final phoneCode = country['indecative']?.toString().toLowerCase() ?? 
+                       country['phone_code']?.toString().toLowerCase() ?? '';
+      final isoCode = country['iso_code']?.toString().toLowerCase() ?? '';
       
-      try {
-        final String contact = indicatif == '+225' 
-            ? '$indicatif${_phoneController.text}'
-            : _emailController.text;
-        
-        final data = await _databaseHelper.updatePassword(countryId!, contact);
-        EasyLoading.dismiss();
-        
-        if (data.containsKey('catch')) {
-          Response().response(context, data, page: const LoginPage());
-        } else {
-          Toast().errorToast(context, 'Erreur lors de l\'envoi');
-        }
-      } catch (e) {
-        EasyLoading.dismiss();
-        Toast().errorToast(context, 'Erreur de connexion');
-      } finally {
-        setState(() => _isSubmitting = false);
-      }
-    } else if (countryId == null) {
-      Toast().errorToast(context, 'Veuillez sélectionner un pays');
-    }
+      return name.contains(query.toLowerCase()) ||
+             phoneCode.contains(query.toLowerCase()) ||
+             isoCode.contains(query.toLowerCase());
+    }).toList();
   }
 
-  @override
-  void initState() {
-    super.initState();
-    getPays();
+  void _showCountrySelectionModal(BuildContext context) {
+    if (itemsPays.isEmpty) {
+      Toast().errorToast(context, 'Chargement des pays en cours...');
+      return;
+    }
+
+    // Réinitialiser la recherche
+    _countrySearchController.clear();
+    
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.8,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  // Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Sélectionnez un pays',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  // Search field
+                  TextField(
+                    controller: _countrySearchController,
+                    decoration: InputDecoration(
+                      hintText: 'Rechercher un pays...',
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: primaryColor,
+                          width: 2,
+                        ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setModalState(() {}); // Rebuild the modal with filtered results
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  // Countries list
+                  Expanded(
+                    child: _isLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : _getFilteredCountries(_countrySearchController.text).isEmpty
+                            ? _buildEmptyState('Aucun pays trouvé')
+                            : ListView.builder(
+                                itemCount: _getFilteredCountries(_countrySearchController.text).length,
+                                itemBuilder: (context, index) {
+                                  final country = _getFilteredCountries(_countrySearchController.text)[index];
+                                  return _buildCountryItem(country, context, setModalState);
+                                },
+                              ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildCountryItem(
+    Map<String, dynamic> country,
+    BuildContext context,
+    StateSetter setModalState,
+  ) {
+    final isSelected = countryId == country['id'];
+    final flagEmoji = _getFlagEmoji(country['iso_code'] ?? '');
+    final countryIndicatif = country['indecative'] ?? country['phone_code'] ?? '';
+    
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: primaryColor.withOpacity(0.1),
+        child: Text(
+          flagEmoji,
+          style: const TextStyle(fontSize: 16),
+        ),
+      ),
+      title: Text(
+        country['name'] ?? 'Pays inconnu',
+        style: TextStyle(
+          color: textColor,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      subtitle: countryIndicatif.isNotEmpty
+          ? Text(
+              countryIndicatif,
+              style: TextStyle(color: secondaryTextColor),
+            )
+          : null,
+      trailing: isSelected
+          ? Icon(Icons.check_circle, color: primaryColor)
+          : Icon(Icons.chevron_right, color: primaryColor),
+      onTap: () {
+        _onCountrySelected(country);
+        Navigator.pop(context);
+      },
+    );
+  }
+
+  Widget _buildEmptyState(String message) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.search_off,
+            size: 60,
+            color: secondaryTextColor.withOpacity(0.5),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            message,
+            style: TextStyle(
+              color: secondaryTextColor,
+              fontSize: 16,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (countryId == null) {
+      Toast().errorToast(context, 'Veuillez sélectionner un pays');
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    EasyLoading.show(status: 'Envoi en cours...');
+    
+    try {
+      final String contact = indicatif == '+225' 
+          ? '$indicatif${_phoneController.text}'
+          : _emailController.text;
+      
+      final data = await _databaseHelper.updatePassword(countryId!, contact);
+      EasyLoading.dismiss();
+      
+      if (data['success'] == true) {
+        Response().response(context, data, page: const LoginPage());
+      } else {
+        Toast().errorToast(context, 'Erreur lors de l\'envoi');
+      }
+    } catch (e) {
+      EasyLoading.dismiss();
+      Toast().errorToast(context, 'Erreur de connexion: $e');
+    } finally {
+      setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -324,7 +403,7 @@ class _UpdatePasswordState extends State<UpdatePassword> {
                             ),
                             const SizedBox(height: 10),
                             GestureDetector(
-                              onTap: () => _selectCountry(context),
+                              onTap: () => _showCountrySelectionModal(context),
                               child: Container(
                                 width: double.infinity,
                                 padding: const EdgeInsets.symmetric(
@@ -372,13 +451,16 @@ class _UpdatePasswordState extends State<UpdatePassword> {
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
-                                          if (indicatif != null)
-                                            Text(
-                                              indicatif,
-                                              style: TextStyle(
-                                                color: primaryColor,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
+                                          if (indicatif != null && indicatif.isNotEmpty)
+                                            Padding(
+                                              padding: const EdgeInsets.only(top: 2),
+                                              child: Text(
+                                                indicatif,
+                                                style: TextStyle(
+                                                  color: primaryColor,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                               ),
                                             ),
                                         ],
@@ -504,7 +586,10 @@ class _UpdatePasswordState extends State<UpdatePassword> {
                                     ),
                                     suffixIcon: _phoneController.text.isNotEmpty
                                         ? IconButton(
-                                            onPressed: () => _phoneController.clear(),
+                                            onPressed: () {
+                                              _phoneController.clear();
+                                              setState(() {});
+                                            },
                                             icon: Icon(
                                               Icons.clear,
                                               color: Colors.grey.shade400,
@@ -522,6 +607,7 @@ class _UpdatePasswordState extends State<UpdatePassword> {
                                     }
                                     return null;
                                   },
+                                  onChanged: (_) => setState(() {}),
                                 )
                               else
                                 TextFormField(
@@ -574,7 +660,10 @@ class _UpdatePasswordState extends State<UpdatePassword> {
                                     ),
                                     suffixIcon: _emailController.text.isNotEmpty
                                         ? IconButton(
-                                            onPressed: () => _emailController.clear(),
+                                            onPressed: () {
+                                              _emailController.clear();
+                                              setState(() {});
+                                            },
                                             icon: Icon(
                                               Icons.clear,
                                               color: Colors.grey.shade400,
@@ -594,6 +683,7 @@ class _UpdatePasswordState extends State<UpdatePassword> {
                                     }
                                     return null;
                                   },
+                                  onChanged: (_) => setState(() {}),
                                 ),
                             ],
                           ),
@@ -752,5 +842,15 @@ class _UpdatePasswordState extends State<UpdatePassword> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _emailController.dispose();
+    _phoneFocus.dispose();
+    _emailFocus.dispose();
+    _countrySearchController.dispose();
+    super.dispose();
   }
 }

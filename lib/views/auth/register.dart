@@ -6,9 +6,8 @@ import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/views/auth/confirm.dart';
 import 'package:robus/views/auth/login.dart';
 import 'package:robus/widets/toast.dart';
-import 'package:search_page/search_page.dart';
-import '../../helpers/navigate.dart';
-import '../../widets/response.dart';
+import 'package:robus/widets/response.dart';
+import 'package:robus/helpers/navigate.dart';
 
 class RegisterPage extends StatefulWidget {
   static const routeName = '/register';
@@ -26,42 +25,35 @@ class _RegisterPageState extends State<RegisterPage> {
   final FocusNode _phoneFocus = FocusNode();
   final FocusNode _emailFocus = FocusNode();
 
-  List itemsPays = [];
-  List newItemsCities = [];
-  String selectedCountry = 'Sélectionnez votre pays';
-  String selectedCity = 'Sélectionnez votre ville';
+  List<Map<String, dynamic>> itemsPays = [];
+  List<Map<String, dynamic>> itemsCities = [];
+  
+  Map<String, dynamic>? _selectedCountry;
+  Map<String, dynamic>? _selectedCity;
+  
   var indicatif = '';
   bool _isLoading = false;
-  bool _isCountrySelected = false;
   bool _isSubmitting = false;
+  bool _isCitiesLoading = false;
 
   final Color primaryColor = Color.fromRGBO(203, 120, 13, 1);
 
-  Future<void> getCities(int id) async {
-    if (id == 0) return;
+  // Contrôleurs pour la recherche DANS LES MODALS
+  final TextEditingController _countrySearchController = TextEditingController();
+  final TextEditingController _citySearchController = TextEditingController();
 
-    setState(() => _isLoading = true);
-    try {
-      final data = await _databaseHelper.getCities(id);
-      setState(() {
-        newItemsCities = data;
-        selectedCity = data.isNotEmpty
-            ? 'Sélectionnez votre ville'
-            : 'Aucune ville disponible';
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() => _isLoading = false);
-      Toast().errorToast(context, 'Erreur de chargement des villes');
-    }
+  @override
+  void initState() {
+    super.initState();
+    _loadCountries();
   }
 
-  Future<void> getPays() async {
+  Future<void> _loadCountries() async {
     setState(() => _isLoading = true);
     try {
       final data = await _databaseHelper.getCountry();
       setState(() {
-        itemsPays = data;
+        itemsPays = List<Map<String, dynamic>>.from(data);
         _isLoading = false;
       });
     } catch (e) {
@@ -70,16 +62,15 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  Future<void> _submit() async {
+   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (selectedCountry == 'Sélectionnez votre pays') {
+    if (_selectedCountry == null) {
       Toast().errorToast(context, 'Veuillez sélectionner un pays');
       return;
     }
 
-    if (selectedCity == 'Sélectionnez votre ville' ||
-        selectedCity == 'Aucune ville disponible') {
+    if (_selectedCity == null) {
       Toast().errorToast(context, 'Veuillez sélectionner une ville');
       return;
     }
@@ -91,8 +82,8 @@ class _RegisterPageState extends State<RegisterPage> {
       final data = await _databaseHelper.registerUser(
         _phoneController.text,
         _emailController.text,
-        selectedCountry,
-        selectedCity,
+        _selectedCountry!['name'],
+        _selectedCity!['name'],
       );
 
       EasyLoading.dismiss();
@@ -115,12 +106,432 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    getPays();
+  Future<void> _loadCities(int countryId) async {
+    if (countryId == 0) return;
+
+    setState(() => _isCitiesLoading = true);
+    try {
+      final data = await _databaseHelper.getCities(countryId);
+      setState(() {
+        itemsCities = List<Map<String, dynamic>>.from(data);
+        _isCitiesLoading = false;
+      });
+    } catch (e) {
+      setState(() => _isCitiesLoading = false);
+      Toast().errorToast(context, 'Erreur de chargement des villes');
+    }
   }
 
+  // Fonction pour filtrer les pays basée sur la recherche
+  List<Map<String, dynamic>> _getFilteredCountries(String query) {
+    if (query.isEmpty) return itemsPays;
+    
+    return itemsPays.where((country) {
+      final name = country['name']?.toString().toLowerCase() ?? '';
+      final phoneCode = country['phone_code']?.toString().toLowerCase() ?? '';
+      return name.contains(query.toLowerCase()) ||
+             phoneCode.contains(query.toLowerCase());
+    }).toList();
+  }
+
+  // Fonction pour filtrer les villes basée sur la recherche
+  List<Map<String, dynamic>> _getFilteredCities(String query) {
+    if (query.isEmpty) return itemsCities;
+    
+    return itemsCities.where((city) {
+      final name = city['name']?.toString().toLowerCase() ?? '';
+      return name.contains(query.toLowerCase());
+    }).toList();
+  }
+
+  void _resetCitySelection() {
+    setState(() {
+      _selectedCity = null;
+      itemsCities = [];
+    });
+  }
+
+  void _showCountrySelectionModal(BuildContext context) {
+    // Réinitialiser la recherche
+    _countrySearchController.clear();
+    
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.8,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  // Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Sélectionnez un pays',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  // Search field
+                  TextField(
+                    controller: _countrySearchController,
+                    decoration: InputDecoration(
+                      hintText: 'Rechercher un pays...',
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setModalState(() {}); // Rebuild the modal with filtered results
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  // Countries list
+                  Expanded(
+                    child: _isLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : _getFilteredCountries(_countrySearchController.text).isEmpty
+                            ? _buildEmptyState('Aucun pays trouvé')
+                            : ListView.builder(
+                                itemCount: _getFilteredCountries(_countrySearchController.text).length,
+                                itemBuilder: (context, index) {
+                                  final country = _getFilteredCountries(_countrySearchController.text)[index];
+                                  return _buildCountryItem(country, context, setModalState);
+                                },
+                              ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showCitySelectionModal(BuildContext context) {
+    if (itemsCities.isEmpty) return;
+    
+    // Réinitialiser la recherche
+    _citySearchController.clear();
+    
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.6,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Sélectionnez une ville',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  TextField(
+                    controller: _citySearchController,
+                    decoration: InputDecoration(
+                      hintText: 'Rechercher une ville...',
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setModalState(() {}); // Rebuild the modal with filtered results
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  Expanded(
+                    child: _isCitiesLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : _getFilteredCities(_citySearchController.text).isEmpty
+                            ? _buildEmptyState('Aucune ville trouvée')
+                            : ListView.builder(
+                                itemCount: _getFilteredCities(_citySearchController.text).length,
+                                itemBuilder: (context, index) {
+                                  final city = _getFilteredCities(_citySearchController.text)[index];
+                                  return _buildCityItem(city, context, setModalState);
+                                },
+                              ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildCountryItem(
+    Map<String, dynamic> country,
+    BuildContext context,
+    StateSetter setModalState,
+  ) {
+    final isSelected = _selectedCountry?['id'] == country['id'];
+    
+    return ListTile(
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: primaryColor.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          Icons.flag,
+          color: primaryColor,
+        ),
+      ),
+      title: Text(
+        country['name'] ?? 'Pays inconnu',
+        style: TextStyle(
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      subtitle: country['phone_code'] != null
+          ? Text('+${country['phone_code']}')
+          : null,
+      trailing: isSelected
+          ? Icon(Icons.check_circle, color: primaryColor)
+          : null,
+      onTap: () {
+        setState(() {
+          _selectedCountry = country;
+          indicatif = country['phone_code']?.toString() ?? '';
+          _resetCitySelection();
+          _loadCities(country['id']);
+        });
+        Navigator.pop(context);
+      },
+    );
+  }
+
+  Widget _buildCityItem(
+    Map<String, dynamic> city,
+    BuildContext context,
+    StateSetter setModalState,
+  ) {
+    final isSelected = _selectedCity?['id'] == city['id'];
+    
+    return ListTile(
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: Colors.blue.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          Icons.location_city,
+          color: Colors.blue,
+        ),
+      ),
+      title: Text(
+        city['name'] ?? 'Ville inconnue',
+        style: TextStyle(
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      trailing: isSelected
+          ? Icon(Icons.check_circle, color: primaryColor)
+          : null,
+      onTap: () {
+        setState(() {
+          _selectedCity = city;
+        });
+        Navigator.pop(context);
+      },
+    );
+  }
+
+  Widget _buildEmptyState(String message) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.search_off,
+            size: 60,
+            color: Colors.grey.withOpacity(0.5),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            message,
+            style: TextStyle(
+              color: Colors.grey,
+              fontSize: 16,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectionField({
+    required String label,
+    required String value,
+    required IconData icon,
+    required bool isLoading,
+    required VoidCallback onTap,
+    bool isDisabled = false,
+    bool showError = false,
+    String? errorMessage,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.grey.shade800,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        GestureDetector(
+          onTap: isDisabled ? null : onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              color: isDisabled ? Colors.grey.shade100 : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: showError ? Colors.red : Colors.grey.shade300,
+                width: showError ? 1.5 : 1,
+              ),
+              boxShadow: [
+                if (!isDisabled)
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Row(
+                children: [
+                  Icon(
+                    icon,
+                    color: isDisabled ? Colors.grey.shade400 : primaryColor,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          value,
+                          style: TextStyle(
+                            color: isDisabled
+                                ? Colors.grey.shade500
+                                : showError
+                                    ? Colors.red
+                                    : Colors.grey.shade800,
+                            fontSize: 16,
+                          ),
+                        ),
+                        if (label == 'Pays' && 
+                            _selectedCountry != null && 
+                            _selectedCountry!['phone_code'] != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              '+${_selectedCountry!['phone_code']}',
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (isLoading)
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else if (isDisabled)
+                    Icon(Icons.block, color: Colors.grey.shade400)
+                  else
+                    Icon(Icons.arrow_drop_down, color: primaryColor),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (showError && errorMessage != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 8),
+            child: Text(
+              errorMessage,
+              style: const TextStyle(color: Colors.red, fontSize: 13),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ... Reste du code build() inchangé (identique à la version précédente)
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -139,7 +550,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 Color.fromRGBO(255, 250, 245, 1),
                 Color.fromRGBO(255, 240, 225, 1),
               ],
-              stops: [0.0, 0.8],
+              stops: const [0.0, 0.8],
             ),
           ),
           child: SingleChildScrollView(
@@ -230,31 +641,34 @@ class _RegisterPageState extends State<RegisterPage> {
                         // Sélection du pays
                         _buildSelectionField(
                           label: 'Pays',
-                          value: selectedCountry,
+                          value: _selectedCountry?['name'] ?? 'Sélectionnez votre pays',
                           icon: Icons.flag_outlined,
                           isLoading: _isLoading,
-                          onTap: () => _showCountrySearch(context),
-                          isError: selectedCountry == 'Sélectionnez votre pays',
+                          onTap: () => _showCountrySelectionModal(context),
+                          showError: _selectedCountry == null,
+                          errorMessage: 'Veuillez sélectionner un pays',
                         ),
 
                         const SizedBox(height: 20),
 
                         // Sélection de la ville
-                        if (_isCountrySelected && itemsPays.isNotEmpty) ...[
+                        if (_selectedCountry != null) ...[
                           _buildSelectionField(
                             label: 'Ville',
-                            value: selectedCity,
+                            value: _selectedCity?['name'] ?? 
+                                 (itemsCities.isEmpty 
+                                    ? 'Aucune ville disponible' 
+                                    : 'Sélectionnez votre ville'),
                             icon: Icons.location_city_outlined,
-                            isLoading: _isLoading,
-                            onTap: newItemsCities.isNotEmpty
-                                ? () => _showCitySearch(context)
-                                : null,
-                            isDisabled: newItemsCities.isEmpty,
-                            isError: selectedCity == 'Sélectionnez votre ville' ||
-                                selectedCity == 'Aucune ville disponible',
-                            errorMessage: newItemsCities.isEmpty
-                                ? 'Aucune ville disponible'
-                                : null,
+                            isLoading: _isCitiesLoading,
+                            onTap: itemsCities.isNotEmpty
+                                ? () => _showCitySelectionModal(context)
+                                : () {},
+                            isDisabled: itemsCities.isEmpty,
+                            showError: _selectedCity == null,
+                            errorMessage: itemsCities.isEmpty
+                                ? 'Aucune ville disponible pour ce pays'
+                                : 'Veuillez sélectionner une ville',
                           ),
                           const SizedBox(height: 20),
                         ],
@@ -679,263 +1093,14 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildSelectionField({
-    required String label,
-    required String value,
-    required IconData icon,
-    required bool isLoading,
-    required VoidCallback? onTap,
-    bool isDisabled = false,
-    bool isError = false,
-    String? errorMessage,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: Colors.grey.shade800,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        GestureDetector(
-          onTap: isDisabled ? null : onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              color: isDisabled
-                  ? Colors.grey.shade100
-                  : Colors.grey.shade50,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isError
-                    ? Colors.red
-                    : isDisabled
-                        ? Colors.grey.shade300
-                        : Colors.grey.shade300,
-                width: isError ? 1.5 : 1,
-              ),
-              boxShadow: [
-                if (onTap != null && !isDisabled)
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.03),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-              ],
-            ),
-            child: ListTile(
-              leading: Icon(
-                icon,
-                color: isDisabled
-                    ? Colors.grey.shade400
-                    : isError
-                        ? Colors.red
-                        : Colors.grey.shade600,
-                size: 22,
-              ),
-              title: Text(
-                value,
-                style: TextStyle(
-                  color: isDisabled
-                      ? Colors.grey.shade500
-                      : isError
-                          ? Colors.red
-                          : value.startsWith('Sélectionnez') ||
-                                  value == 'Aucune ville disponible'
-                              ? Colors.grey.shade500
-                              : Colors.grey.shade800,
-                  fontSize: 16,
-                ),
-              ),
-              trailing: isLoading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.grey,
-                      ),
-                    )
-                  : isDisabled
-                      ? Icon(
-                          Icons.block,
-                          color: Colors.grey.shade400,
-                          size: 20,
-                        )
-                      : Icon(
-                          Icons.arrow_drop_down,
-                          color: isError ? Colors.red : Colors.grey.shade600,
-                        ),
-            ),
-          ),
-        ),
-        if (errorMessage != null && isError)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, left: 8),
-            child: Text(
-              errorMessage,
-              style: const TextStyle(
-                color: Colors.red,
-                fontSize: 13,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  void _showCountrySearch(BuildContext context) {
-    showSearch(
-      context: context,
-      delegate: SearchPage(
-        items: itemsPays,
-        searchLabel: 'Rechercher un pays',
-        suggestion: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.search,
-                size: 60,
-                color: Colors.grey.withOpacity(0.5),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Tapez pour rechercher un pays',
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 16,
-                ),
-              ),
-            ],
-          ),
-        ),
-        failure: const Center(
-          child: Text(
-            'Aucun pays trouvé',
-            style: TextStyle(fontSize: 16),
-          ),
-        ),
-        filter: (value) => [value['name']],
-        builder: (value) => ListTile(
-          leading: const Icon(Icons.flag_outlined),
-          title: Text(value['name']),
-          subtitle: value['phone_code'] != null
-              ? Text('+${value['phone_code']}')
-              : null,
-          onTap: () {
-            Navigator.pop(context);
-            setState(() {
-              selectedCountry = value['name'];
-              _isCountrySelected = true;
-              indicatif = value['phone_code'] ?? '';
-              getCities(value['id']);
-            });
-          },
-        ),
-        barTheme: ThemeData(
-          appBarTheme: AppBarTheme(
-            backgroundColor: Colors.white,
-            iconTheme: const IconThemeData(color: Colors.black),
-            titleTextStyle: const TextStyle(
-              color: Colors.black,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-            elevation: 0,
-            surfaceTintColor: Colors.white,
-          ),
-          inputDecorationTheme: InputDecorationTheme(
-            filled: true,
-            fillColor: Colors.grey.shade50,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor, width: 2),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showCitySearch(BuildContext context) {
-    if (newItemsCities.isEmpty) return;
-
-    showSearch(
-      context: context,
-      delegate: SearchPage(
-        items: newItemsCities,
-        searchLabel: 'Rechercher une ville',
-        suggestion: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.location_city_outlined,
-                size: 60,
-                color: Colors.grey.withOpacity(0.5),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Tapez pour rechercher une ville',
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 16,
-                ),
-              ),
-            ],
-          ),
-        ),
-        failure: const Center(
-          child: Text(
-            'Aucune ville trouvée',
-            style: TextStyle(fontSize: 16),
-          ),
-        ),
-        filter: (value) => [value['name']],
-        builder: (value) => ListTile(
-          leading: const Icon(Icons.location_city_outlined),
-          title: Text(value['name']),
-          onTap: () {
-            Navigator.pop(context);
-            setState(() {
-              selectedCity = value['name'];
-            });
-          },
-        ),
-        barTheme: ThemeData(
-          appBarTheme: AppBarTheme(
-            backgroundColor: Colors.white,
-            iconTheme: const IconThemeData(color: Colors.black),
-            titleTextStyle: const TextStyle(
-              color: Colors.black,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-            elevation: 0,
-            surfaceTintColor: Colors.white,
-          ),
-          inputDecorationTheme: InputDecorationTheme(
-            filled: true,
-            fillColor: Colors.grey.shade50,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: primaryColor, width: 2),
-            ),
-          ),
-        ),
-      ),
-    );
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _emailController.dispose();
+    _phoneFocus.dispose();
+    _emailFocus.dispose();
+    _countrySearchController.dispose();
+    _citySearchController.dispose();
+    super.dispose();
   }
 }

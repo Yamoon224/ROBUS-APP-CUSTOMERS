@@ -34,6 +34,8 @@ android {
             isShrinkResources = false
         }
 
+        
+
        getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false    // <-- désactive R8

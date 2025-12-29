@@ -1633,9 +1633,11 @@ class DatabaseHelper extends ChangeNotifier {
         headers: {'Accept': 'application/json'},
         body: {"phone": phone, "password": password},
       );
-
+    
       status = response.body.contains('errors');
+     
       var data = json.decode(response.body);
+     
       if (status) {
         if (kDebugMode) {
           print('data : ${data["error"]}');
@@ -1669,8 +1671,8 @@ class DatabaseHelper extends ChangeNotifier {
           "email": phone,
           "password": password,
           "code": code,
-          // "device_meta_data": "$device" ?? 'Test',
-          "device_meta_data": 'Test',
+          "device_meta_data": "$device" ?? 'Test',
+          // "device_meta_data": 'Test',
         },
       );
 
