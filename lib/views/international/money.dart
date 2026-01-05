@@ -195,8 +195,11 @@ class _SendMobileMoneyOperatorPageState
   }
 
   Future<void> _submit() async {
+      print('------------ envoyer---------');
+
     if (userCountry != 'Pays du destinataire' &&
         _formKey.currentState!.validate()) {
+      
       Helper.nextPage(
         context,
         Lock(
@@ -206,7 +209,7 @@ class _SendMobileMoneyOperatorPageState
           phoneEnvoyer: null,
           montantEnvoyer: null,
           providerEnvoiId: null,
-          rectoCommander: File(_image!.path),
+          rectoCommander: null,
           nameCustomer: nameCustomer.text,
           numberCustomer: numberCustomer.text,
           datePiece: datePiece.text,
@@ -694,7 +697,22 @@ class _SendMobileMoneyOperatorPageState
             ),
           ],
           const SizedBox(height: 12),
+          CustomTextField(
+            controller: nameCustomer,
+            keyboardType: TextInputType.text,
+            label: userCountry == 'Nigeria'
+                ? "Nom et prénoms de l'expéditeur"
+                : 'Nom du deposant du bénéficiaire',
 
+            onChanged: (value) => _search(value),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Le champs ne peut pas être vide !';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
           CustomTextField(
             controller: montantEnvoyer,
             keyboardType: Decimal().keyboardType,
@@ -737,90 +755,6 @@ class _SendMobileMoneyOperatorPageState
             },
           ),
           const SizedBox(height: 12),
-          CustomTextField(
-            controller: nameCustomer,
-            keyboardType: TextInputType.text,
-            label: userCountry == 'Nigeria'
-                ? "Nom et prénoms de l'expéditeur"
-                : 'Nom du deposant',
-
-            onChanged: (value) => _search(value),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Le champs ne peut pas être vide !';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 12),
-          Visibility(
-            visible: widget.item['name'] != 'ROBUS',
-            child: CustomTextField(
-              controller: numberCustomer,
-              keyboardType: TextInputType.text,
-              label: 'Numéro de la pièce',
-              onChanged: (value) => _search(value),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide !';
-                }
-                return null;
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          Visibility(
-            visible: widget.item['name'] != 'ROBUS',
-            child: TextFormField(
-              controller: datePiece,
-              keyboardType: TextInputType.datetime,
-              decoration: InputDecoration(
-                labelText: 'Date de validité de la pièce',
-                border: const OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(15)),
-                ),
-                fillColor: Colors.grey.shade200,
-                filled: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 5),
-              ),
-              onTap: () async {
-                DateTime? pickedDate = await showDatePicker(
-                  context: context,
-                  locale: const Locale("fr", "FR"),
-                  initialDate: DateTime.now(),
-                  firstDate: DateTime(2020),
-                  lastDate: DateTime(2100),
-                  cancelText: 'Retour',
-                );
-
-                if (pickedDate != null) {
-                  setState(
-                    () => datePiece.text =
-                        '${pickedDate.day}/${pickedDate.month}/${pickedDate.year}',
-                  );
-                } else {}
-              },
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide !';
-                }
-                return null;
-              },
-              style: const TextStyle(color: Colors.black),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          ImageSelector(
-            label: 'Image de la piece',
-            image: _image,
-            onTap: _selectImage,
-          ),
-          const SizedBox(height: 12),
-          // Détails des frais
-          const SizedBox(height: 12),
 
           _buildFeesDetails(combineProvider),
           const SizedBox(height: 32),
@@ -828,7 +762,7 @@ class _SendMobileMoneyOperatorPageState
           // Bouton de paiement
           CustomPaymentButton(
             onPressed: _submit,
-            label: 'Envoiyer maintenant',
+            label: 'Envoyer maintenant',
             icon: Icons.payment,
           ),
         ],
@@ -847,9 +781,9 @@ class _SendMobileMoneyOperatorPageState
       child: Column(
         children: [
           FeeRow(
-              label: "* Frais d'envoi : ",
-              value: '$frais ${combineProvider.currencie}',
-            ),
+            label: "* Frais d'envoi : ",
+            value: '$frais ${combineProvider.currencie}',
+          ),
         ],
       ),
     );

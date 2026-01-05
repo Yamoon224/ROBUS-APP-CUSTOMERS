@@ -150,15 +150,57 @@ class _SendRechargementOperatorPageState
     }
   }
 
-  Future<void> _selectImage() async {
+  Future<void> _selectImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedImage = await picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
     );
     if (pickedImage != null) {
       setState(() => _image = pickedImage);
     }
+  }
+
+  Future<void> _showImageSourceDialog() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sélectionner une image'),
+        content: const Text('Choisissez la source de l\'image'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.gallery);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.photo_library_outlined),
+                SizedBox(width: 8),
+                Text('Galerie'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.camera);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.camera_alt_outlined),
+                SizedBox(width: 8),
+                Text('Caméra'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> choiceActionCountry(String choice) async {
@@ -811,7 +853,7 @@ class _SendRechargementOperatorPageState
             ImageSelector(
               label: 'Image code QR',
               image: _image,
-              onTap: _selectImage,
+              onTap: _showImageSourceDialog,
             ),
             const SizedBox(height: 10),
           ],

@@ -275,134 +275,134 @@ class _GameOperatorPageState extends State<GameOperatorPage> {
                 ),
               ),
 
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 30,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.grey.shade200, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 10,
-                        spreadRadius: 1,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline_rounded,
-                            color: CommonVariable.color,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Informations',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Effectuez vos transactions 1XBET en toute sécurité. '
-                        'Les retraits et dépôts sont traités instantanément.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey.shade700,
-                          height: 1.5,
-                        ),
-                        textAlign: TextAlign.justify,
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: CommonVariable.color.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: CommonVariable.color.withOpacity(0.3),
-                                width: 1,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.security,
-                                  size: 14,
-                                  color: CommonVariable.color,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Sécurisé',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: CommonVariable.color,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.green.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: Colors.green.withOpacity(0.3),
-                                width: 1,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.flash_on,
-                                  size: 14,
-                                  color: Colors.green,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Rapide',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.green,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            // SliverToBoxAdapter(
+            //   child: Padding(
+            //     padding: const EdgeInsets.symmetric(
+            //       horizontal: 20,
+            //       vertical: 30,
+            //     ),
+            //     child: Container(
+            //       padding: const EdgeInsets.all(20),
+            //       decoration: BoxDecoration(
+            //         color: Colors.white,
+            //         borderRadius: BorderRadius.circular(20),
+            //         border: Border.all(color: Colors.grey.shade200, width: 1.5),
+            //         boxShadow: [
+            //           BoxShadow(
+            //             color: Colors.black.withOpacity(0.05),
+            //             blurRadius: 10,
+            //             spreadRadius: 1,
+            //             offset: const Offset(0, 4),
+            //           ),
+            //         ],
+            //       ),
+            //       child: Column(
+            //         crossAxisAlignment: CrossAxisAlignment.start,
+            //         children: [
+            //           Row(
+            //             children: [
+            //               Icon(
+            //                 Icons.info_outline_rounded,
+            //                 color: CommonVariable.color,
+            //                 size: 20,
+            //               ),
+            //               const SizedBox(width: 10),
+            //               Text(
+            //                 'Informations',
+            //                 style: TextStyle(
+            //                   fontSize: 16,
+            //                   fontWeight: FontWeight.w700,
+            //                   color: Colors.black,
+            //                 ),
+            //               ),
+            //             ],
+            //           ),
+            //           const SizedBox(height: 12),
+            //           Text(
+            //             'Effectuez vos transactions 1XBET en toute sécurité. '
+            //             'Les retraits et dépôts sont traités instantanément.',
+            //             style: TextStyle(
+            //               fontSize: 14,
+            //               color: Colors.grey.shade700,
+            //               height: 1.5,
+            //             ),
+            //             textAlign: TextAlign.justify,
+            //           ),
+            //           const SizedBox(height: 16),
+            //           Row(
+            //             children: [
+            //               Container(
+            //                 padding: const EdgeInsets.symmetric(
+            //                   horizontal: 10,
+            //                   vertical: 6,
+            //                 ),
+            //                 decoration: BoxDecoration(
+            //                   color: CommonVariable.color.withOpacity(0.1),
+            //                   borderRadius: BorderRadius.circular(8),
+            //                   border: Border.all(
+            //                     color: CommonVariable.color.withOpacity(0.3),
+            //                     width: 1,
+            //                   ),
+            //                 ),
+            //                 child: Row(
+            //                   children: [
+            //                     Icon(
+            //                       Icons.security,
+            //                       size: 14,
+            //                       color: CommonVariable.color,
+            //                     ),
+            //                     const SizedBox(width: 6),
+            //                     Text(
+            //                       'Sécurisé',
+            //                       style: TextStyle(
+            //                         fontSize: 12,
+            //                         fontWeight: FontWeight.w600,
+            //                         color: CommonVariable.color,
+            //                       ),
+            //                     ),
+            //                   ],
+            //                 ),
+            //               ),
+            //               const SizedBox(width: 10),
+            //               Container(
+            //                 padding: const EdgeInsets.symmetric(
+            //                   horizontal: 10,
+            //                   vertical: 6,
+            //                 ),
+            //                 decoration: BoxDecoration(
+            //                   color: Colors.green.withOpacity(0.1),
+            //                   borderRadius: BorderRadius.circular(8),
+            //                   border: Border.all(
+            //                     color: Colors.green.withOpacity(0.3),
+            //                     width: 1,
+            //                   ),
+            //                 ),
+            //                 child: Row(
+            //                   children: [
+            //                     Icon(
+            //                       Icons.flash_on,
+            //                       size: 14,
+            //                       color: Colors.green,
+            //                     ),
+            //                     const SizedBox(width: 6),
+            //                     Text(
+            //                       'Rapide',
+            //                       style: TextStyle(
+            //                         fontSize: 12,
+            //                         fontWeight: FontWeight.w600,
+            //                         color: Colors.green,
+            //                       ),
+            //                     ),
+            //                   ],
+            //                 ),
+            //               ),
+            //             ],
+            //           ),
+            //         ],
+            //       ),
+            //     ),
+            //   ),
+            // ),
             // Espace en bas
             const SliverToBoxAdapter(child: SizedBox(height: 40)),
           ],

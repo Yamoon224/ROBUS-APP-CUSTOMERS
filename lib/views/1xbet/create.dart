@@ -55,6 +55,26 @@ class CreatedSubDistributorState extends State<Create1xbet> {
     }
   }
 
+  Future<void> searchDrawal({isReceived = false}) async {
+    if (amount.text != '' || montantRecevoir.text.isNotEmpty) {
+      final data = await _databaseHelper.search(
+        isReceived ? 'received_1xbet_drawal' : '1xbetDrawal',
+        isReceived ? montantRecevoir.text : amount.text,
+      );
+      frais = double.parse('${data['data']['amount_pay']}');
+      if (!isReceived)
+        montantRecevoir.text = '${data['data']['amount_receive']}';
+      else
+        amount.text = '${data['data']['amount_receive']}';
+      setState(() {});
+    } else {
+      frais = 0.0;
+      amount.text = '';
+      montantRecevoir.text = '';
+      setState(() {});
+    }
+  }
+
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
       Helper.nextPage(
@@ -213,7 +233,6 @@ class CreatedSubDistributorState extends State<Create1xbet> {
                   child: _buildXbetForm(combineProvider),
                 ),
               ),
-
             ],
           ),
         ),
@@ -230,8 +249,9 @@ class CreatedSubDistributorState extends State<Create1xbet> {
           CustomTextField(
             controller: identifiant,
             keyboardType: TextInputType.text,
-            label:
-                'Identifiant ${widget.title == 'Retrait 1XBET' ? '1xbet' : 'du compte'}',
+            label: widget.title == 'Retrait 1XBET'
+                ? 'ID du compte 1XBET'
+                : 'Identifiant du compte',
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Le champs ne peut pas être vide!';
@@ -242,26 +262,11 @@ class CreatedSubDistributorState extends State<Create1xbet> {
 
           const SizedBox(height: 10),
 
-          CustomTextField(
-            controller: fullname,
-            label: 'Nom Complet',
-            keyboardType: TextInputType.text,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Le champs ne peut pas être vide!';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 10),
-
-          if (widget.title == 'Retrait 1XBET') ...[
+          if (widget.title != 'Retrait 1XBET') ...[
             CustomTextField(
-              controller: code,
-              label: 'Code demande de retrait',
-              isRequired: true,
+              controller: fullname,
+              label: 'Nom Complet',
               keyboardType: TextInputType.text,
-              // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Le champs ne peut pas être vide!';
@@ -269,8 +274,10 @@ class CreatedSubDistributorState extends State<Create1xbet> {
                 return null;
               },
             ),
-
             const SizedBox(height: 10),
+          ],
+
+          if (widget.title == 'Retrait 1XBET') ...[
             CustomTextField(
               controller: city,
               label: 'Ville',
@@ -297,9 +304,23 @@ class CreatedSubDistributorState extends State<Create1xbet> {
                 return null;
               },
             ),
-          ],
+            const SizedBox(height: 10),
 
-          const SizedBox(height: 10),
+            CustomTextField(
+              controller: code,
+              label: 'Code demande de retrait',
+              isRequired: true,
+              keyboardType: TextInputType.text,
+              // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champs ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
 
           CustomTextField(
             controller: amount,
@@ -311,7 +332,11 @@ class CreatedSubDistributorState extends State<Create1xbet> {
                 setState(() => montantRecevoir.text = '');
                 return;
               }
-              search();
+              if (widget.title == 'Retrait 1XBET') {
+                searchDrawal();
+              } else {
+                search();
+              }
             },
             validator: (value) {
               if (value == null || value.isEmpty) {

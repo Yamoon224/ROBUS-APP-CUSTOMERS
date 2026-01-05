@@ -830,8 +830,12 @@ class DatabaseHelper extends ChangeNotifier {
           : type == 'received_wave'
           ? '${apiUrl}user/search_wave_received/$amount'
           : type == '1xbet'
-          ? '${apiUrl}user/search_onexbet/$amount'
+          ? '${apiUrl}user/search_onexbet/$amount/false'
           : type == 'received_1xbet'
+          ? '${apiUrl}user/search_onexbet_received/$amount'
+           : type == '1xbetDrawal'
+          ? '${apiUrl}user/search_onexbet/$amount/true'
+          : type == 'received_1xbet_drawal'
           ? '${apiUrl}user/search_onexbet_received/$amount'
           : type == 'tresort'
           ? "${apiUrl}user/search_tresorts/$amount"
@@ -1045,13 +1049,7 @@ class DatabaseHelper extends ChangeNotifier {
     dynamic montantEnvoyer,
     int countryId,
     int providerId,
-    String nameCustomer,
-    String numberCustomer,
-    String datePiece,
-    String nameReceiver,
-    String numberReceiver,
-    String bankName,
-    File rectoCommander,
+    String nameCustomer
   ) async {
     try {
       final String myUrl = "${apiUrl}user/inters/store";
@@ -1073,16 +1071,16 @@ class DatabaseHelper extends ChangeNotifier {
       else {
         request.fields['phone'] = number;
         request.fields['name_custumer'] = nameCustomer;
-        request.fields['num_piece_custumer'] = numberCustomer;
-        request.fields['date_piece'] = datePiece;
-        request.fields['name_sender'] = nameReceiver;
-        request.fields['account_number'] = numberReceiver;
-        request.fields['name'] = bankName;
+        // request.fields['num_piece_custumer'] = numberCustomer;
+        // request.fields['date_piece'] = datePiece;
+        // request.fields['name_sender'] = nameReceiver;
+        // request.fields['account_number'] = numberReceiver;
+        // request.fields['name'] = bankName;
 
         // Image obligatoire ici
-        request.files.add(
-          await http.MultipartFile.fromPath('image_piece', rectoCommander.path),
-        );
+        // request.files.add(
+        //   await http.MultipartFile.fromPath('image_piece', rectoCommander.path),
+        // );
       }
 
       final streamedResponse = await request.send();

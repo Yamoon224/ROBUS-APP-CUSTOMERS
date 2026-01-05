@@ -1232,46 +1232,46 @@ Future<void> _fetchWalletInfo(String walletId) async {
                           ],
                         ),
 
-                        const SizedBox(height: 16),
-                        Container(
-                          width: double.infinity,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: CommonVariable.color.withOpacity(0.2),
-                            ),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () {
-                                // Copier le lien
-                              },
-                              borderRadius: BorderRadius.circular(12),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.copy,
-                                    color: CommonVariable.color,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Copier les données',
-                                    style: TextStyle(
-                                      color: CommonVariable.color,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
+                        // const SizedBox(height: 16),
+                        // Container(
+                        //   width: double.infinity,
+                        //   height: 48,
+                        //   decoration: BoxDecoration(
+                        //     color: Colors.transparent,
+                        //     borderRadius: BorderRadius.circular(12),
+                        //     border: Border.all(
+                        //       color: CommonVariable.color.withOpacity(0.2),
+                        //     ),
+                        //   ),
+                        //   child: Material(
+                        //     color: Colors.transparent,
+                        //     child: InkWell(
+                        //       onTap: () {
+                        //         // Copier le lien
+                        //       },
+                        //       borderRadius: BorderRadius.circular(12),
+                        //       child: Row(
+                        //         mainAxisAlignment: MainAxisAlignment.center,
+                        //         children: [
+                        //           Icon(
+                        //             Icons.copy,
+                        //             color: CommonVariable.color,
+                        //             size: 18,
+                        //           ),
+                        //           const SizedBox(width: 8),
+                        //           Text(
+                        //             'Copier les données',
+                        //             style: TextStyle(
+                        //               color: CommonVariable.color,
+                        //               fontSize: 14,
+                        //               fontWeight: FontWeight.w500,
+                        //             ),
+                        //           ),
+                        //         ],
+                        //       ),
+                        //     ),
+                        //   ),
+                        // ),
                       ],
                     ),
                   ],

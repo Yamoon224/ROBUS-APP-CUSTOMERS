@@ -1335,7 +1335,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               final width = MediaQuery.of(context).size.width;
                               final horizontalPadding = 16.0;
                               final spacing = 8.0;
-                              final crossAxisCount = 4; 
+                              final crossAxisCount = 4;
 
                               final gridWidth =
                                   (width -
@@ -1431,15 +1431,63 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                   const HistoryLoadingSkeleton(),
                               newPageProgressIndicatorBuilder: (_) =>
                                   const HistoryLoadingItem(),
-                              noItemsFoundIndicatorBuilder: (_) => const Center(
+                              noItemsFoundIndicatorBuilder: (_) => Center(
                                 child: Padding(
-                                  padding: EdgeInsets.all(20.0),
-                                  child: Text(
-                                    'Aucun historique trouvé',
-                                    style: TextStyle(
-                                      color: Colors.grey,
-                                      fontSize: 16,
-                                    ),
+                                  padding: const EdgeInsets.all(40.0),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          Container(
+                                            width: 100,
+                                            height: 100,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: Colors.blue.shade50,
+                                            ),
+                                          ),
+                                          Container(
+                                            width: 80,
+                                            height: 80,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: Colors.blue.shade100,
+                                            ),
+                                          ),
+                                          Icon(
+                                            Icons.timeline_outlined,
+                                            size: 40,
+                                            color: Colors.blue.shade400,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 32),
+                                      Text(
+                                        'Aucun historique disponible',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.grey.shade800,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 40.0,
+                                        ),
+                                        child: Text(
+                                          'Votre historique sera automatiquement rempli au fur et à mesure de vos activités',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            color: Colors.grey.shade600,
+                                            height: 1.5,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),

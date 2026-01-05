@@ -258,9 +258,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                   AppColors.purpleColor.withOpacity(0.3),
-              AppColors.purpleColor.withOpacity(0.3),
-              Colors.transparent,
+                AppColors.purpleColor.withOpacity(0.3),
+                AppColors.purpleColor.withOpacity(0.3),
+                Colors.transparent,
               ],
               stops: const [0.0, 0.5, 1.0],
             ),
@@ -400,17 +400,42 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           CustomTextField(
             controller: compte,
             label: 'N° du compte',
+            hintText: 'Ex: AB1234567890',
+            maxLength: 12,
             keyboardType: TextInputType.text,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(
+                RegExp(r'[A-Z0-9]'),
+              ), // Uniquement majuscules et chiffres
+              LengthLimitingTextInputFormatter(12),
+            ],
             isRequired: true,
-
-            // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return 'Le champs ne peut pas être vide!';
-              } else if (value.length != 12) {
-                return '12 caractères obligatoire';
+                return 'Veuillez saisir le numéro de compte';
               }
+
+              final cleanValue = value.replaceAll(' ', '').toUpperCase();
+
+              if (cleanValue.length != 12) {
+                return 'Le numéro de compte doit contenir exactement 12 caractères\n(actuellement: ${cleanValue.length})';
+              }
+
+              // Validation supplémentaire du format
+              final regex = RegExp(r'^[A-Z]{2}\d{10}$'); // Ex: AB1234567890
+              if (!regex.hasMatch(cleanValue)) {
+                return 'Format attendu: 2 lettres suivies de 10 chiffres';
+              }
+
               return null;
+            },
+            onChanged: (value) {
+              // Optionnel : formater en temps réel
+              if (value.length <= 12) {
+                setState(() {
+                  // Mettre à jour l'affichage si nécessaire
+                });
+              }
             },
           ),
           const SizedBox(height: 10),
@@ -430,41 +455,146 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               widget.item['id'] == 120) ...[
             CustomTextField(
               controller: bank_code,
-              label: 'Code de la banque',
+              label: 'Code banque',
+              hintText: 'Ex: 30001 (5 chiffres)',
+              maxLength: 5,
+              showCounter: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(5),
+              ],
               isRequired: true,
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Le code banque est obligatoire';
+                }
 
-              keyboardType: TextInputType.text,
-              validator: (value) => value == null || value.isEmpty
-                  ? 'Le champs ne peut pas être vide !'
-                  : null,
+                final cleanValue = value.trim();
+
+                if (cleanValue.length != 5) {
+                  final diff = (cleanValue.length - 5).abs();
+                  if (cleanValue.length < 5) {
+                    return 'Incomplet: il manque $diff chiffre${diff > 1 ? 's' : ''}';
+                  } else {
+                    return 'Trop long: supprimez $diff caractère${diff > 1 ? 's' : ''}';
+                  }
+                }
+
+                // Validation du format : doit commencer par 1, 2 ou 3 (exemples de codes français)
+                if (!RegExp(r'^[1-3]').hasMatch(cleanValue)) {
+                  return 'Le code banque français commence généralement par 1, 2 ou 3';
+                }
+
+                return null;
+              },
+              onChanged: (value) {
+                // Auto-format : ajouter un espace après 2 caractères pour la lisibilité
+                if (value.length == 2 && !value.contains(' ')) {
+                  bank_code.value = bank_code.value.copyWith(
+                    text: '$value ',
+                    selection: TextSelection.collapsed(offset: 3),
+                  );
+                }
+              },
             ),
             const SizedBox(height: 10),
 
             CustomTextField(
               controller: guichet_code,
               label: 'Code Guichet',
+              hintText: 'Ex: 30001 (5 chiffres)',
+              maxLength: 5,
+              showCounter: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(5),
+              ],
               isRequired: true,
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Le code Guichet est obligatoire';
+                }
 
-              keyboardType: TextInputType.text,
-              validator: (value) => value == null || value.isEmpty
-                  ? 'Le champs ne peut pas être vide!'
-                  : null,
+                final cleanValue = value.trim();
+
+                if (cleanValue.length != 5) {
+                  final diff = (cleanValue.length - 5).abs();
+                  if (cleanValue.length < 5) {
+                    return 'Incomplet: il manque $diff chiffre${diff > 1 ? 's' : ''}';
+                  } else {
+                    return 'Trop long: supprimez $diff caractère${diff > 1 ? 's' : ''}';
+                  }
+                }
+
+                // Validation du format : doit commencer par 1, 2 ou 3 (exemples de codes français)
+                if (!RegExp(r'^[1-3]').hasMatch(cleanValue)) {
+                  return 'Le code Guichet français commence généralement par 1, 2 ou 3';
+                }
+
+                return null;
+              },
+              onChanged: (value) {
+                // Auto-format : ajouter un espace après 2 caractères pour la lisibilité
+                if (value.length == 2 && !value.contains(' ')) {
+                  bank_code.value = bank_code.value.copyWith(
+                    text: '$value ',
+                    selection: TextSelection.collapsed(offset: 3),
+                  );
+                }
+              },
             ),
             const SizedBox(height: 10),
             CustomTextField(
-              controller: num_authers,
-              label: 'Cle RIB',
+              controller: num_authers, // Renommez pour plus de clarté
+              label: 'Clé RIB',
+              hintText: 'Ex: 01, 25, 89 (2 chiffres)',
+              maxLength: 2,
+              showCounter: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(2), // Corrigé: 2 au lieu de 5
+              ],
               isRequired: true,
-
-              keyboardType: TextInputType.text,
               validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champ ne peut pas être vide!';
+                if (value == null || value.trim().isEmpty) {
+                  return 'La clé RIB est obligatoire';
                 }
-                if (value.length < 27 || value.length > 28) {
-                  return 'La clé RIB doit comporter entre 27 et 28 caractères';
+
+                final cleanValue = value.trim();
+
+                // La clé RIB doit être entre 1 et 2 chiffres, et être un nombre valide
+                if (cleanValue.isEmpty || cleanValue.length > 2) {
+                  return 'La clé RIB doit contenir 1 ou 2 chiffres';
                 }
+
+                // Vérifier que c'est un nombre entre 1 et 97 (clé RIB valide)
+                try {
+                  final keyValue = int.parse(cleanValue);
+                  if (keyValue < 1 || keyValue > 97) {
+                    return 'La clé RIB doit être comprise entre 01 et 97';
+                  }
+                } catch (e) {
+                  return 'La clé RIB doit être un nombre valide';
+                }
+
                 return null;
+              },
+              onChanged: (value) {
+                // Formatage automatique : ajouter un 0 devant si un seul chiffre
+                if (value.length == 1 && value != '0') {
+                  final intValue = int.tryParse(value);
+                  if (intValue != null && intValue < 10) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      num_authers.value = num_authers.value.copyWith(
+                        text: '0$value',
+                        selection: TextSelection.collapsed(offset: 2),
+                      );
+                    });
+                  }
+                }
               },
             ),
             const SizedBox(height: 10),
@@ -656,10 +786,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       ),
       child: Column(
         children: [
-           FeeRow(
-              label: "* Frais d'envoi: ",
-              value: '$frais ${combineProvider.currencie}',
-            ),
+          FeeRow(
+            label: "* Frais d'envoi: ",
+            value: '$frais ${combineProvider.currencie}',
+          ),
         ],
       ),
     );
@@ -675,10 +805,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       ),
       child: Column(
         children: [
-         FeeRow(
-              label: 'Frais d\'envoi:',
-              value: '$frais ${combineProvider.currencie}',
-            ),
+          FeeRow(
+            label: 'Frais d\'envoi:',
+            value: '$frais ${combineProvider.currencie}',
+          ),
         ],
       ),
     );

@@ -110,15 +110,57 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> _selectImage() async {
+  Future<void> _selectImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedImage = await picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
     );
     if (pickedImage != null) {
       setState(() => _image = pickedImage);
     }
+  }
+
+  Future<void> _showImageSourceDialog() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sélectionner une image'),
+        content: const Text('Choisissez la source de l\'image'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.gallery);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.photo_library_outlined),
+                SizedBox(width: 8),
+                Text('Galerie'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.camera);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.camera_alt_outlined),
+                SizedBox(width: 8),
+                Text('Caméra'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -305,7 +347,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     final combineProvider = Provider.of<CombineProvider>(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-
     return Scaffold(
       appBar: const NavBar(back: true),
       body: NotificationListener<OverscrollIndicatorNotification>(
@@ -492,15 +533,89 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               widget.item['name'] != 'Djamo') ...[
             CustomTextField(
               controller: identifiant,
-              label: 'ID (10 chiffres au dos de la carte)',
+              label: 'ID de carte',
+              hintText: 'Ex: AB12CD3456 (10 caractères)',
+              maxLength: 10,
+              showCounter: true,
               keyboardType: TextInputType.text,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(
+                  RegExp(r'[A-Za-z0-9]'),
+                ), // Lettres ET chiffres
+                LengthLimitingTextInputFormatter(10),
+              ],
+              textCapitalization:
+                  TextCapitalization.characters, // Majuscules automatiques
+              isRequired: true,
               validator: (value) {
-                if (value == null || value.isEmpty)
-                  return 'Le champs ne peut pas être vide!';
-                if (value.length != 10) return '10 chiffres obligatoires';
+                if (value == null || value.trim().isEmpty) {
+                  return 'Le numéro d\'identification est obligatoire';
+                }
+
+                final cleanValue = value
+                    .trim()
+                    .toUpperCase(); // Normaliser en majuscules
+
+                if (cleanValue.length != 10) {
+                  final diff = (cleanValue.length - 10).abs();
+
+                  if (cleanValue.length < 10) {
+                    return '''
+ID de carte incomplet
+
+Requis : 10 caractères
+Saisi : ${cleanValue.length} caractère${cleanValue.length > 1 ? 's' : ''}
+Manquant : $diff caractère${diff > 1 ? 's' : ''}
+
+Le code se trouve au dos de votre carte.
+Il est composé de 10 caractères (lettres et/ou chiffres).
+''';
+                  } else {
+                    return '''
+ID de carte trop long
+
+Requis : 10 caractères
+Saisi : ${cleanValue.length} caractère${cleanValue.length > 1 ? 's' : ''}
+En trop : $diff caractère${diff > 1 ? 's' : ''}
+
+Vérifiez le code au dos de votre carte.
+Il doit contenir exactement 10 caractères.
+''';
+                  }
+                }
+
+                // Validation du format : lettres majuscules et chiffres uniquement
+                if (!RegExp(r'^[A-Z0-9]{10}$').hasMatch(cleanValue)) {
+                  return '''
+Caractères non autorisés
+
+Le code ne doit contenir que :
+• Lettres majuscules (A-Z)
+• Chiffres (0-9)
+
+Caractères interdits :
+• Lettres minuscules
+• Espaces, symboles, accents
+• Caractères spéciaux
+
+Veuillez corriger votre saisie.
+''';
+                }
+
                 return null;
               },
+              onChanged: (value) {
+                // Convertir automatiquement en majuscules
+                if (value.isNotEmpty && value != value.toUpperCase()) {
+                  final cursorPos = identifiant.selection.base.offset;
+                  identifiant.value = identifiant.value.copyWith(
+                    text: value.toUpperCase(),
+                    selection: TextSelection.collapsed(offset: cursorPos),
+                  );
+                }
+              },
             ),
+
             const SizedBox(height: 10),
 
             CustomTextField(
@@ -519,7 +634,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             ImageSelector(
               label: 'Image code QR',
               image: _image,
-              onTap: _selectImage,
+              onTap: _showImageSourceDialog,
             ),
             const SizedBox(height: 10),
           ],

@@ -442,14 +442,14 @@ class _DetailHistoryState extends State<DetailHistory> {
           widget.item.description != null &&
           widget.item.description!.isNotEmpty)
         if (widget.item.percent != null && widget.item.percent != '') {
-          details.add(
-            _buildInfoCard(
-              title: 'Commission',
-              value: widget.item.percent,
-              icon: Icons.percent,
-              iconColor: Colors.orange,
-            ),
-          );
+          // details.add(
+          //   _buildInfoCard(
+          //     title: 'Commission',
+          //     value: widget.item.percent,
+          //     icon: Icons.percent,
+          //     iconColor: Colors.orange,
+          //   ),
+          // );
         }
     }
 
