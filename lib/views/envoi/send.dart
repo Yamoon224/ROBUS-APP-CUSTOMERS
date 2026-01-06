@@ -379,6 +379,175 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.item['id'] == 9) ...[
+            CustomTextField(
+              controller: phone,
+              keyboardType: TextInputType.text,
+              label: 'Numéro du wallet',
+              isRequired: true,
+              onChanged: (value) => _search(value),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champs ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          if (widget.item['id'] != 9) ...[
+            CustomTextField(
+              controller: phone,
+              label: widget.item['name'] == 'ROBUS'
+                  ? 'N° de compte'
+                  : 'Numéro de téléphone',
+              prefix: widget.item['name'] == 'ROBUS'
+                  ? ''
+                  : '${combineProvider.user['indicative']} ',
+              sufix: widget.item['name'] == 'ROBUS' ? wallet : '',
+              keyboardType: TextInputType.text,
+
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champs ne peut pas être vide !';
+                } else if (widget.item['name'] == 'ROBUS' &&
+                    (value.length < 8 || value.length > 8)) {
+                  return '8 caractères obligatoire !';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          if (widget.item['id'] == 9) ...[
+            CustomTextField(
+              controller: full_name_push
+                ..text = widget.item['id'] == 9 ? wallet : full_name_push.text,
+              readOnly: widget.item['id'] == 9,
+              label: 'Nom & Prénom',
+              isRequired: true,
+              keyboardType: TextInputType.text,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Ce champ est obligatoire !';
+                }
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 12),
+          ],
+          if (widget.item['name'] == 'Tresort Money')
+            CustomTextField(
+              controller: full_name_push,
+              label: 'Nom & Prénom',
+              keyboardType: TextInputType.text,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champs ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
+          const SizedBox(height: 10),
+          CustomTextField(
+            controller: montantEnvoyer,
+            readOnly: widget.item['name'] == 'ROBUS' && walletId.isEmpty,
+            label: 'Montant à envoyer ${combineProvider.currencie}',
+            keyboardType: Decimal().keyboardType,
+            inputFormatters: Decimal().inputFormatters,
+            onChanged: (value) {
+              if (value.isEmpty) {
+                setState(() {
+                  montantRecevoir.text = '';
+                  frais = 0.0;
+                });
+                return;
+              }
+
+              if (widget.item['name'] == 'Tresort Money') {
+                searchForTresortMoney();
+              } else {
+                search(name: widget.item['name']);
+              }
+            },
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Le champs ne peut pas être vide!';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 10),
+
+          CustomTextField(
+            controller: montantRecevoir,
+            label: 'Montant à recevoir',
+            readOnly: true,
+            keyboardType: Decimal().keyboardType,
+            onChanged: (value) {
+              if (value.isEmpty) {
+                setState(() {
+                  montantRecevoir.text = '';
+                  frais = 0.0;
+                });
+                return;
+              }
+
+              if (widget.item['name'] == 'Tresort Money') {
+                searchForTresortMoney();
+              } else {
+                search(name: widget.item['name']);
+              }
+            },
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Le champs ne peut pas être vide!';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 24),
+
+          if (widget.item['name'] == 'Tresort Money')
+            // Détails des frais
+            _buildFeesTresortDetails(combineProvider),
+
+          _buildFeesDetails(combineProvider),
+
+          const SizedBox(height: 32),
+
+          // Bouton de paiement
+          CustomPaymentButton(
+            onPressed: widget.item['name'] == 'Tresort Money'
+                ? _submitTresort
+                : _submit,
+            label: widget.item['name'] == 'ROBUS'
+                ? 'Payer maintenant'
+                : widget.item['name'] == 'Tresort Money'
+                ? 'Envoyer avec Tresort Money'
+                : 'Recharger maintenant',
+            icon: widget.item['name'] == 'ROBUS'
+                ? Icons.account_balance_wallet
+                : widget.item['name'] == 'Tresort Money'
+                ? Icons.send
+                : Icons.payment,
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  Widget _buildTransactionNewForm(CombineProvider combineProvider) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           CustomTextField(
             controller: phone,
             label: widget.item['name'] == 'ROBUS'
@@ -537,7 +706,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
          
          FeeRow(
               label: "* Frais d'envoi: ",
-              value: '$frais1 ${combineProvider.currencie}',
+              value: '$frais ${combineProvider.currencie}',
             ),
         ],
       ),

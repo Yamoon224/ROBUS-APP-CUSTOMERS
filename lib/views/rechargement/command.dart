@@ -29,7 +29,7 @@ class CommandeCarte extends StatefulWidget {
 }
 
 class _CommandeCarteState extends State<CommandeCarte> {
-  final DatabaseHelper _databaseHelper = DatabaseHelper();
+ final DatabaseHelper _databaseHelper = DatabaseHelper();
   final _formKey = GlobalKey<FormState>();
   TextEditingController contact = TextEditingController();
   TextEditingController email = TextEditingController();
@@ -41,7 +41,6 @@ class _CommandeCarteState extends State<CommandeCarte> {
   XFile? _image1;
   double frais = 0.0;
   bool _isLoading = false;
-
 
   Future<void> search() async {
     if (amount > 0) {
@@ -59,26 +58,110 @@ class _CommandeCarteState extends State<CommandeCarte> {
     }
   }
 
-  Future<void> _selectImage() async {
+  Future<void> _selectImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedImage = await picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
     );
     if (pickedImage != null) {
       setState(() => _image = pickedImage);
     }
   }
 
-  Future<void> _selectImage1() async {
+  Future<void> _selectImage1(ImageSource source) async {
     final picker = ImagePicker();
     final pickedImage = await picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
     );
     if (pickedImage != null) {
       setState(() => _image1 = pickedImage);
     }
+  }
+
+  Future<void> _showImageSourceDialog() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sélectionner une image'),
+        content: const Text('Choisissez la source de l\'image'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.gallery);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.photo_library_outlined),
+                SizedBox(width: 8),
+                Text('Galerie'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.camera);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.camera_alt_outlined),
+                SizedBox(width: 8),
+                Text('Caméra'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showImageSourceDialog1() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sélectionner une image'),
+        content: const Text('Choisissez la source de l\'image'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage1(ImageSource.gallery);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.photo_library_outlined),
+                SizedBox(width: 8),
+                Text('Galerie'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage1(ImageSource.camera);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.camera_alt_outlined),
+                SizedBox(width: 8),
+                Text('Caméra'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -92,10 +175,6 @@ class _CommandeCarteState extends State<CommandeCarte> {
       return;
     }
 
-    if (_image == null || _image1 == null) {
-      Toast().errorToast(context, 'Veuillez ajouter les photos recto et verso');
-      return;
-    }
 
     setState(() => _isLoading = true);
 
@@ -103,15 +182,14 @@ class _CommandeCarteState extends State<CommandeCarte> {
       final transactionData = Lock(
         img: selected['image'],
         name: selected['name'],
-        type: 'Commander other',
+        type: 'Commander sois',
         numeroCommander: contact.text,
-        numeroCarteCommander: cardNumber.text,
+        numeroCarteCommander: null,
         emailCommander: email.text,
         addressCommander: adress.text,
-        rectoCommander: File(_image!.path),
-        versoCommander: File(_image1!.path),
+        rectoCommander:  null,
+        versoCommander: null,
         providerCommander: selected['id'],
-        // Tous les autres paramètres à null
         phoneEnvoyer: null,
         montantEnvoyer: null,
         providerEnvoiId: null,
@@ -173,13 +251,15 @@ class _CommandeCarteState extends State<CommandeCarte> {
 
   @override
   Widget build(BuildContext context) {
+    final cartesDisponibles = widget.carte
+        .where((c) => (c['amount'] ?? 0) != 0)
+        .toList();
+
     final size = MediaQuery.of(context).size;
     final combineProvider = Provider.of<CombineProvider>(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-  final filteredCartes = widget.carte
-      .where((c) => c['id'] != 121 && c['id'] != 91)
-      .toList();
+
     return Scaffold(
       appBar: const NavBar(back: true),
       body: NotificationListener<OverscrollIndicatorNotification>(
@@ -248,14 +328,14 @@ class _CommandeCarteState extends State<CommandeCarte> {
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Text(
-                                    "Commande de carte",
+                                    "Commander de carte",
                                     style: TextStyle(
                                       fontSize: (size.width * 0.05).clamp(
                                         16,
                                         26,
                                       ),
                                       fontWeight: FontWeight.w700,
-                                      color: colorScheme.onSurface,
+                                      color: colorScheme.onBackground,
                                       height: 1.1,
                                     ),
                                   ),
@@ -278,14 +358,13 @@ class _CommandeCarteState extends State<CommandeCarte> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Sélection des cartes
-                        SizedBox(
+                        Container(
                           height: 140,
                           child: ListView.builder(
-                            
                             scrollDirection: Axis.horizontal,
-                            itemCount: filteredCartes.length,
+                            itemCount: cartesDisponibles.length,
                             itemBuilder: (context, index) {
-                              final carte = filteredCartes[index];
+                              final carte = cartesDisponibles[index];
                               final isSelected =
                                   selected != null &&
                                   selected['id'] == carte['id'];
@@ -301,7 +380,7 @@ class _CommandeCarteState extends State<CommandeCarte> {
                                 child: Container(
                                   width: 120,
                                   margin: EdgeInsets.only(
-                                    right: index < filteredCartes.length - 1
+                                    right: index < cartesDisponibles.length - 1
                                         ? 12
                                         : 0,
                                   ),
@@ -417,23 +496,7 @@ class _CommandeCarteState extends State<CommandeCarte> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CustomTextField(
-            controller: contact,
-            label: 'Numéro du tiers',
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            validator: (value) =>
-                value == null || value.isEmpty ? 'Ce champ est requis' : null,
-          ),
-          const SizedBox(height: 20),
-          CustomTextField(
-            controller: cardNumber,
-            label: 'Numéro de la carte',
-            keyboardType: TextInputType.number,
-            validator: (value) =>
-                value == null || value.isEmpty ? 'Ce champ est requis' : null,
-          ),
-          const SizedBox(height: 20),
+         
           CustomTextField(
             controller: email,
             label: 'Email',
@@ -457,37 +520,7 @@ class _CommandeCarteState extends State<CommandeCarte> {
           ),
           const SizedBox(height: 24),
 
-          // Images recto/verso
-          Text(
-            'Documents d\'identité',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey[800],
-              fontFamily: 'Roboto',
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Veuillez ajouter les photos recto et verso',
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey[600],
-              fontFamily: 'Roboto',
-            ),
-          ),
-          const SizedBox(height: 16),
-          ImageSelector(
-            label: 'Recto de la pièce',
-            image: _image,
-            onTap: _selectImage,
-          ),
-          const SizedBox(height: 20),
-          ImageSelector(
-            label: 'Verso de la pièce',
-            image: _image1,
-            onTap: _selectImage1,
-          ),
+        
           const SizedBox(height: 24),
 
           // Détails des frais
@@ -519,20 +552,6 @@ class _CommandeCarteState extends State<CommandeCarte> {
                     value: '${selected['amount']} ${combineProvider.currencie}',
                     isTotal: false,
                   ),
-                  if (combineProvider.blacklistCommission.containsKey(
-                        'showRemonterRechargementButton',
-                      ) &&
-                      combineProvider
-                          .blacklistCommission['showRemonterRechargementButton'] &&
-                      frais > 0) ...[
-                    const SizedBox(height: 8),
-                    FeeRow(
-                      label: 'Commission:',
-                      value:
-                          '${frais.toStringAsFixed(2)} ${combineProvider.currencie}',
-                      isTotal: false,
-                    ),
-                  ],
                   const SizedBox(height: 8),
                   FeeRow(
                     label: 'Total à payer:',

@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:badges/badges.dart' as badges;
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:connectivity_wrapper/connectivity_wrapper.dart';
 import 'package:date_format/date_format.dart';
 import 'package:flutter/cupertino.dart';
@@ -1271,9 +1272,107 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         },
         child: ConnectivityWidgetWrapper(
           disableInteraction: true,
-          height: 20,
-          color: Colors.red,
-          message: 'Vous êtes hors ligne.',
+          offlineWidget: Container(
+            height: 80, // Augmenté pour plus de visibilité
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.red.shade600,
+                  Colors.red.shade400,
+                  Colors.orange.shade600,
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.red.withOpacity(0.3),
+                  blurRadius: 10,
+                  spreadRadius: 2,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Animation de pulsation
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.white.withOpacity(0.8),
+                              blurRadius: 8,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.wifi_off,
+                          size: 14,
+                          color: Colors.red.shade700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 15),
+                  // Message avec style amélioré
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Connexion perdue',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Vérifiez votre connexion internet',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.white.withOpacity(0.9),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Bouton réessayer
+                  IconButton(
+                    onPressed: () {
+                      // Re-vérifier la connexion
+                      Connectivity().checkConnectivity();
+                    },
+                    icon: Icon(Icons.refresh, color: Colors.white, size: 22),
+                    tooltip: 'Vérifier la connexion',
+                  ),
+                ],
+              ),
+            ),
+          ),
           child: _selectedIndex == 0
               ? RefreshIndicator(
                   key: _refreshIndicatorKey,
@@ -1656,7 +1755,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                               icon: Icons.dashboard_rounded,
                               activeIcon: Icons.dashboard_rounded,
                               label: 'Accueil',
-                              notificationCount: _homeNotifications,
+                              // notificationCount: _homeNotifications,
                             ),
                           ),
                           _buildNavItemWrapper(

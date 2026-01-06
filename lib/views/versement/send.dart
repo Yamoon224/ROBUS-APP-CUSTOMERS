@@ -397,49 +397,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CustomTextField(
-            controller: compte,
-            label: 'N° du compte',
-            hintText: 'Ex: AB1234567890',
-            maxLength: 12,
-            keyboardType: TextInputType.text,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(
-                RegExp(r'[A-Z0-9]'),
-              ), // Uniquement majuscules et chiffres
-              LengthLimitingTextInputFormatter(12),
-            ],
-            isRequired: true,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Veuillez saisir le numéro de compte';
-              }
-
-              final cleanValue = value.replaceAll(' ', '').toUpperCase();
-
-              if (cleanValue.length != 12) {
-                return 'Le numéro de compte doit contenir exactement 12 caractères\n(actuellement: ${cleanValue.length})';
-              }
-
-              // Validation supplémentaire du format
-              final regex = RegExp(r'^[A-Z]{2}\d{10}$'); // Ex: AB1234567890
-              if (!regex.hasMatch(cleanValue)) {
-                return 'Format attendu: 2 lettres suivies de 10 chiffres';
-              }
-
-              return null;
-            },
-            onChanged: (value) {
-              // Optionnel : formater en temps réel
-              if (value.length <= 12) {
-                setState(() {
-                  // Mettre à jour l'affichage si nécessaire
-                });
-              }
-            },
-          ),
-          const SizedBox(height: 10),
-
           if (widget.item['id'] == 108 ||
               widget.item['id'] == 109 ||
               widget.item['id'] == 110 ||
@@ -452,7 +409,45 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               widget.item['id'] == 117 ||
               widget.item['id'] == 118 ||
               widget.item['id'] == 119 ||
+              widget.item['id'] == 11 ||
+              widget.item['id'] == 12 ||
               widget.item['id'] == 120) ...[
+            CustomTextField(
+              controller: compte,
+              label: 'N° du compte',
+              hintText: 'Ex: AB1234567890',
+              maxLength: 12,
+              keyboardType: TextInputType.text,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(
+                  RegExp(r'[A-Z0-9]'),
+                ), // Uniquement majuscules et chiffres
+                LengthLimitingTextInputFormatter(12),
+              ],
+              isRequired: true,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Veuillez saisir le numéro de compte';
+                }
+
+                final cleanValue = value.replaceAll(' ', '').toUpperCase();
+
+                if (cleanValue.length != 12) {
+                  return 'Le numéro de compte doit contenir exactement 12 caractères\n(actuellement: ${cleanValue.length})';
+                }
+
+                return null;
+              },
+              onChanged: (value) {
+                // Optionnel : formater en temps réel
+                if (value.length <= 12) {
+                  setState(() {
+                    // Mettre à jour l'affichage si nécessaire
+                  });
+                }
+              },
+            ),
+            const SizedBox(height: 10),
             CustomTextField(
               controller: bank_code,
               label: 'Code banque',
@@ -528,11 +523,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                   }
                 }
 
-                // Validation du format : doit commencer par 1, 2 ou 3 (exemples de codes français)
-                if (!RegExp(r'^[1-3]').hasMatch(cleanValue)) {
-                  return 'Le code Guichet français commence généralement par 1, 2 ou 3';
-                }
-
                 return null;
               },
               onChanged: (value) {
@@ -597,7 +587,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                 }
               },
             ),
-            const SizedBox(height: 10),
           ],
 
           if (widget.item['id'] != 108 &&
@@ -612,25 +601,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               widget.item['id'] != 117 &&
               widget.item['id'] != 118 &&
               widget.item['id'] != 119 &&
+              widget.item['id'] != 11 &&
+              widget.item['id'] != 12 &&
               widget.item['id'] != 120) ...[
             CustomTextField(
               controller: firstname,
-              label: 'Nom',
-              keyboardType: TextInputType.text,
-              // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide!';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 10),
-
-            CustomTextField(
-              controller: lastname,
-              label: 'Prénoms',
-              isRequired: true,
+              label: 'Nom & Prénom',
               keyboardType: TextInputType.text,
               // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               validator: (value) {
@@ -647,6 +623,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               label: 'Numéro de téléphone',
               isRequired: true,
               keyboardType: TextInputType.number,
+              prefix: '${combineProvider.user['indicative']} ',
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -682,6 +659,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                   widget.item['id'] == 117 ||
                   widget.item['id'] == 118 ||
                   widget.item['id'] == 119 ||
+                  widget.item['id'] == 11 ||
+                  widget.item['id'] == 12 ||
                   widget.item['id'] == 120) {
                 searchVersment();
               } else {
@@ -729,6 +708,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               widget.item['id'] != 117 &&
               widget.item['id'] != 118 &&
               widget.item['id'] != 119 &&
+              widget.item['id'] != 11 &&
+              widget.item['id'] != 12 &&
               widget.item['id'] != 120) ...[
             _buildFeesDetails(combineProvider),
             const SizedBox(height: 32),
@@ -745,6 +726,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               widget.item['id'] == 116 ||
               widget.item['id'] == 117 ||
               widget.item['id'] == 118 ||
+              widget.item['id'] == 11 ||
+              widget.item['id'] == 12 ||
               widget.item['id'] == 119 ||
               widget.item['id'] == 120) ...[
             _buildFeesVersmentDetails(combineProvider),
@@ -765,6 +748,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                     widget.item['id'] == 117 ||
                     widget.item['id'] == 118 ||
                     widget.item['id'] == 119 ||
+                    widget.item['id'] == 11 ||
+                    widget.item['id'] == 12 ||
                     widget.item['id'] == 120
                 ? _submitVersment
                 : _submit,

@@ -479,7 +479,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
           },
         ),
         const SizedBox(height: 20),
-        CustomTextField(
+       CustomTextField(
           controller: identifiant,
           label: selected == CommonVariable.prepaye
               ? 'Identifiant prépayé'
@@ -490,68 +490,22 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
           maxLength: selected == CommonVariable.prepaye ? 11 : 9,
           showCounter: true,
           keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(
-              selected == CommonVariable.prepaye ? 11 : 9,
-            ),
-          ],
           isRequired: true,
+
           validator: (value) {
-            if (value == null || value.trim().isEmpty) {
+            if (value == null || value.isEmpty) {
               return 'L\'identifiant est obligatoire';
             }
 
-            final cleanValue = value.trim();
             final isPrepaye = selected == CommonVariable.prepaye;
             final requiredLength = isPrepaye ? 11 : 9;
 
-            if (cleanValue.length != requiredLength) {
-              final diff = (cleanValue.length - requiredLength).abs();
-              final direction = cleanValue.length < requiredLength
-                  ? 'manque'
-                  : 'en trop';
-              final directionCapitalized =
-                  direction[0].toUpperCase() + direction.substring(1);
-
-              return '''
-              Identifiant ${isPrepaye ? 'prépayé' : 'standard'} incorrect
-
-              Longueur requise : $requiredLength chiffres
-              Longueur saisie : ${cleanValue.length} chiffres
-              $directionCapitalized : $diff chiffre${diff > 1 ? 's' : ''}
-
-              ${isPrepaye ? 'Format prépayé : 056XXXXXXXX (11 chiffres)' : 'Format standard : 0XXXXXXXXX (9 chiffres)'}
-              ''';
+            if (value.length != requiredLength) {
+              return isPrepaye
+                  ? 'Identifiant prépayé invalide (11 chiffres requis)'
+                  : 'Identifiant standard invalide (9 chiffres requis)';
             }
-
-            // Validation spécifique selon le type
-            if (isPrepaye && !cleanValue.startsWith('056')) {
-              return 'L\'identifiant prépayé doit commencer par 056';
-            } else if (!isPrepaye && !cleanValue.startsWith('0')) {
-              return 'L\'identifiant standard doit commencer par 0';
-            }
-
             return null;
-          },
-          onChanged: (value) {
-            // Optionnel : formater pour la lisibilité
-            final cleanValue = value.replaceAll(' ', '');
-            if (cleanValue.length >= 3 &&
-                cleanValue.length <=
-                    (selected == CommonVariable.prepaye ? 11 : 9)) {
-              // Formater par groupes de 3 chiffres
-              final formatted = _formatPhoneNumber(cleanValue);
-              if (formatted != value) {
-                final cursorPos = identifiant.selection.base.offset;
-                identifiant.value = identifiant.value.copyWith(
-                  text: formatted,
-                  selection: TextSelection.collapsed(
-                    offset: cursorPos + (formatted.length - value.length),
-                  ),
-                );
-              }
-            }
           },
         ),
         const SizedBox(height: 10),
@@ -646,15 +600,6 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
                   : '10 chiffres requis (${cleanValue.length} saisis)';
             }
 
-            // Pour téléphone, vérifier le format
-            if (!isDecodeur) {
-              if (!cleanValue.startsWith('0')) {
-                return 'Le numéro doit commencer par 0';
-              }
-              if (cleanValue.length >= 2 && cleanValue[1] == '0') {
-                return 'Le deuxième chiffre ne peut pas être 0';
-              }
-            }
 
             return null;
           },

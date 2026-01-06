@@ -170,7 +170,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         Lock(
           img: widget.item['image'] ?? '',
           name: widget.item['name'],
-          type: 'Rechargement',
+          type: 'Rechargement carte',
           phoneEnvoyer: null,
           montantEnvoyer: null,
           providerEnvoiId: null,
@@ -587,19 +587,19 @@ Il doit contenir exactement 10 caractères.
                 // Validation du format : lettres majuscules et chiffres uniquement
                 if (!RegExp(r'^[A-Z0-9]{10}$').hasMatch(cleanValue)) {
                   return '''
-Caractères non autorisés
+                        Caractères non autorisés
 
-Le code ne doit contenir que :
-• Lettres majuscules (A-Z)
-• Chiffres (0-9)
+                        Le code ne doit contenir que :
+                        • Lettres majuscules (A-Z)
+                        • Chiffres (0-9)
 
-Caractères interdits :
-• Lettres minuscules
-• Espaces, symboles, accents
-• Caractères spéciaux
+                        Caractères interdits :
+                        • Lettres minuscules
+                        • Espaces, symboles, accents
+                        • Caractères spéciaux
 
-Veuillez corriger votre saisie.
-''';
+                        Veuillez corriger votre saisie.
+                        ''';
                 }
 
                 return null;
@@ -615,7 +615,6 @@ Veuillez corriger votre saisie.
                 }
               },
             ),
-
             const SizedBox(height: 10),
 
             CustomTextField(

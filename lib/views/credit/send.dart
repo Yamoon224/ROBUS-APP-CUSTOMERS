@@ -293,7 +293,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                                   padding: const EdgeInsets.only(left: 16),
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    '+225',
+                                     '${combineProvider.user['indicative']} ',
                                     style: TextStyle(
                                       color: colorScheme.primary,
                                       fontWeight: FontWeight.w600,
@@ -451,7 +451,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                                   padding: const EdgeInsets.only(right: 16),
                                   alignment: Alignment.center,
                                   child: Text(
-                                    'XAF',
+                                    combineProvider.currencie,
                                     style: TextStyle(
                                       color: Colors.grey.shade600,
                                       fontWeight: FontWeight.w600,

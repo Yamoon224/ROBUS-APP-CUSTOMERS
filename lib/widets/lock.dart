@@ -285,7 +285,7 @@ class _LockState extends State<Lock> {
             widget.montantCredit,
             widget.providerCreditId,
           );
-          
+
           break;
 
         case 'Retrait 1XBET':
@@ -309,10 +309,16 @@ class _LockState extends State<Lock> {
             widget.cityGame,
             widget.idGame,
             widget.type,
-
           );
           break;
 
+        case 'Commander sois':
+          data = await _databaseHelper.sendCommandeSoisMeme(
+            widget.emailCommander,
+            widget.addressCommander,
+            widget.providerCommander
+          );
+          break;
         case 'Push':
           data = await _databaseHelper.sendPush(
             widget.name,
@@ -408,6 +414,15 @@ class _LockState extends State<Lock> {
           );
           break;
 
+        case 'Rechargement carte':
+          data = await _databaseHelper.sendRechargement(
+            widget.identifiantRechargement,
+            widget.montantRechargement,
+            widget.nomRechargement,
+            widget.providerRechargementId,
+          );
+          break;
+
         case 'Transfert Money':
           data = await _databaseHelper.sendTransfertInternationalMobileMoney(
             widget.name,
@@ -415,7 +430,7 @@ class _LockState extends State<Lock> {
             widget.montantEnvoyerTransfert,
             widget.countryEnvoyerId,
             widget.providerTransfertId,
-            widget.nameCustomer
+            widget.nameCustomer,
           );
           break;
 
