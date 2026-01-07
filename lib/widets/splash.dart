@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/settings/color.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../constant.dart';
 
 class SplashScreenPage extends StatefulWidget {
@@ -16,6 +17,8 @@ class SplashScreenPage extends StatefulWidget {
 class _SplashScreenPageState extends State<SplashScreenPage> {
   late Timer _timer;
   bool _isRedirecting = false;
+  bool _showNewYearMessage = false;
+  bool _isInitialized = false;
 
   @override
   void initState() {
@@ -32,13 +35,33 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
   Future<void> _startNavigation() async {
     // Option 1: Simple timer avec délai fixe
     _timer = Timer(const Duration(seconds: 3), _redirectUser);
+    final prefs = await SharedPreferences.getInstance();
+    final hasShownNewYearMessage =
+        prefs.getBool('hasShownNewYear2026') ?? false;
 
+    final isFirstLaunch = prefs.getBool('isFirstLaunch') ?? true;
+
+    if (isFirstLaunch) {
+      // Première ouverture après installation
+      await prefs.setBool('isFirstLaunch', false);
+      _showNewYearMessage = true;
+      await prefs.setBool('hasShownNewYear2026', true);
+    } else if (!hasShownNewYearMessage) {
+      // Vérifier si on est encore en période de Nouvel An (janvier 2026)
+      final now = DateTime.now();
+      final isNewYearPeriod = now.year == 2026 && now.month == 1;
+
+      if (isNewYearPeriod) {
+        _showNewYearMessage = true;
+        await prefs.setBool('hasShownNewYear2026', true);
+      }
+    }
     // Option 2: Avec animation complète avant redirection
-    // await Future.delayed(const Duration(milliseconds: 1500));
-    // _redirectUser();
+    await Future.delayed(const Duration(milliseconds: 1500));
+    _redirectUser();
 
     // Option 3: Avec vérification parallèle
-    // _performInitializations();
+    _performInitializations();
   }
 
   Future<void> _performInitializations() async {
@@ -70,7 +93,7 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
     debugPrint('Erreur de navigation: $error');
 
     // Option: Redirection vers l'écran de connexion en cas d'erreur
-    // Navigator.pushReplacementNamed(context, '/login');
+    Navigator.pushReplacementNamed(context, '/login');
   }
 
   @override
@@ -185,30 +208,192 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
   Widget _buildBrandText() {
     return Padding(
       padding: const EdgeInsets.only(top: 20),
-      child: Column(
+      child: Stack(
         children: [
-          Text(
-            'ROBUS',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              letterSpacing: 4,
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 20),
+                const Text(
+                  'Robus',
+                  style: TextStyle(
+                    fontSize: 36,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Votre partenaire financier',
+                  style: TextStyle(fontSize: 16, color: Colors.white70),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Gestion des Transactions',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.white.withOpacity(0.8),
+          if (_showNewYearMessage && _isInitialized) _buildNewYearOverlay(),
+        ],
+      ),
+    );
+  }
+
+   Widget _buildNewYearOverlay() {
+    return Container(
+      color: Colors.black.withOpacity(0.85),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Animation de confettis
+            _buildConfettiAnimation(),
+            
+            // Message principal
+            Container(
+              padding: const EdgeInsets.all(30),
+              margin: const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.amber.withOpacity(0.5),
+                    blurRadius: 30,
+                    spreadRadius: 5,
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Icône étoile
+                  const Icon(
+                    Icons.star,
+                    color: Colors.amber,
+                    size: 60,
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  // Titre
+                  const Text(
+                    '🎉 Bienvenue chez ROBUS ! 🎉',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: Color.fromRGBO(203, 120, 13, 1),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  
+                  const SizedBox(height: 15),
+                  
+                  // Message
+                  const Text(
+                    'Toute l\'équipe Robus vous souhaite une excellente année'
+                    'remplie de succès, de prospérité et de réalisations !',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.black87,
+                      height: 1.5,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  
+                  const SizedBox(height: 25),
+                  
+                  // Bouton de fermeture
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() => _showNewYearMessage = false);
+                      _redirectUser();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color.fromRGBO(203, 120, 13, 1),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 40,
+                        vertical: 16,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Commencer ',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConfettiAnimation() {
+    return Container(
+      height: 100,
+      margin: const EdgeInsets.only(bottom: 30),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 50,
+            child: _buildConfettiItem(Colors.amber, 20),
+          ),
+          Positioned(
+            right: 80,
+            top: 20,
+            child: _buildConfettiItem(Colors.red, 25),
+          ),
+          Positioned(
+            left: 100,
+            top: 40,
+            child: _buildConfettiItem(Colors.green, 18),
+          ),
+          Positioned(
+            right: 40,
+            top: 60,
+            child: _buildConfettiItem(Colors.blue, 22),
+          ),
+          Positioned(
+            left: 150,
+            top: 10,
+            child: _buildConfettiItem(Colors.purple, 19),
           ),
         ],
       ),
     );
   }
 
+    Widget _buildConfettiItem(Color color, double size) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 1500),
+      curve: Curves.easeInOut,
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.7),
+            blurRadius: 8,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      child: const Icon(
+        Icons.star,
+        color: Colors.white,
+        size: 12,
+      ),
+    );
+  }
   // Version minimaliste alternative
   Widget _buildMinimalistBody() {
     return Center(

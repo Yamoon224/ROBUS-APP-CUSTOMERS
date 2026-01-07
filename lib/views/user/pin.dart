@@ -300,10 +300,10 @@ class _UpdatePinPageState extends State<UpdatePinPage> {
                         ),
                         const SizedBox(width: 10),
                         const Text(
-                          'Nouveau code PIN',
+                          'Retour',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 24,
+                            fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),
                         ),

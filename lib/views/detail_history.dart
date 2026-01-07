@@ -267,7 +267,7 @@ class _DetailHistoryState extends State<DetailHistory> {
         ? Colors.green
         : Colors.red;
 
-    final String prefix = isCommission || isReceiver ? '+' : '-';
+    final String prefix = isCommission || isReceiver || widget.item.provider == "Paystack" ? '+' : '-';
 
     String amountText;
     String subTitle;
@@ -468,6 +468,7 @@ class _DetailHistoryState extends State<DetailHistory> {
         widget.item.walletReceiverEnvoi == provider.wallet ||
         widget.item.walletReceiverTransfert == provider.wallet;
 
+   
     // Command
     _addIfNotEmpty(
       info,
@@ -529,6 +530,76 @@ class _DetailHistoryState extends State<DetailHistory> {
           'Nom & Prénom',
           widget.item.full_name,
           Icons.person,
+        );
+      }
+
+      if (widget.item.provider == "Paystack" ) {
+        _addIfNotEmpty(
+          info,
+          'Operateur',
+          'Paystack',
+          Icons.account_balance,
+          iconColor: Colors.blue,
+        );
+
+       
+      }
+
+      if (widget.item.provider == "Bank send") {
+        _addIfNotEmpty(
+          info,
+          'Nom du bénéficiaire',
+          widget.item.userNameBenef,
+          Icons.person, // plus logique pour un nom
+          iconColor: Colors.blue,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Téléphone du bénéficiaire',
+          widget.item.userPhoneReceiverEnvoi,
+          Icons.phone, // icône téléphone
+          iconColor: Colors.blue,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Numéro de la pièce',
+          widget.item.userPiece,
+          Icons.credit_card, // pièce d'identité ou carte
+          iconColor: Colors.indigo,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Date de validation',
+          widget.item.userValidated,
+          Icons.date_range, // icône calendrier
+          iconColor: Colors.indigo,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Numéro du compte',
+          widget.item.userNumCompte,
+          Icons.account_balance_wallet, // compte bancaire
+          iconColor: Colors.indigo,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Numéro SWIFT',
+          widget.item.userSwit,
+          Icons.vpn_key, // clé pour SWIFT
+          iconColor: Colors.green,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Pays destinataire',
+          widget.item.userCountryDesti,
+          Icons.public, // globe pour pays
+          iconColor: Colors.orange,
         );
       }
 

@@ -11,7 +11,28 @@ class CommonVariable {
   static String normal = 'Normal';
   static String telephone = 'Numéro de téléphone';
   static String decodeur = 'Décodeur';
+  static const String cni = 'CNI';
+  static const String passeport = 'Passeport';
 
+    static List<Map<String, dynamic>> typePieceOptions = [
+    {
+      'label': 'CNI',
+      'value': cni,
+      'icon': Icons.badge_outlined,
+      'description': 'Carte Nationale d\'Identité',
+      'photosRequired': 2, // Recto + Verso
+      'rectoLabel': 'Recto de la CNI',
+      'versoLabel': 'Verso de la CNI',
+    },
+    {
+      'label': 'Passeport',
+      'value': passeport,
+      'icon': Icons.airplane_ticket_outlined,
+      'description': 'Passeport international',
+      'photosRequired': 1, // Une seule photo
+      'photoLabel': 'Page principale du passeport',
+    },
+  ];
   static final defaultPinTheme = PinTheme(
     width: 56,
     height: 56,

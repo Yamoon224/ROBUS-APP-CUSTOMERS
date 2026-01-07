@@ -313,10 +313,10 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
                         ),
                         const SizedBox(width: 10),
                         const Text(
-                          'Modifier le profil',
+                          'Retour',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 24,
+                            fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -366,6 +366,7 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
                           _buildTextField(
                             controller: firstname,
                             focusNode: _firstnameFocus,
+                          
                             label: 'Prénom',
                             icon: Icons.person_outline,
                             keyboardType: TextInputType.name,
@@ -680,6 +681,7 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
     return TextFormField(
       controller: controller,
       focusNode: focusNode,
+      readOnly: true,
       keyboardType: keyboardType,
       style: TextStyle(
         fontSize: 16,
@@ -690,6 +692,7 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
         labelStyle: TextStyle(color: Colors.grey.shade600, fontSize: 16),
         prefixIcon: Icon(icon, color: Colors.grey.shade500),
         filled: true,
+        
         fillColor: Colors.grey.shade50,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

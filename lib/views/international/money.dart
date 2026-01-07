@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/debug.dart';
@@ -51,6 +52,7 @@ class _SendMobileMoneyOperatorPageState
   TextEditingController nameReceiver = TextEditingController();
   TextEditingController numberReceiver = TextEditingController();
   TextEditingController bankName = TextEditingController();
+  TextEditingController full_name_push = TextEditingController();
   late List itemsPays;
   late String userCountry;
   late int countryId;
@@ -60,6 +62,12 @@ class _SendMobileMoneyOperatorPageState
   double frais = 0.0;
   double commission = 0.0;
   XFile? _image;
+  XFile? _image1;
+  String selectedPieceType = 'Type de pièce';
+  String? selectedPieceTypeValue;
+  Map<String, dynamic>? selectedPieceTypeInfo;
+  bool showVersoField = false;
+  late CombineProvider combineProvider;
 
   Future<void> search({isReceived = false, String name = ''}) async {
     if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
@@ -149,18 +157,185 @@ class _SendMobileMoneyOperatorPageState
     }
   }
 
-  Future<void> _selectImage() async {
+  Future<void> _selectImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedImage = await picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
     );
     if (pickedImage != null) {
       setState(() => _image = pickedImage);
     }
   }
 
-  Future<void> _search(String search) async {
+  Future<void> _selectImage1(ImageSource source) async {
+    final picker = ImagePicker();
+    final pickedImage = await picker.pickImage(
+      source: source,
+      imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
+    );
+    if (pickedImage != null) {
+      setState(() => _image1 = pickedImage);
+    }
+  }
+
+  Widget _buildPieceImagesSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Titre de la section
+        Text(
+          selectedPieceTypeValue == CommonVariable.cni
+              ? 'Photos de la CNI'
+              : 'Photo du passeport',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Colors.grey[800],
+            fontFamily: 'Roboto',
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        // Photo unique ou recto
+        ImageSelector(
+          label: selectedPieceTypeValue == CommonVariable.cni
+              ? 'Recto de la CNI'
+              : 'Page principale du passeport',
+          description: selectedPieceTypeValue == CommonVariable.cni
+              ? 'Photo du recto (côté avec photo)'
+              : 'Photo de la page avec photo et informations',
+          image: _image,
+          onTap: _showImageSourceDialog,
+          isRequired: true,
+        ),
+
+        // Verso uniquement pour CNI
+        if (showVersoField) ...[
+          const SizedBox(height: 12),
+          ImageSelector(
+            label: 'Verso de la CNI',
+            description: 'Photo du verso (côté avec signature)',
+            image: _image1,
+            onTap: _showImageSourceDialog1,
+            isRequired: true,
+          ),
+        ],
+
+        // Aide visuelle
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.blue.shade50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.blue.shade100),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, size: 16, color: Colors.blue.shade700),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  selectedPieceTypeValue == CommonVariable.cni
+                      ? 'Prenez des photos nettes du recto et verso de votre CNI. Assurez-vous que tous les détails sont visibles.'
+                      : 'Prenez une photo nette de la page principale de votre passeport. La photo et les informations doivent être clairement visibles.',
+                  style: TextStyle(fontSize: 12, color: Colors.blue.shade800),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showImageSourceDialog() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sélectionner une image'),
+        content: const Text('Choisissez la source de l\'image'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.gallery);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.photo_library_outlined),
+                SizedBox(width: 8),
+                Text('Galerie'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.camera);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.camera_alt_outlined),
+                SizedBox(width: 8),
+                Text('Caméra'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showImageSourceDialog1() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sélectionner une image'),
+        content: const Text('Choisissez la source de l\'image'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage1(ImageSource.gallery);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.photo_library_outlined),
+                SizedBox(width: 8),
+                Text('Galerie'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage1(ImageSource.camera);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.camera_alt_outlined),
+                SizedBox(width: 8),
+                Text('Caméra'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  _search(String search) async {
     final data = await _databaseHelper.searchUserInternational(search);
     setState(() {
       wallet = data['success'] == true ? data['data']['name'] : '';
@@ -168,7 +343,7 @@ class _SendMobileMoneyOperatorPageState
     });
   }
 
-  Future<void> getPays() async {
+  getPays() async {
     final combineProvider = Provider.of<CombineProvider>(
       context,
       listen: false,
@@ -194,12 +369,40 @@ class _SendMobileMoneyOperatorPageState
     });
   }
 
-  Future<void> _submit() async {
-      print('------------ envoyer---------');
+  _submit() async {
+    // Validation du type de pièce pour les opérateurs non-ROBUS
+    if (widget.item['name'] != 'ROBUS') {
+      if (selectedPieceTypeValue == null) {
+        Toast().errorToast(context, 'Veuillez sélectionner le type de pièce');
+        return;
+      }
+
+      // Validation des images selon le type
+      if (_image == null) {
+        Toast().errorToast(
+          context,
+          selectedPieceTypeValue == CommonVariable.cni
+              ? 'Veuillez ajouter le recto de la CNI'
+              : 'Veuillez ajouter la photo du passeport',
+        );
+        return;
+      }
+
+      if (selectedPieceTypeValue == CommonVariable.cni && _image1 == null) {
+        Toast().errorToast(context, 'Veuillez ajouter le verso de la CNI');
+        return;
+      }
+    }
+
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+    final firstname = combineProvider?.user?['firstname'];
+    final lastname = combineProvider?.user?['lastname'];
 
     if (userCountry != 'Pays du destinataire' &&
         _formKey.currentState!.validate()) {
-      
       Helper.nextPage(
         context,
         Lock(
@@ -209,17 +412,22 @@ class _SendMobileMoneyOperatorPageState
           phoneEnvoyer: null,
           montantEnvoyer: null,
           providerEnvoiId: null,
-          rectoCommander: null,
-          nameCustomer: nameCustomer.text,
+          rectoCommander: _image != null ? File(_image!.path) : null,
+          versoCommander: _image1 != null ? File(_image1!.path) : null,
+          nameCustomer: [
+            firstname,
+            lastname,
+          ].where((e) => e != null && e.toString().trim().isNotEmpty).join(' '),
           numberCustomer: numberCustomer.text,
           datePiece: datePiece.text,
-          nameFacture: null,
+          typeChoixFacture: selectedPieceTypeValue,
+          nameFacture: selectedPieceType,
           identifiantFacture: null,
           montantFacture: null,
           offreFacture: null,
-          typeChoixFacture: null,
           providerFactureId: null,
           phoneTransfert: phone.text,
+          fullName: full_name_push.text,
           montantEnvoyerTransfert: montantEnvoyer.text,
           countryTransfertId: countryId,
           providerTransfertId: widget.item['id'],
@@ -239,7 +447,6 @@ class _SendMobileMoneyOperatorPageState
           numeroCommander: null,
           emailCommander: null,
           addressCommander: null,
-          versoCommander: null,
           providerCommander: null,
           phoneCredit: null,
           montantCredit: null,
@@ -252,8 +459,36 @@ class _SendMobileMoneyOperatorPageState
           countryVirementId: null,
         ),
       );
-    } else
-      Toast().errorToast(context, 'Oups ! tous les champs sont requis');
+    } else {
+      Toast().errorToast(context, 'Veuillez remplir tous les champs requis');
+    }
+  }
+
+  void choiceTypePiece(String choice, Map<String, dynamic>? pieceInfo) {
+    setState(() {
+      selectedPieceType = choice;
+      selectedPieceTypeValue = choice;
+      selectedPieceTypeInfo = pieceInfo;
+
+      // Gérer l'affichage du verso
+      showVersoField = (selectedPieceTypeValue == CommonVariable.cni);
+
+      // Réinitialiser les images si changement de type
+      if (_image != null || _image1 != null) {
+        _image = null;
+        _image1 = null;
+      }
+
+      // Réinitialiser les champs spécifiques
+      numberCustomer.text = '';
+      datePiece.text = '';
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    combineProvider = Provider.of<CombineProvider>(context);
   }
 
   @override
@@ -269,6 +504,299 @@ class _SendMobileMoneyOperatorPageState
       countryId = widget.countryId;
       indicatif = widget.indicatif;
     }
+  }
+
+  // Méthodes helpers simplifiées
+  String _getPieceNumberLabel() {
+    if (selectedPieceTypeValue == null) return 'Numéro de la pièce';
+
+    return selectedPieceTypeValue == CommonVariable.cni
+        ? 'Numéro de la CNI'
+        : 'Numéro du passeport';
+  }
+
+  String? _getPieceNumberHint() {
+    switch (selectedPieceTypeValue) {
+      case CommonVariable.cni:
+        return 'Ex: CNI114567890123 (11 ou plus caractère)';
+      case CommonVariable.passeport:
+        return 'Ex: AB123456 (2 lettres + 6 chiffres)';
+      default:
+        return 'Saisir le numéro';
+    }
+  }
+
+  int? _getPieceNumberMaxLength() {
+    switch (selectedPieceTypeValue) {
+      case CommonVariable.cni:
+        return 13; // CNI française: 13 chiffres
+      case CommonVariable.passeport:
+        return 9; // Passeport français: 2 lettres + 7 chiffres
+      default:
+        return null;
+    }
+  }
+
+  List<TextInputFormatter>? _getPieceNumberInputFormatters() {
+    switch (selectedPieceTypeValue) {
+      case CommonVariable.cni:
+        return [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))];
+      case CommonVariable.passeport:
+        return [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))];
+      default:
+        return null;
+    }
+  }
+
+  String? _validatePieceNumber(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Ce champ est obligatoire';
+    }
+
+    final cleanValue = value.trim().toUpperCase();
+
+    // Validation spécifique selon le type de pièce
+    switch (selectedPieceTypeValue) {
+      case CommonVariable.cni:
+        if (cleanValue.length < 11 || cleanValue.length > 13) {
+          return 'La CNI doit contenir entre 11 et 13 caractères';
+        }
+
+        break;
+
+      case CommonVariable.passeport:
+        if (!RegExp(r'^[A-Z]{1,2}\d{6,7}$').hasMatch(cleanValue)) {
+          return 'Format: 1-2 lettres suivies de 6-7 chiffres (ex: AB123456)';
+        }
+        break;
+    }
+
+    return null;
+  }
+
+  String _getDateLabel() {
+    if (selectedPieceTypeValue == CommonVariable.passeport) {
+      return 'Date d\'expiration du passeport';
+    } else if (selectedPieceTypeValue == CommonVariable.cni) {
+      return 'Date de validité de la CNI';
+    }
+    return 'Date de validité de la pièce';
+  }
+
+  String? _validateDate(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Ce champ est obligatoire';
+    }
+
+    // Validation de base du format
+    try {
+      final parts = value.split('/');
+      if (parts.length != 3) return 'Format invalide (JJ/MM/AAAA)';
+
+      final day = int.parse(parts[0]);
+      final month = int.parse(parts[1]);
+      final year = int.parse(parts[2]);
+
+      if (day < 1 || day > 31) return 'Jour invalide';
+      if (month < 1 || month > 12) return 'Mois invalide';
+      if (year < 1900 || year > 2100) return 'Année invalide';
+
+      final date = DateTime(year, month, day);
+      final now = DateTime.now();
+
+      // Validation spécifique pour passeport
+      if (selectedPieceTypeValue == CommonVariable.passeport) {
+        if (date.isBefore(now)) {
+          return 'Le passeport est expiré';
+        }
+
+        // Vérifier si valide plus de 6 mois
+        final sixMonthsFromNow = DateTime(now.year, now.month + 6, now.day);
+        if (date.isBefore(sixMonthsFromNow)) {
+          return 'Le passeport doit être valide au moins 6 mois';
+        }
+      }
+
+      // Validation pour CNI
+      if (selectedPieceTypeValue == CommonVariable.cni && date.isBefore(now)) {
+        return 'La CNI est expirée';
+      }
+    } catch (e) {
+      return 'Date invalide (format JJ/MM/AAAA)';
+    }
+
+    return null;
+  }
+
+  Widget _buildPieceTypeSelector() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Type de pièce d\'identité',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey[700],
+              fontFamily: 'Roboto',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300, width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.03),
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                child: PopupMenuButton<Map<String, dynamic>>(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 4,
+                  onSelected: (pieceInfo) {
+                    choiceTypePiece(pieceInfo['label'], pieceInfo);
+                  },
+                  itemBuilder: (BuildContext context) {
+                    return CommonVariable.typePieceOptions.map((piece) {
+                      return PopupMenuItem<Map<String, dynamic>>(
+                        value: piece,
+                        height: 56,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: CommonVariable.color.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  piece['icon'],
+                                  color: CommonVariable.color,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      piece['label'],
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.black87,
+                                        fontFamily: 'Roboto',
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      piece['description'],
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                        fontFamily: 'Roboto',
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: selectedPieceTypeValue != null
+                                ? CommonVariable.color.withOpacity(0.1)
+                                : Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            selectedPieceTypeInfo?['icon'] ??
+                                Icons.badge_outlined,
+                            color: selectedPieceTypeValue != null
+                                ? CommonVariable.color
+                                : Colors.grey.shade500,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                selectedPieceType,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: selectedPieceTypeValue != null
+                                      ? Colors.black87
+                                      : Colors.grey.shade600,
+                                  fontFamily: 'Roboto',
+                                ),
+                              ),
+                              if (selectedPieceTypeInfo?['description'] != null)
+                                Text(
+                                  selectedPieceTypeInfo!['description'],
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                    fontFamily: 'Roboto',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.arrow_drop_down_rounded,
+                          color: CommonVariable.color,
+                          size: 28,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -620,37 +1148,67 @@ class _SendMobileMoneyOperatorPageState
   }
 
   Widget _buildTransactionForm(CombineProvider combineProvider) {
-    final size = MediaQuery.of(context).size;
-
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCountrySelector(),
+          if (widget.item['name'] == 'ROBUS') ...[
+            CustomTextField(
+              controller: phone,
+              keyboardType: TextInputType.text,
+              label: 'Numéro du wallet',
+              isRequired: true,
+              onChanged: (value) => _search(value),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champs ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
 
-          CustomTextField(
-            controller: phone,
-            label: widget.item['name'] == 'ROBUS'
-                ? 'N° de compte'
-                : 'Numéro de téléphone du béneficiaire',
-            prefix: widget.item['name'] == 'ROBUS' ? '' : '$indicatif',
-            sufix: widget.item['name'] == 'ROBUS' ? wallet : '',
-            keyboardType: TextInputType.text,
-
-            // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Le champs ne peut pas être vide !';
-              } else if (widget.item['name'] == 'ROBUS' &&
-                  (value.length < 8 || value.length > 8)) {
-                return '8 caractères obligatoire !';
-              }
-              return null;
-            },
-          ),
-
-          const SizedBox(height: 12),
+            CustomTextField(
+              controller: full_name_push
+                ..text = widget.item['name'] == 'ROBUS'
+                    ? wallet
+                    : full_name_push.text,
+              readOnly: widget.item['name'] == 'ROBUS',
+              label: 'Nom & Prénom',
+              isRequired: true,
+              keyboardType: TextInputType.text,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Ce champ est obligatoire !';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (widget.item['name'] != 'ROBUS') ...[
+            CustomTextField(
+              controller: phone,
+              label: widget.item['name'] == 'ROBUS'
+                  ? 'N° de compte wallet'
+                  : 'Numéro de téléphone du béneficiaire',
+              prefix: widget.item['name'] == 'ROBUS' ? '' : '$indicatif',
+              sufix: widget.item['name'] == 'ROBUS' ? wallet : '',
+              keyboardType: TextInputType.text,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champs ne peut pas être vide !';
+                } else if (widget.item['name'] == 'ROBUS' &&
+                    (value.length < 8 || value.length > 8)) {
+                  return '8 caractères obligatoire !';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
 
           if (widget.item['name'] == 'Remittance Money') ...[
             const SizedBox(height: 15),
@@ -671,7 +1229,6 @@ class _SendMobileMoneyOperatorPageState
               controller: numberReceiver,
               keyboardType: TextInputType.text,
               label: 'Numéro de compte du bénéficiaire',
-
               onChanged: (value) => _search(value),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -681,12 +1238,10 @@ class _SendMobileMoneyOperatorPageState
               },
             ),
             const SizedBox(height: 10),
-
             CustomTextField(
               controller: bankName,
               keyboardType: TextInputType.text,
               label: 'Nom de la banque',
-
               onChanged: (value) => _search(value),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -698,27 +1253,10 @@ class _SendMobileMoneyOperatorPageState
           ],
           const SizedBox(height: 12),
           CustomTextField(
-            controller: nameCustomer,
-            keyboardType: TextInputType.text,
-            label: userCountry == 'Nigeria'
-                ? "Nom et prénoms de l'expéditeur"
-                : 'Nom du deposant du bénéficiaire',
-
-            onChanged: (value) => _search(value),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Le champs ne peut pas être vide !';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 12),
-          CustomTextField(
             controller: montantEnvoyer,
             keyboardType: Decimal().keyboardType,
             inputFormatters: Decimal().inputFormatters,
             label: 'Montant à envoyer (${combineProvider.currencie})',
-
             onChanged: (value) => value.isEmpty
                 ? setState(() {
                     montantRecevoir.text = '';
@@ -734,7 +1272,6 @@ class _SendMobileMoneyOperatorPageState
             },
           ),
           const SizedBox(height: 12),
-
           CustomTextField(
             controller: montantRecevoir,
             label: 'Montant à recevoir',
@@ -754,11 +1291,57 @@ class _SendMobileMoneyOperatorPageState
               return null;
             },
           ),
+        
+          const SizedBox(height: 12),
+          if (widget.item['name'] != 'ROBUS') _buildPieceTypeSelector(),
           const SizedBox(height: 12),
 
+          if (widget.item['name'] != 'ROBUS' && selectedPieceTypeValue != null)
+            CustomTextField(
+              controller: numberCustomer,
+              keyboardType: TextInputType.text,
+              label: _getPieceNumberLabel(),
+              hintText: _getPieceNumberHint(),
+              maxLength: _getPieceNumberMaxLength(),
+              inputFormatters: _getPieceNumberInputFormatters(),
+              onChanged: (value) => _search(value),
+              validator: _validatePieceNumber,
+            ),
+          const SizedBox(height: 12),
+          if (widget.item['name'] != 'ROBUS' && selectedPieceTypeValue != null)
+            CustomTextField(
+              controller: datePiece,
+              keyboardType: TextInputType.datetime,
+              label: _getDateLabel(),
+              readOnly: true,
+              onTap: () async {
+                DateTime? pickedDate = await showDatePicker(
+                  context: context,
+                  locale: const Locale("fr", "FR"),
+                  initialDate: DateTime.now(),
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(2100),
+                );
+
+                if (pickedDate != null) {
+                  setState(() {
+                    datePiece.text =
+                        '${pickedDate.day}/${pickedDate.month}/${pickedDate.year}';
+                  });
+                }
+              },
+              validator: _validateDate,
+            ),
+          // Section photos conditionnelle
+          if (widget.item['name'] != 'ROBUS' &&
+              selectedPieceTypeValue != null) ...[
+            const SizedBox(height: 12),
+            _buildPieceImagesSection(),
+            const SizedBox(height: 12),
+          ],
+          // Détails des frais
           _buildFeesDetails(combineProvider),
           const SizedBox(height: 32),
-
           // Bouton de paiement
           CustomPaymentButton(
             onPressed: _submit,

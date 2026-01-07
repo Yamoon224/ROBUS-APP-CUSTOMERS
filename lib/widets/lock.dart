@@ -316,7 +316,7 @@ class _LockState extends State<Lock> {
           data = await _databaseHelper.sendCommandeSoisMeme(
             widget.emailCommander,
             widget.addressCommander,
-            widget.providerCommander
+            widget.providerCommander,
           );
           break;
         case 'Push':
@@ -468,6 +468,15 @@ class _LockState extends State<Lock> {
             widget.countryVirementId,
           );
           break;
+        case 'Tresort versement':
+          data = await _databaseHelper.sendTresortMoney(
+            widget.name,
+            widget.phoneVirement,
+            widget.firstnameVirement,
+            widget.montantVirement,
+            widget.providerVirementId,
+          );
+          break;
 
         case 'Bank send':
           data = await _databaseHelper.sendBankSend(
@@ -485,6 +494,8 @@ class _LockState extends State<Lock> {
             widget.rectoCommander, // ✅
             widget.montantEnvoyer,
             widget.providerEnvoiId,
+            widget.emailCommander,
+            widget.typeChoixFacture,
           );
           break;
         // ... autres cas (identique à votre code)

@@ -65,6 +65,96 @@ class DatabaseHelper extends ChangeNotifier {
     } catch (error) {}
   }
 
+  // Dans DatabaseHelper class
+  Future<Map<String, dynamic>> initiatePaystackPayment({
+    required double amount,
+    required String email,
+    required String reference,
+    Map<String, dynamic>? metadata,
+    String? callbackUrl,
+  }) async {
+    try {
+     
+      String myUrl = "${apiUrl}paystack/initialize";
+
+      final response = await http.post(
+        Uri.parse(myUrl),
+        headers: {...await getHeader(), 'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'amount': (amount).toInt(),
+          'email': email,
+          'reference': reference,
+          'metadata': metadata,
+          if (callbackUrl != null) 'callback_url': callbackUrl,
+        }),
+      );
+
+      status = response.body.contains('errors');
+      var data = json.decode(response.body);
+      if (status) {
+        if (kDebugMode) {
+          print('data : ${data["error"]}');
+        }
+      } else {
+        // return data;
+        return data;
+      }
+
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyPaystackTransaction({
+    required String reference,
+  }) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${apiUrl}paystack/verify/$reference'),
+        headers: await getHeader(),
+      );
+
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> rechargeOperator({
+    required String phone,
+    required double amount,
+    required String operatorId,
+    required String transactionReference,
+    required String indicative,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${apiUrl}operator/recharge'),
+        headers: await getHeader(),
+        body: json.encode({
+          'phone': phone,
+          'amount': amount,
+          'operator_id': operatorId,
+          'transaction_reference': transactionReference,
+          'indicative': indicative,
+        }),
+      );
+
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
+
+  Future<void> saveTransaction(Map<String, dynamic> transactionData) async {
+    // Sauvegarder dans les préférences partagées
+    final prefs = await SharedPreferences.getInstance();
+    final transactions = prefs.getStringList('transactions') ?? [];
+    transactions.add(json.encode(transactionData));
+    await prefs.setStringList('transactions', transactions);
+  }
+
   getProviderBlackCommission() async {
     try {
       String myUrl = "${apiUrl}user/blockCommissions";
@@ -193,7 +283,6 @@ class DatabaseHelper extends ChangeNotifier {
     int perPage = 20,
   }) async {
     try {
-
       final String myUrl =
           "${apiUrl}user/historicals?page=$page&per_page=$perPage${search.isNotEmpty ? '&search=$search' : ''}";
 
@@ -331,9 +420,6 @@ class DatabaseHelper extends ChangeNotifier {
       return extractedData;
     } catch (error) {}
   }
-
-
-  
 
   searchUserInternational(String ref) async {
     try {
@@ -612,18 +698,19 @@ class DatabaseHelper extends ChangeNotifier {
     String identifiantRechargement,
     String nomRechargement,
     String addressCommander,
-    String versoCommander,
+    File? versoCommander,
     int countryRechargementId,
     String numeroCommander,
-    File rectoCommander,
+    File? rectoCommander,
     dynamic montantEnvoyer,
     int providerId,
+    String emailCommander,
+    String typeChoixFacture,
   ) async {
     try {
       String myUrl = "${apiUrl}user/bank_send/store";
       var request = http.MultipartRequest('POST', Uri.parse(myUrl));
       request.headers.addAll(await getHeader());
-
       request.fields['provider'] = providerId.toString();
       request.fields['amount'] = montantEnvoyer.toString();
       request.fields['phone_out'] = number;
@@ -633,14 +720,28 @@ class DatabaseHelper extends ChangeNotifier {
       request.fields['num_piece'] = numeroCommander;
       request.fields['date_piece'] = addressCommander;
       request.fields['account_number'] = numeroCompteVirement;
-      request.fields['name'] = versoCommander;
+      request.fields['name'] = emailCommander;
       request.fields['phone_expe'] = phoneVirement;
       request.fields['swit_code'] = identifiantRechargement;
+      request.fields['type_piece'] = typeChoixFacture;
 
-      request.files.add(
-        await http.MultipartFile.fromPath('image_piece', rectoCommander.path),
-      );
+      if (rectoCommander != null) {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'image_piece',
+            rectoCommander!.path,
+          ),
+        );
+      }
 
+      if (versoCommander != null) {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'image_bakend',
+            versoCommander!.path,
+          ),
+        );
+      }
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
 
@@ -833,7 +934,7 @@ class DatabaseHelper extends ChangeNotifier {
           ? '${apiUrl}user/search_onexbet/$amount/false'
           : type == 'received_1xbet'
           ? '${apiUrl}user/search_onexbet_received/$amount'
-           : type == '1xbetDrawal'
+          : type == '1xbetDrawal'
           ? '${apiUrl}user/search_onexbet/$amount/true'
           : type == 'received_1xbet_drawal'
           ? '${apiUrl}user/search_onexbet_received/$amount'
@@ -1049,7 +1150,7 @@ class DatabaseHelper extends ChangeNotifier {
     dynamic montantEnvoyer,
     int countryId,
     int providerId,
-    String nameCustomer
+    String nameCustomer,
   ) async {
     try {
       final String myUrl = "${apiUrl}user/inters/store";
@@ -1329,7 +1430,7 @@ class DatabaseHelper extends ChangeNotifier {
   }
 
   sendRechargement(
-    int carte,
+    String carte,
     dynamic montantEnvoyer,
     String fullname,
     int providerId,
@@ -1631,11 +1732,11 @@ class DatabaseHelper extends ChangeNotifier {
         headers: {'Accept': 'application/json'},
         body: {"phone": phone, "password": password},
       );
-    
+
       status = response.body.contains('errors');
-     
+
       var data = json.decode(response.body);
-     
+
       if (status) {
         if (kDebugMode) {
           print('data : ${data["error"]}');

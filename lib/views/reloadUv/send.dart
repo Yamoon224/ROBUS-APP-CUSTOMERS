@@ -1,0 +1,750 @@
+import 'dart:convert';
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:robus/config.dart';
+import 'package:robus/views/home.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:robus/helpers/navigate.dart';
+import 'package:robus/providers/combine.dart';
+import 'package:robus/settings/color.dart';
+import 'package:robus/views/layouts/navbar.dart';
+import 'package:robus/widets/custom_payment_button.dart';
+import 'package:robus/widets/solde.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import '../../constant.dart';
+import '../../db/databaseHelper.dart';
+import '../../widets/toast.dart';
+
+class SendOperatorPage extends StatefulWidget {
+  final Map<String, dynamic> item;
+
+  const SendOperatorPage({super.key, required this.item});
+
+  @override
+  State<SendOperatorPage> createState() => _SendOperatorPageState();
+}
+
+class _SendOperatorPageState extends State<SendOperatorPage> {
+  final DatabaseHelper _databaseHelper = DatabaseHelper();
+  final _formKey = GlobalKey<FormState>();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _amountController = TextEditingController();
+  final TextEditingController _amountToReceiveController =
+      TextEditingController();
+
+  double _fees = 0.0;
+  bool _isLoading = false;
+  bool _isCalculating = false;
+  late CombineProvider _combineProvider;
+  final List<double> _quickAmounts = [1000, 2000, 5000, 10000, 20000, 50000];
+
+  // Variables pour Paystack
+  String? _transactionReference;
+  bool _isProcessingPayment = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Écouter les changements pour calcul automatique
+    _amountController.addListener(_calculateAmountToReceive);
+  }
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _amountController.dispose();
+    _amountToReceiveController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _calculateAmountToReceive() async {
+    if (_amountController.text.isEmpty) {
+      setState(() {
+        _amountToReceiveController.text = '';
+        _fees = 0.0;
+      });
+      return;
+    }
+
+    try {
+      setState(() => _isCalculating = true);
+
+      final amount = double.tryParse(_amountController.text) ?? 0;
+
+      if (amount > 0) {
+        // Calculer les frais (exemple: 2% avec minimum de 100 FCFA)
+        final calculatedFees = (amount * 0.02).clamp(100, 1000);
+
+        setState(() {
+          _fees = 0.0;
+          _amountToReceiveController.text = (amount - _fees).toStringAsFixed(0);
+        });
+      }
+    } catch (e) {
+      // En cas d'erreur, afficher le même montant
+      setState(() {
+        _fees = 0.0;
+        _amountToReceiveController.text = _amountController.text;
+      });
+    } finally {
+      setState(() => _isCalculating = false);
+    }
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    // Vérifier le montant
+    final amount = double.tryParse(_amountController.text) ?? 0;
+    if (amount < 100) {
+      Toast().errorToast(context, 'Le montant minimum est de 100 FCFA');
+      return;
+    }
+
+    if (amount > 1000000) {
+      Toast().errorToast(context, 'Le montant maximum est de 1,000,000 FCFA');
+      return;
+    }
+
+    // Demander confirmation
+    final bool confirm = await _showConfirmationDialog(amount);
+    if (!confirm) return;
+
+    // Initialiser le paiement avec Paystack
+    await _initiatePaystackPayment(amount);
+  }
+
+  Future<bool> _showConfirmationDialog(double amount) async {
+    final methodName = 'Paystack';
+
+    return await showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Row(
+              children: [
+                Icon(Icons.payment, color: Theme.of(context).primaryColor),
+                const SizedBox(width: 10),
+                Text('Confirmer la recharge'),
+              ],
+            ),
+            content: Container(
+              width: double.maxFinite,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildInfoRow(
+                    'Opérateur:',
+                    widget.item['name'],
+                    Icons.phone_android,
+                  ),
+                  const SizedBox(height: 8),
+                  _buildInfoRow(
+                    'Montant:',
+                    '${amount.toStringAsFixed(0)} FCFA',
+                    Icons.money,
+                  ),
+                  const SizedBox(height: 8),
+                  _buildInfoRow(
+                    'Numero:',
+                    '${_combineProvider.user['phone']}',
+                    Icons.phone,
+                  ),
+                  const SizedBox(height: 8),
+                  _buildInfoRow(
+                    'Wallet:',
+                    '${_combineProvider.wallet}',
+                    Icons.wallet,
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.payment,
+                          size: 18,
+                          color: Colors.grey.shade700,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Méthode: $methodName',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text(
+                  'Annuler',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text(
+                  'Confirmer',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _initiatePaystackPayment(double amount) async {
+    setState(() => _isProcessingPayment = true);
+
+    try {
+      // 1. Générer une référence de transaction
+      _transactionReference = await _generateTransactionReference();
+
+      // 2. Créer la transaction en attente dans la base de données
+      final transactionData = {
+        'reference': _transactionReference!,
+        'amount': amount,
+        'phone': _combineProvider.user['phone'],
+        'operator': widget.item['name'],
+        'fees': _fees,
+        'amount_to_receive': amount - _fees,
+        'status': 'pending',
+        'type': 'operator_recharge',
+        'user_id': _combineProvider.user['id'],
+        'wallet_id': _combineProvider.wallet,
+        'indicative': _combineProvider.user['indicative'],
+      };
+
+      await _databaseHelper.saveTransaction(transactionData);
+
+      // 3. Initialiser le paiement Paystack
+      final email = _combineProvider.user['email'] ?? '';
+      if (email.isEmpty) {
+        Toast().errorToast(context, 'Email requis pour le paiement');
+        setState(() => _isProcessingPayment = false);
+        return;
+      }
+
+      final paystackResult = await _databaseHelper.initiatePaystackPayment(
+        amount: amount,
+        email: email,
+        reference: _transactionReference!,
+        metadata: {
+          'phone': _combineProvider.user['phone'],
+          'operator': widget.item['name'],
+          'type': 'operator_recharge',
+          'user_id': _combineProvider.user['id'].toString(),
+          'wallet_id': _combineProvider.wallet.toString(),
+        },
+        callbackUrl: '${path}payment/callback',
+      );
+
+      if (paystackResult['status'] == true) {
+        // 4. Ouvrir l'interface de paiement Paystack
+        final authorizationUrl = paystackResult['data']['authorization_url'];
+        await _launchPaystackPayment(authorizationUrl);
+      } else {
+        Toast().errorToast(
+          context,
+          paystackResult['message'] ?? 'Erreur de paiement',
+        );
+      }
+    } catch (e) {
+      Toast().errorToast(context, 'Erreur: ${e.toString()}');
+    } finally {
+      setState(() => _isProcessingPayment = false);
+    }
+  }
+
+  Widget _buildInfoRow(String label, String value, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: Colors.grey.shade600),
+        const SizedBox(width: 8),
+        Text(label, style: TextStyle(color: Colors.grey.shade700)),
+        const Spacer(),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+
+  Future<String> _generateTransactionReference() async {
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final random = _generateRandomString(8).toUpperCase();
+    return 'ROBUS_${timestamp}_$random';
+  }
+
+  String _generateRandomString(int length) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    final random = Random();
+    return String.fromCharCodes(
+      Iterable.generate(
+        length,
+        (_) => chars.codeUnitAt(random.nextInt(chars.length)),
+      ),
+    );
+  }
+
+  Future<void> _launchPaystackPayment(String authorizationUrl) async {
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => PaystackPaymentScreen(
+          authorizationUrl: authorizationUrl,
+          reference: _transactionReference!,
+        ),
+      ),
+    );
+
+    if (result != null && result == true) {
+      // Paiement réussi, vérifier la transaction
+      await _verifyAndProcessTransaction();
+    } else {
+      // Paiement annulé ou échoué
+      await _verifyAndProcessTransaction();
+    }
+  }
+
+  Future<void> _verifyAndProcessTransaction() async {
+    setState(() => _isLoading = true);
+
+    try {
+      // Vérifier la transaction avec le backend
+      final verificationResult = await _databaseHelper
+          .verifyPaystackTransaction(reference: _transactionReference!);
+
+      if (verificationResult['status'] == true) {
+        // Transaction vérifiée avec succès
+        final transactionData = verificationResult['data'];
+
+        if (transactionData['status'] == 'success') {
+          // Paiement réussi, procéder à la recharge
+          Toast().successToast(context, 'Recharge effectuée avec succès');
+          // 🔥 Redirection vers la Home
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const HomePage()),
+            (route) => false,
+          );
+        } else {
+          Toast().errorToast(
+            context,
+            'Paiement échoué: ${transactionData['gateway_response']}',
+          );
+          
+        }
+      } else {
+        Toast().errorToast(
+          context,
+          'Impossible de vérifier le paiement annulé',
+        );
+      }
+    } catch (e) {
+      Toast().errorToast(context, 'Erreur de vérification: ${e.toString()}');
+    } finally {
+      setState(() => _isLoading = false);
+    }
+  }
+
+
+
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    _combineProvider = Provider.of<CombineProvider>(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Scaffold(
+      appBar: const NavBar(back: true),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.purpleColor.withOpacity(0.3),
+              AppColors.purpleColor.withOpacity(0.3),
+              Colors.transparent,
+            ],
+            stops: const [0.0, 0.5, 1.0],
+          ),
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            children: [
+              const Solde(),
+
+              // En-tête de la page
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(24),
+                    topRight: Radius.circular(24),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.phone_android_rounded,
+                              color: colorScheme.primary,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.item['name'] ?? 'Opérateur',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Achat UV',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: Image.network(
+                            widget.item['image'] ?? '',
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Icon(
+                                Icons.phone_android_rounded,
+                                color: colorScheme.primary,
+                                size: 28,
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Formulaire de recharge
+              Container(
+                margin: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.08),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Montant à envoyer
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'Montant à recharger (FCFA)',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: colorScheme.onSurface.withOpacity(0.8),
+                                ),
+                              ),
+                              if (_isCalculating)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Montant libre
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.grey.shade300,
+                                width: 1,
+                              ),
+                            ),
+                            child: TextFormField(
+                              controller: _amountController,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              decoration: InputDecoration(
+                                hintText: 'Entrez le montant',
+                                hintStyle: TextStyle(
+                                  color: Colors.grey.shade500,
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                                prefixIcon: Container(
+                                  width: 50,
+                                  padding: const EdgeInsets.only(left: 16),
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'FCFA',
+                                    style: TextStyle(
+                                      color: colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Veuillez entrer un montant';
+                                }
+                                final amount = double.tryParse(value) ?? 0;
+                                if (amount < 100) {
+                                  return 'Minimum 100 FCFA';
+                                }
+                                if (amount > 1000000) {
+                                  return 'Maximum 1,000,000 FCFA';
+                                }
+                                return null;
+                              },
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Bouton de recharge
+                      if (_isProcessingPayment || _isLoading)
+                        Center(
+                          child: Column(
+                            children: [
+                              CircularProgressIndicator(
+                                color: colorScheme.primary,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                _isProcessingPayment
+                                    ? 'Initialisation du paiement...'
+                                    : 'Traitement en cours...',
+                                style: TextStyle(color: colorScheme.primary),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        CustomPaymentButton(
+                          onPressed: _submit,
+                          label: 'Recharger avec Paystack',
+                          icon: Icons.payment_rounded,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Informations supplémentaires
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.blue.shade100),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      color: Colors.blue.shade600,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Le paiement est sécurisé par Paystack. '
+                        'La recharge sera effectuée immédiatement après confirmation du paiement.',
+                        style: TextStyle(
+                          color: Colors.blue.shade800,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 40),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Écran de paiement Paystack (WebView)
+class PaystackPaymentScreen extends StatefulWidget {
+  final String authorizationUrl;
+  final String reference;
+
+  const PaystackPaymentScreen({
+    super.key,
+    required this.authorizationUrl,
+    required this.reference,
+  });
+
+  @override
+  State<PaystackPaymentScreen> createState() => _PaystackPaymentScreenState();
+}
+
+class _PaystackPaymentScreenState extends State<PaystackPaymentScreen> {
+  late final WebViewController _controller;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) => setState(() => _loading = false),
+          onNavigationRequest: (request) {
+            if (request.url.contains('callback') ||
+                request.url.contains('payment/callback')) {
+              Navigator.of(context).pop(true);
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
+          },
+        ),
+      )
+      ..loadRequest(Uri.parse(widget.authorizationUrl));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Paiement sécurisé'),
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () => _controller.reload(),
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          WebViewWidget(controller: _controller),
+          if (_loading)
+            Container(
+              color: Colors.white,
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      color: Theme.of(context).primaryColor,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text('Chargement de l\'interface de paiement...'),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -48,6 +48,7 @@ import 'package:robus/views/kyc.dart';
 import 'package:robus/views/locationSds.dart';
 import 'package:robus/views/rechargement/operator.dart';
 import 'package:robus/views/international/operator.dart';
+import 'package:robus/views/reloadUv/operator.dart';
 import 'package:robus/views/retrait/operator.dart';
 import 'package:robus/views/versement/operator.dart';
 import 'package:robus/widets/dashboard_isolate.dart';
@@ -99,6 +100,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     "Commission remonté": (e) => CommissionModel.fromJson(e),
     "1xbet": (e) => SameModel.fromJson(e),
     "Achat UV wave": (e) => SameModel.fromJson(e),
+    "Achat UV": (e) => SameModel.fromJson(e),
   };
 
   final DatabaseHelper _databaseHelper = DatabaseHelper();
@@ -372,7 +374,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   bool _isNewService(String title) {
-    final newServices = ['Factures', 'Transfert international'];
+    final newServices = ['Factures', 'Transfert international', 'Achat UV'];
     return newServices.contains(title);
   }
 
@@ -394,7 +396,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     try {
       final List<dynamic> fetchedItems = [];
 
-      // Réinitialiser les clés uniquement si c'est la première page
       if (pageKey == 0) {
         _historyKeys.clear();
       }
@@ -431,9 +432,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
         for (final e in rawList) {
           final item = entry.value(e);
+
+          // 🔹 Filtrer uniquement les historiques PENDING
+          if (item.status != 'PENDING') continue;
+
           final key = _historyKey(item);
 
-          // ✅ Ajouter seulement si la clé n'existe pas encore
+          // Ajouter seulement si la clé n'existe pas encore
           if (_historyKeys.add(key)) {
             fetchedItems.add(item);
           }
@@ -539,6 +544,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 case "Xbets":
                   page = GameOperatorPage();
                   imagePath = '${CommonVariable.imgRoute}exchange.png';
+                  break;
+                case "Achat UV":
+                  page = ReloadUvOperatorPage(items: _toList(v));
+                  imagePath = '${CommonVariable.imgRoute}reload-uv.png';
                   break;
                 default:
                   debugPrint('Catégorie inconnue: $k');
@@ -1823,6 +1832,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               item.walletReceiverTransfert == combineProvider.wallet)
           ? '+ ${item.amountReceiver}'
           : '- ${item.amount} ${item.devise}';
+    } else if (providers == 'Paystack') {
+      montantText =
+          (item.walletReceiverEnvoi == combineProvider.wallet ||
+              item.walletReceiverTransfert == combineProvider.wallet)
+          ? '+ ${item.amountReceiver}'
+          : '+ ${item.amount} ${item.devise}';
     } else {
       montantText =
           ((item.walletReceiverEnvoi == combineProvider.wallet ||

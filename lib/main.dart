@@ -47,7 +47,7 @@ void _initializeApp() {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -115,9 +115,8 @@ class MyApp extends StatelessWidget {
           children: [
             Image.asset(
               '${CommonVariable.imgRoute}logo.png',
-              width: 80,
-              height: 80,
-              color: Color.fromRGBO(203, 120, 13, 1),
+              width: 85,
+              height: 85,
             ),
             const SizedBox(height: 16),
             const Text(
@@ -137,8 +136,8 @@ class MyApp extends StatelessWidget {
     return ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: Color.fromRGBO(203, 120, 13, 1),
-        primary: Color.fromRGBO(203, 120, 13, 1),
+        seedColor: const Color.fromRGBO(203, 120, 13, 1),
+        primary: const Color.fromRGBO(203, 120, 13, 1),
         secondary: Colors.orange,
         background: Colors.grey[50],
       ),

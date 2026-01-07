@@ -24,12 +24,21 @@ class _DrawalOperatorPageState extends State<DrawalOperatorPage> {
   final ScrollController _scrollController = ScrollController();
 
   List<dynamic> get filteredItems {
-    if (_searchQuery.isEmpty) return widget.items;
-    return widget.items.where((item) {
-      final name = item['name']?.toString().toLowerCase() ?? '';
-      return name.contains(_searchQuery.toLowerCase());
-    }).toList();
-  }
+  // Commence par exclure les providers "ROBUS"
+  var itemsWithoutRobus = widget.items.where((item) {
+    final name = item['name']?.toString() ?? '';
+    return name.toUpperCase() != 'ROBUS'; // ignore case
+  }).toList();
+
+  // Ensuite applique la recherche
+  if (_searchQuery.isEmpty) return itemsWithoutRobus;
+
+  return itemsWithoutRobus.where((item) {
+    final name = item['name']?.toString().toLowerCase() ?? '';
+    return name.contains(_searchQuery.toLowerCase());
+  }).toList();
+}
+
 
   @override
   void initState() {

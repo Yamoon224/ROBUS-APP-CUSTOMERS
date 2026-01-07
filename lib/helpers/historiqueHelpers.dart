@@ -227,6 +227,7 @@ class HistoryHelper {
   }
 
   static Widget getOperationImage(String operationType, {double size = 24}) {
+  
     final images = {
       'MTN': '${CommonVariable.imgRoute}mtn.png',
       'ORANGE': '${CommonVariable.imgRoute}orange.png',
@@ -243,6 +244,8 @@ class HistoryHelper {
       'BNI': '${CommonVariable.imgRoute}bni.png',
       'UBA BF': '${CommonVariable.imgRoute}uba.png',
       'BSIC': '${CommonVariable.imgRoute}bsic.png',
+      'Paystack': '${CommonVariable.imgRoute}paystack.png',
+      'paystack': '${CommonVariable.imgRoute}paystack.png',
       'Master Card': '${CommonVariable.imgRoute}mastercard-mobile.png',
       'Airtel Money': '${CommonVariable.imgRoute}airTel.png',
       'LIBERTIS': '${CommonVariable.imgRoute}libertis.png',
@@ -262,6 +265,7 @@ class HistoryHelper {
       'BANK OF AFRICA(BOA)': '${CommonVariable.imgRoute}boa.jpeg',
       '1XBET': '${CommonVariable.imgRoute}xbet.png',
       'PUSH': '${CommonVariable.imgRoute}push.png',
+      'Push': '${CommonVariable.imgRoute}push.png',
       'Djamo': '${CommonVariable.imgRoute}djamo.png',
       'DJAMO': '${CommonVariable.imgRoute}djamo.png',
       'Vodafone': '${CommonVariable.imgRoute}vodafone.png',
@@ -276,6 +280,7 @@ class HistoryHelper {
       'Chinguittel': '${CommonVariable.imgRoute}chinguittel.png',
       'Mini Dinero': '${CommonVariable.imgRoute}mini_dinero.jpeg',
       'Tresort Money': '${CommonVariable.imgRoute}tresorMoney.png',
+      'tresort money': '${CommonVariable.imgRoute}tresorMoney.png',
       'VERSUS BANK': '${CommonVariable.imgRoute}versus.png',
       'AFG': '${CommonVariable.imgRoute}afg_bank.png',
       'BDA': '${CommonVariable.imgRoute}bda_bank.png',
@@ -287,7 +292,9 @@ class HistoryHelper {
 
     final imagePath = images[operationType];
 
+   
     if (imagePath != null) {
+
       return Image.asset(
         imagePath,
         width: size,

@@ -109,14 +109,14 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     });
   }
 
-  Future<void> _submit() async {
+ _submit() async {
     if (_formKey.currentState!.validate()) {
       Helper.nextPage(
         context,
         Lock(
           img: widget.item['image'] ?? '',
           name: widget.item['name'],
-          type: 'Versement',
+          type: 'Tresort versement',
           phoneEnvoyer: null,
           montantEnvoyer: null,
           providerEnvoiId: null,
@@ -483,15 +483,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
                 return null;
               },
-              onChanged: (value) {
-                // Auto-format : ajouter un espace après 2 caractères pour la lisibilité
-                if (value.length == 2 && !value.contains(' ')) {
-                  bank_code.value = bank_code.value.copyWith(
-                    text: '$value ',
-                    selection: TextSelection.collapsed(offset: 3),
-                  );
-                }
-              },
+              
             ),
             const SizedBox(height: 10),
 
@@ -525,15 +517,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
                 return null;
               },
-              onChanged: (value) {
-                // Auto-format : ajouter un espace après 2 caractères pour la lisibilité
-                if (value.length == 2 && !value.contains(' ')) {
-                  bank_code.value = bank_code.value.copyWith(
-                    text: '$value ',
-                    selection: TextSelection.collapsed(offset: 3),
-                  );
-                }
-              },
+             
             ),
             const SizedBox(height: 10),
             CustomTextField(

@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pinput/pinput.dart';
 import 'package:provider/provider.dart';
@@ -23,7 +24,7 @@ import '../../widets/decimal.dart';
 class SendOperatorPage extends StatefulWidget {
   final item;
 
-  const SendOperatorPage({super.key, required this.item});
+  const SendOperatorPage({Key? key, required this.item}) : super(key: key);
 
   @override
   State<SendOperatorPage> createState() => _SendOperatorPageState();
@@ -53,99 +54,107 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   bool get _isMoovWithdrawal => widget.item['id'] == 127;
   final excludedIds = [144, 125, 126, 127, 142, 143, 144];
 
-  Future<void> search({isReceived = false, String name = ''}) async {
-    if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
-      if (!isReceived) {
-        final data = await _databaseHelper.search(
-          name == 'ROBUS' ? 'robus' : 'envoi',
-          montantEnvoyer.text,
-          walletId: walletId,
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        frais1 = double.parse('${data['data']['amount_send']}');
-        if (!isReceived)
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        else
-          montantEnvoyer.text = '${data['data']['amount_receive']}';
-        setState(() {});
-      } else {
-        final data = await _databaseHelper.search(
-          name == 'ROBUS' ? 'received_robus' : 'received_envoi',
-          montantRecevoir.text,
-          walletId: walletId,
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        frais1 = double.parse('${data['data']['amount_send']}');
-        if (!isReceived)
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        else
-          montantEnvoyer.text = '${data['data']['amount_receive']}';
-        setState(() {});
-      }
+  search({isReceived = false, String name = ''}) async {
+    if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
+      final data = await _databaseHelper.search(
+        'robus',
+        walletId: phone.text,
+        montant.text,
+      );
+
+      frais = double.parse('${data['data']['amount_pay']}');
+      frais1 = double.parse('${data['data']['amount_send']}');
+      if (!isReceived)
+        montantRecevoir.text = '${data['data']['amount_receive']}';
+      else
+        montant.text = '${data['data']['amount_receive']}';
+      setState(() {});
     } else {
       frais = 0.0;
       frais1 = 0.0;
       montant.text = '';
       montantRecevoir.text = '';
-      walletId = '';
-      wallet = '';
       setState(() {});
     }
   }
 
-  Future<void> _selectImage() async {
+  Future<void> _selectImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedImage = await picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
     );
     if (pickedImage != null) {
       setState(() => _image = pickedImage);
     }
   }
 
-  Future<void> searchMoney({isReceived = false, String name = ''}) async {
-    if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
-      if (!isReceived) {
-        final data = await _databaseHelper.search(
-          name != 'ROBUS' ? 'drawal_transaction' : 'envoi',
-          montantEnvoyer.text,
-          walletId: walletId,
-          providerId: widget.item['id'],
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        frais1 = double.parse('${data['data']['amount_send']}');
-        if (!isReceived)
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        else
-          montantEnvoyer.text = '${data['data']['amount_receive']}';
-        setState(() {});
-      } else {
-        final data = await _databaseHelper.search(
-          name == 'ROBUS' ? 'received_robus' : 'received_envoi',
-          montantRecevoir.text,
-          walletId: walletId,
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        frais1 = double.parse('${data['data']['amount_send']}');
-        if (!isReceived)
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        else
-          montantEnvoyer.text = '${data['data']['amount_receive']}';
-        setState(() {});
-      }
+  Future<void> _showImageSourceDialog() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sélectionner une image'),
+        content: const Text('Choisissez la source de l\'image'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.gallery);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.photo_library_outlined),
+                SizedBox(width: 8),
+                Text('Galerie'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _selectImage(ImageSource.camera);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.camera_alt_outlined),
+                SizedBox(width: 8),
+                Text('Caméra'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  searchMoney({isReceived = false, String name = ''}) async {
+    if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
+      final data = await _databaseHelper.search(
+        'drawal_transaction',
+        isReceived ? montantRecevoir.text : montant.text,
+        providerId: widget.item['id'],
+      );
+      frais = double.parse('${data['data']['amount_pay']}');
+      frais1 = double.parse('${data['data']['amount_send']}');
+      if (!isReceived)
+        montantRecevoir.text = '${data['data']['amount_receive']}';
+      else
+        montant.text = '${data['data']['amount_receive']}';
+      setState(() {});
     } else {
       frais = 0.0;
       frais1 = 0.0;
       montant.text = '';
       montantRecevoir.text = '';
-      walletId = '';
-      wallet = '';
       setState(() {});
     }
   }
 
-  Future<void> searchForPush({isReceived = false, String name = ''}) async {
+  searchForPush({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
         'push_drawal',
@@ -168,10 +177,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> searchForTresortMoney({
-    isReceived = false,
-    String name = '',
-  }) async {
+  searchForTresortMoney({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
         'tresort_drawal',
@@ -194,7 +200,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> searchForDjamo({isReceived = false, String name = ''}) async {
+  searchForDjamo({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
         'djamo_drawal',
@@ -227,8 +233,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> _search(String search) async {
+  _search(String search) async {
     setState(() => walletId = search);
+
     final data = await _databaseHelper.searchUser(widget.item['name'], search);
     setState(() {
       wallet = data['success'] == true ? data['data']['name'] : '';
@@ -236,19 +243,94 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     });
   }
 
-  Future<void> _submit() async {
+  _submit() async {
+    if (_formKey.currentState!.validate()) {
+      if (step == 1) {
+        Toast().loading();
+        final data = await _databaseHelper.retraitFirstStep(
+          montant.text,
+          walletId,
+        );
+        if (data['success']) {
+          EasyLoading.dismiss();
+          codeIsSend = true;
+          step = 2;
+          setState(() {});
+        } else {
+          EasyLoading.dismiss();
+          Toast().errorToast(context, data['message']);
+        }
+      } else {
+        if (code.isNotEmpty) {
+          return Helper.nextPage(
+            context,
+            Lock(
+              img: '${CommonVariable.imgRoute}retrait.png',
+              name: 'Retrait de fond',
+              type: 'Retrait',
+              phoneEnvoyer: null,
+              montantEnvoyer: null,
+              providerEnvoiId: null,
+              nameFacture: null,
+              identifiantFacture: pieceTypeController.text,
+              montantFacture: null,
+              offreFacture: null,
+              typeChoixFacture: null,
+              providerFactureId: null,
+              phoneTransfert: null,
+              montantEnvoyerTransfert: null,
+              addressCommander: reference.text,
+              countryTransfertId: null,
+              providerTransfertId: null,
+              phoneVirement: null,
+              numeroCompteVirement: null,
+              firstnameVirement: null,
+              lastnameVirement: null,
+              montantVirement: null,
+              providerVirementId: null,
+              identifiantRechargement: pieceNumberController.text,
+              montantRechargement: null,
+              nomRechargement: null,
+              providerRechargementId: null,
+              numeroCommander: null,
+              emailCommander: null,
+              rectoCommander: null,
+              versoCommander: null,
+              providerCommander: null,
+              phoneCredit: null,
+              montantCredit: null,
+              providerCreditId: null,
+              countryCommanderId: null,
+              countryCreditId: null,
+              countryEnvoyerId: null,
+              countryFactureId: null,
+              countryRechargementId: null,
+              countryVirementId: null,
+              walletId: walletId,
+              amountRetrait: montant.text,
+              codeRetrait: code,
+            ),
+          );
+        } else
+          Toast().errorToast(context, 'Veuillez saisir le code otp reçu');
+      }
+    }
+  }
+
+  _submitMooney() async {
     if (_formKey.currentState!.validate()) {
       Helper.nextPage(
         context,
         Lock(
           img: widget.item['image'] ?? '',
           name: widget.item['name'],
-          type: 'Retrait',
-          phoneEnvoyer: null,
+          type: 'Mooney drawal',
+          phoneEnvoyer: phone.text,
           montantEnvoyer: null,
-          providerEnvoiId: null,
+          providerEnvoiId: widget.item['id'],
           nameFacture: null,
-          identifiantFacture: null,
+          fullName: name.text,
+          identifiantFacture: pieceTypeController.text,
           montantFacture: null,
           offreFacture: null,
           typeChoixFacture: null,
@@ -263,7 +345,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           lastnameVirement: null,
           montantVirement: null,
           providerVirementId: null,
-          identifiantRechargement: null,
+          identifiantRechargement: pieceNumberController.text,
           montantRechargement: null,
           nomRechargement: null,
           providerRechargementId: null,
@@ -290,7 +372,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> _submitPush() async {
+  _submitPush() async {
     if (_formKey.currentState!.validate()) {
       Helper.nextPage(
         context,
@@ -302,7 +384,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           montantEnvoyer: montant.text,
           providerEnvoiId: widget.item['id'],
           nameFacture: null,
-          identifiantFacture: null,
+          identifiantFacture: pieceTypeController.text,
           montantFacture: null,
           offreFacture: null,
           typeChoixFacture: null,
@@ -318,7 +400,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           lastnameVirement: null,
           montantVirement: null,
           providerVirementId: null,
-          identifiantRechargement: null,
+          identifiantRechargement: pieceNumberController.text,
           montantRechargement: null,
           nomRechargement: null,
           providerRechargementId: null,
@@ -342,7 +424,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> _submitDjamo() async {
+  _submitDjamo() async {
     if (_formKey.currentState!.validate()) {
       if (_image == null) {
         Toast().errorToast(context, 'Veuillez ajouter les photos de la carte');
@@ -359,7 +441,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           montantEnvoyer: montant.text,
           providerEnvoiId: widget.item['id'],
           nameFacture: null,
-          identifiantFacture: null,
+          identifiantFacture: pieceTypeController.text,
           montantFacture: null,
           offreFacture: null,
           typeChoixFacture: null,
@@ -375,7 +457,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           lastnameVirement: null,
           montantVirement: null,
           providerVirementId: null,
-          identifiantRechargement: null,
+          identifiantRechargement: pieceNumberController.text,
           montantRechargement: null,
           nomRechargement: null,
           providerRechargementId: null,
@@ -398,7 +480,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> _submitTresort() async {
+  _submitTresort() async {
     if (_formKey.currentState!.validate()) {
       Helper.nextPage(
         context,
@@ -410,7 +492,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           montantEnvoyer: montant.text,
           providerEnvoiId: widget.item['id'],
           nameFacture: null,
-          identifiantFacture: null,
+          identifiantFacture: pieceTypeController.text,
           montantFacture: null,
           offreFacture: null,
           typeChoixFacture: null,
@@ -426,7 +508,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           lastnameVirement: null,
           montantVirement: null,
           providerVirementId: null,
-          identifiantRechargement: null,
+          identifiantRechargement: pieceNumberController.text,
           montantRechargement: null,
           nomRechargement: null,
           providerRechargementId: null,
@@ -456,7 +538,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     final combineProvider = Provider.of<CombineProvider>(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-
     return Scaffold(
       appBar: const NavBar(back: true),
       body: Container(
@@ -524,7 +605,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
-                                  color: colorScheme.onSurface,
+                                  color: colorScheme.onBackground,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -653,11 +734,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 8),
-
                   Text(
-                    'Apres le retrait le client doit communique la reference du retrait MOOV au sous distributeur Afin de valider l\'operation dans ROBUS',
+                    'Après le retrait, le client doit communiquer la référence du retrait MOOV au sous-distributeur afin de valider l\'opération dans ROBUS.',
                     style: TextStyle(
                       fontSize: 14,
                       fontStyle: FontStyle.italic,
@@ -681,116 +760,216 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                 return null;
               },
             ),
-            const SizedBox(height: 16),
           ],
-
-          CustomTextField(
-            controller: phone,
-            isRequired: true,
-            label: widget.item['name'] == 'ROBUS'
-                ? 'Numéro du wallet'
-                : 'Numéro de retrait',
-            prefix: widget.item['name'] == 'ROBUS'
-                ? ''
-                : '${combineProvider.user['indicative']} ',
-            sufix: widget.item['name'] == 'ROBUS' ? wallet : '',
-            keyboardType: TextInputType.phone,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Ce champ est obligatoire !';
-              } else if (widget.item['name'] == 'ROBUS' &&
-                  (value.length < 8 || value.length > 8)) {
-                return '8 caractères obligatoires !';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
-
-          // --- CHAMP NOM & PRÉNOM ---
-          CustomTextField(
-            controller: name,
-            label: 'Nom & Prénom',
-            isRequired: true,
-            keyboardType: TextInputType.text,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Ce champ est obligatoire !';
-              }
-              return null;
-            },
-          ),
-
           const SizedBox(height: 12),
 
+          // --- NUMÉRO DE RETRAIT / WALLET ---
+          if (widget.item['id'] == 128) ...[
+            CustomTextField(
+              controller: phone,
+              keyboardType: TextInputType.text,
+              label: 'Numéro du wallet',
+              isRequired: true,
+              onChanged: (value) => _search(value),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champs ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          if (widget.item['id'] != 128) ...[
+            CustomTextField(
+              controller: phone,
+              isRequired: true,
+              label: widget.item['name'] == 'ROBUS'
+                  ? 'Numéro du wallet'
+                  : 'Numéro de retrait',
+              prefix: widget.item['name'] == 'ROBUS'
+                  ? ''
+                  : '${combineProvider.user['indicative']} ',
+              sufix: widget.item['name'] == 'ROBUS' ? wallet : '',
+              keyboardType: TextInputType.phone,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Ce champ est obligatoire !';
+                } else if (widget.item['name'] == 'ROBUS' &&
+                    value.length != 8) {
+                  return '8 caractères obligatoires !';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          if (widget.item['id'] == 128) ...[
+            CustomTextField(
+              controller: name
+                ..text = widget.item['name'] == 'ROBUS' ? wallet : name.text,
+              readOnly: widget.item['name'] == 'ROBUS',
+              label: 'Nom & Prénom',
+              isRequired: true,
+              keyboardType: TextInputType.text,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Ce champ est obligatoire !';
+                }
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 12),
+          ],
+
+          if (widget.item['id'] != 128) ...[
+            CustomTextField(
+              controller: name,
+              label: 'Nom & Prénom',
+              isRequired: true,
+              keyboardType: TextInputType.text,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Ce champ est obligatoire !';
+                }
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 12),
+          ],
+
+          // --- IMAGE QR (ID:142) ---
           if (widget.item['id'] == 142) ...[
             ImageSelector(
               label: 'Image code QR',
               image: _image,
-              onTap: _selectImage,
+              onTap: _showImageSourceDialog,
             ),
+
+            const SizedBox(height: 12),
           ],
 
-          const SizedBox(height: 16),
+          // --- MONTANT (conditionnel) ---
+          if (![128, 142, 143, 144].contains(widget.item['id'])) ...[
+            CustomTextField(
+              controller: montant,
+              label: 'Montant à retirer ${combineProvider.currencie}',
+              keyboardType: Decimal().keyboardType,
+              isRequired: true,
 
-          // --- CHAMP MONTANT ---
-          CustomTextField(
-            controller: montant,
-            readOnly: widget.item['name'] == 'ROBUS' && walletId.isEmpty
-                ? true
-                : false,
-            label: 'Montant à retirer ${combineProvider.currencie}',
-            keyboardType: Decimal().keyboardType,
-            inputFormatters: Decimal().inputFormatters,
-            onEditingComplete: () {
-              if (montant.text.isNotEmpty) {
-                setState(() {
-                  _showPieceFields = _isAmountInRange(montant.text);
-                });
-                search(name: widget.item['name']);
-              }
-            },
-            onChanged: (value) {
-              if (value.isEmpty) {
-                setState(() {
-                  montantRecevoir.text = '';
-                  frais = 0.0;
-                  _showPieceFields = false;
-                });
-                return;
-              }
-
-              if (widget.item['id'] == 125 ||
-                  widget.item['id'] == 126 ||
-                  widget.item['id'] == 127) {
+              onChanged: (value) {
+                if (value.isEmpty) {
+                  setState(() {
+                    montantRecevoir.text = '';
+                    frais = 0.0;
+                    _showPieceFields = false;
+                  });
+                  return;
+                }
+                _showPieceFields = _isAmountInRange(value);
                 searchMoney();
-              } else if (widget.item['id'] == 142) {
-                // Seach DJamo
-                searchForDjamo();
-              } else if (widget.item['id'] == 143) {
-                // Push
-                searchForPush();
-              } else if (widget.item['id'] == 144) {
-                // Tresort Money
-                searchForTresortMoney();
-              } else {
-                setState(() {
-                  _showPieceFields = _isAmountInRange(value);
-                });
-                search();
-              }
-            },
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Le champs ne peut pas être vide!';
-              }
-              return null;
-            },
-          ),
+              },
 
-          const SizedBox(height: 16),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champ ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
 
-          // --- CHAMP MONTANT À RECEVOIR ---
+            const SizedBox(height: 12),
+          ],
+
+          // --- MONTANT pour ID:128 ---
+          if (widget.item['id'] == 128) ...[
+            CustomTextField(
+              controller: montant,
+              label: 'Montant à retirer ${combineProvider.currencie}',
+              keyboardType: Decimal().keyboardType,
+              inputFormatters: Decimal().inputFormatters,
+              onEditingComplete: () {
+                if (montant.text.isNotEmpty) {
+                  setState(() {
+                    _showPieceFields = _isAmountInRange(montant.text);
+                  });
+                  search(name: widget.item['name']);
+                }
+              },
+              onChanged: (value) {
+                if (value.isEmpty) {
+                  setState(() => montantRecevoir.text = '');
+                  return;
+                }
+                search(name: widget.item['name']);
+              },
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champ ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          // --- MONTANT pour ID:142,143,144 ---
+          if ([142, 143, 144].contains(widget.item['id'])) ...[
+            CustomTextField(
+              controller: montant,
+              readOnly: widget.item['name'] == 'ROBUS' && walletId.isEmpty,
+              label: 'Montant à retirer ${combineProvider.currencie}',
+              keyboardType: Decimal().keyboardType,
+              inputFormatters: Decimal().inputFormatters,
+              onEditingComplete: () {
+                if (montant.text.isNotEmpty) {
+                  setState(() {
+                    _showPieceFields = _isAmountInRange(montant.text);
+                  });
+                  search(name: widget.item['name']);
+                }
+              },
+              onChanged: (value) {
+                if (value.isEmpty) {
+                  setState(() {
+                    montantRecevoir.text = '';
+                    frais = 0.0;
+                    _showPieceFields = false;
+                  });
+                  return;
+                }
+
+                _showPieceFields = _isAmountInRange(value);
+
+                if (widget.item['id'] == 142) {
+                  searchForDjamo();
+                } else if (widget.item['id'] == 143) {
+                  searchForPush();
+                } else if (widget.item['id'] == 144) {
+                  searchForTresortMoney();
+                } else {
+                  setState(() {
+                    _showPieceFields = _isAmountInRange(value);
+                  });
+                  search();
+                }
+              },
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champ ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 12),
+          ],
+
+          // --- MONTANT À RECEVOIR ---
           CustomTextField(
             controller: montantRecevoir,
             label: 'Montant à recevoir',
@@ -815,9 +994,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               return null;
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          // --- CHAMPS PIÈCE D'IDENTITÉ (conditionnel) ---
+          // --- PIÈCE D'IDENTITÉ (conditionnel) ---
           if (_showPieceFields) ...[
             Container(
               margin: const EdgeInsets.only(bottom: 8),
@@ -847,10 +1026,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
 
-            // Type de pièce d'identité
             DropdownButtonFormField<String>(
-              initialValue: pieceTypeController.text.isNotEmpty
+              value: pieceTypeController.text.isNotEmpty
                   ? pieceTypeController.text
                   : null,
               decoration: InputDecoration(
@@ -884,80 +1063,252 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                   value: 'PERMIS',
                   child: Text('Permis de conduire'),
                 ),
-                DropdownMenuItem(
-                  value: 'CARTE_SEJOUR',
-                  child: Text('Carte de séjour'),
-                ),
               ],
-              onChanged: (value) {
-                setState(() {
-                  pieceTypeController.text = value ?? '';
-                });
+              onChanged: (value) =>
+                  setState(() => pieceTypeController.text = value ?? ''),
+              validator: (value) {
+                if (_showPieceFields && (value == null || value.isEmpty)) {
+                  return 'Le type de pièce est obligatoire !';
+                }
+                return null;
               },
-              validator: _showPieceFields
-                  ? (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Le type de pièce est obligatoire !';
-                      }
-                      return null;
-                    }
-                  : null,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
 
-            // Numéro de la pièce
             CustomTextField(
               controller: pieceNumberController,
               label: 'Numéro de la pièce',
               isRequired: true,
               keyboardType: TextInputType.text,
-              validator: _showPieceFields
-                  ? (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Le numéro de la pièce est obligatoire !';
-                      }
-                      if (value.length < 4) {
-                        return 'Numéro de pièce invalide !';
-                      }
-                      return null;
-                    }
-                  : null,
+              validator: (value) {
+                if (_showPieceFields && (value == null || value.isEmpty)) {
+                  return 'Le numéro de la pièce est obligatoire !';
+                }
+                if (value != null && value.length < 4) {
+                  return 'Numéro de pièce invalide !';
+                }
+                return null;
+              },
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
           ],
 
           // --- CODE DE VALIDATION ---
           if (codeIsSend) ...[
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "Code de validation",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey.shade800,
+            if (codeIsSend) ...[
+              // Section de saisie du code
+              const SizedBox(height: 20),
+
+              // En-tête avec icône
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withOpacity(0.2),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.security_rounded,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "Saisir le code de validation que le client a reçu",
-                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-                  ),
-                  const SizedBox(height: 16),
-                  Center(
-                    child: Pinput(
-                      length: 6,
-                      onCompleted: (pin) => setState(() => code = pin),
-                      obscureText: false,
-                      defaultPinTheme: CommonVariable.blackPinTheme,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        "Code de validation",
+                        style: TextStyle(
+                          fontFamily: 'Roboto-Bold',
+                          fontSize: 18,
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+
+              const SizedBox(height: 16),
+
+              // Message d'instruction
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  "Veuillez saisir le code de validation reçu par le client",
+                  style: TextStyle(
+                    fontFamily: 'Roboto-Medium',
+                    fontSize: 15,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withOpacity(0.8),
+                    height: 1.4,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Champ PIN avec label flottant
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Label flottant
+
+                    // Champ PIN
+                    Center(
+                      child: Pinput(
+                        onCompleted: (pin) => setState(() => code = pin),
+                        onChanged: (value) => setState(() => code = value),
+                        length: 4, // Spécifiez la longueur du code
+                        obscureText: false,
+                        defaultPinTheme: PinTheme(
+                          width: 56,
+                          height: 56,
+                          textStyle: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[50],
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outline.withOpacity(0.3),
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.05),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                        ),
+                        focusedPinTheme: PinTheme(
+                          width: 56,
+                          height: 56,
+                          textStyle: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.primary,
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.primary.withOpacity(0.2),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                        ),
+                        submittedPinTheme: PinTheme(
+                          width: 56,
+                          height: 56,
+                          textStyle: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.green[50],
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.green.withOpacity(0.5),
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                        errorPinTheme: PinTheme(
+                          width: 56,
+                          height: 56,
+                          textStyle: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.error.withOpacity(0.05),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.error,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                        cursor: Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          width: 2,
+                          height: 20,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        errorTextStyle: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontFamily: 'Roboto-Medium',
+                          fontSize: 14,
+                        ),
+                        showCursor: true,
+                        hapticFeedbackType: HapticFeedbackType.lightImpact,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Indicateur de nombre de caractères
+                    Center(
+                      child: Text(
+                        "4 chiffres requis",
+                        style: TextStyle(
+                          fontFamily: 'Roboto-Regular',
+                          fontSize: 13,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withOpacity(0.6),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
+            ],
           ],
 
           // --- DÉTAILS DES FRAIS ---
@@ -965,11 +1316,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           const SizedBox(height: 32),
 
           // --- BOUTON DE PAIEMENT ---
-          if (widget.item['id'] == 125 ||
-              widget.item['id'] == 126 ||
-              widget.item['id'] == 127) ...[
+          if ([125, 126, 127].contains(widget.item['id'])) ...[
             CustomPaymentButton(
-              onPressed: _submit,
+              onPressed: _submitMooney,
               label: 'Lancer la demande',
               icon: _isMoovWithdrawal ? Icons.mobile_friendly : Icons.payment,
             ),
@@ -1017,24 +1366,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       ),
       child: Column(
         children: [
-          if (combineProvider.blacklistCommission.containsKey(
-                'showRemonterRetraitButton',
-              ) &&
-              combineProvider.blacklistCommission['showRemonterRetraitButton'])
-            FeeRow(
-              label: widget.item['name'] == 'ROBUS'
-                  ? "* Frais d'envoi : "
-                  : "* Commission: ",
-              value: '$frais ${combineProvider.currencie}',
-            ),
-
-          if (widget.item['name'] != 'ROBUS' &&
-              combineProvider.user['country'] == "Maroc") ...[
-            FeeRow(
-              label: "* Commission: ",
-              value: '$frais1 ${combineProvider.currencie}',
-            ),
-          ],
+          FeeRow(
+            label: 'Frais :',
+            value: '$frais ${combineProvider.currencie}',
+          ),
         ],
       ),
     );
