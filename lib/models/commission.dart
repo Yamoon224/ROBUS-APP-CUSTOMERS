@@ -48,6 +48,7 @@ class CommissionModel {
   // Credit
   late String phoneCredit;
   late String choiseType;
+  late String balance_before;
 
   CommissionModel({
     required this.id,
@@ -99,6 +100,8 @@ class CommissionModel {
     // Credit
     this.phoneCredit = '',
     this.choiseType = '',
+    this.balance_before ='',
+
 
   });
 
@@ -115,6 +118,7 @@ class CommissionModel {
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',
       reference: json['reference'] ?? '',
+      balance_before: json['balance_before'] ?? '',
     );
   }
 }

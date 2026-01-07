@@ -69,6 +69,7 @@ class BankSend {
   late String userCountryDesti;
   late String userSwit;
   late String userName;
+  late String balance_before;
 
   BankSend({
     required this.id,
@@ -141,6 +142,8 @@ class BankSend {
     this.userCountryDesti = '',
     this.userSwit = '',
     this.userName = '',
+    this.balance_before = '',
+
   });
 
   factory BankSend.fromJson(Map<String, dynamic> json) {
@@ -184,6 +187,7 @@ class BankSend {
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',
       solde: json['solde_account'] ?? '',
+      balance_before: json['balance_before'] ?? '',
     );
   }
 }

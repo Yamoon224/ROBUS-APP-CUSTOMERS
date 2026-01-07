@@ -74,7 +74,6 @@ class DatabaseHelper extends ChangeNotifier {
     String? callbackUrl,
   }) async {
     try {
-     
       String myUrl = "${apiUrl}paystack/initialize";
 
       final response = await http.post(
@@ -890,6 +889,10 @@ class DatabaseHelper extends ChangeNotifier {
           ? "${apiUrl}user/search_payment/$amount"
           : type == 'received_payment'
           ? "${apiUrl}user/search_payment_received/$amount"
+          : type == 'reload_uv'
+          ? "${apiUrl}user/search_reload/$amount"
+          : type == 'reload_uv'
+          ? "${apiUrl}user/search_reload/$amount"
           : type == 'versement'
           ? "${apiUrl}user/search_virement/$amount"
           : type == 'received_versement'

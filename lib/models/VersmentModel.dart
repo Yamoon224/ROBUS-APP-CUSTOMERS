@@ -62,6 +62,7 @@ class VersmentModel {
   late String numberAuther;
   late String numberGuichet;
   late String choiseType;
+  late String balance_before;
 
   VersmentModel({
     required this.id,
@@ -127,6 +128,7 @@ class VersmentModel {
     this.numberAuther = '',
     this.numberGuichet = '',
     this.choiseType = '',
+    this.balance_before = '',
 
   });
 
@@ -167,6 +169,8 @@ class VersmentModel {
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',
       solde: json['solde_account'] ?? '',
+      balance_before: json['balance_before'] ?? '',
+
     );
   }
 }

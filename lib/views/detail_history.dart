@@ -267,7 +267,10 @@ class _DetailHistoryState extends State<DetailHistory> {
         ? Colors.green
         : Colors.red;
 
-    final String prefix = isCommission || isReceiver || widget.item.provider == "Paystack" ? '+' : '-';
+    final String prefix =
+        isCommission || isReceiver || widget.item.provider == "Paystack"
+        ? '+'
+        : '-';
 
     String amountText;
     String subTitle;
@@ -417,6 +420,14 @@ class _DetailHistoryState extends State<DetailHistory> {
       if (widget.item.type == 'Réequilibrage') {
         details.add(
           _buildInfoCard(
+            title: 'Solde avant opération',
+            value: widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
             title: 'Solde après opération',
             value: widget.item.amountDrawal,
             icon: Icons.account_balance_wallet,
@@ -428,6 +439,14 @@ class _DetailHistoryState extends State<DetailHistory> {
       if (widget.item.solde != null &&
           widget.item.solde != '' &&
           widget.item.type != 'Réequilibrage') {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
         details.add(
           _buildInfoCard(
             title: 'Solde après opération',
@@ -468,7 +487,6 @@ class _DetailHistoryState extends State<DetailHistory> {
         widget.item.walletReceiverEnvoi == provider.wallet ||
         widget.item.walletReceiverTransfert == provider.wallet;
 
-   
     // Command
     _addIfNotEmpty(
       info,
@@ -533,7 +551,7 @@ class _DetailHistoryState extends State<DetailHistory> {
         );
       }
 
-      if (widget.item.provider == "Paystack" ) {
+      if (widget.item.provider == "Paystack") {
         _addIfNotEmpty(
           info,
           'Operateur',
@@ -541,8 +559,6 @@ class _DetailHistoryState extends State<DetailHistory> {
           Icons.account_balance,
           iconColor: Colors.blue,
         );
-
-       
       }
 
       if (widget.item.provider == "Bank send") {

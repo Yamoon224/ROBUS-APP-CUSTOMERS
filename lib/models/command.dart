@@ -49,6 +49,7 @@ class CommandModel {
   // Credit
   late String phoneCredit;
   late String choiseType;
+  late String balance_before;
 
   CommandModel({
     required this.id,
@@ -101,6 +102,7 @@ class CommandModel {
     // Credit
     this.phoneCredit = '',
     this.choiseType = '',
+    this.balance_before ='',
 
   });
 
@@ -124,6 +126,7 @@ class CommandModel {
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',
       solde: json['solde_account'] ?? '',
+      balance_before: json['balance_before'] ?? '',
     );
   }
 }

@@ -49,6 +49,7 @@ class RechargeModel {
   // Credit
   late String phoneCredit;
   late String choiseType;
+  late String balance_before;
 
   RechargeModel({
     required this.id,
@@ -101,6 +102,7 @@ class RechargeModel {
     // Credit
     this.phoneCredit = '',
     this.choiseType = '',
+    this.balance_before ='',
 
   });
 
@@ -121,6 +123,8 @@ class RechargeModel {
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',
       solde: json['solde_account'] ?? '',
+      balance_before: json['balance_before'] ?? '',
+
     );
   }
 }

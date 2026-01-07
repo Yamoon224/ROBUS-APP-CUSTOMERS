@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/config.dart';
 import 'package:robus/views/home.dart';
+import 'package:robus/widets/fee_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:robus/helpers/navigate.dart';
 import 'package:robus/providers/combine.dart';
@@ -37,6 +38,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   double _fees = 0.0;
   bool _isLoading = false;
   bool _isCalculating = false;
+  double frais = 0.0;
+  String paiementSend = '';
   late CombineProvider _combineProvider;
   final List<double> _quickAmounts = [1000, 2000, 5000, 10000, 20000, 50000];
 
@@ -59,6 +62,29 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     super.dispose();
   }
 
+  Future<void> search({isReceived = false}) async {
+    if (_amountController.text.isNotEmpty) {
+      setState(() => _isCalculating = true);
+      try {
+        final data = await _databaseHelper.search(
+          'reload_uv',
+          _amountController.text,
+        );
+
+        frais = double.parse('${data['data']['amount_pay']}');
+        paiementSend = data['data']['amount_receive'];
+      } catch (e) {
+        debugPrint('Erreur lors de la recherche: $e');
+      } finally {
+        setState(() => _isCalculating = false);
+      }
+    } else {
+      frais = 0.0;
+      _amountController.text = '';
+      setState(() {});
+    }
+  }
+
   Future<void> _calculateAmountToReceive() async {
     if (_amountController.text.isEmpty) {
       setState(() {
@@ -68,29 +94,28 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       return;
     }
 
-    try {
-      setState(() => _isCalculating = true);
+    setState(() => _isCalculating = true);
 
-      final amount = double.tryParse(_amountController.text) ?? 0;
+    final amount = double.tryParse(_amountController.text) ?? 0;
 
-      if (amount > 0) {
-        // Calculer les frais (exemple: 2% avec minimum de 100 FCFA)
-        final calculatedFees = (amount * 0.02).clamp(100, 1000);
-
-        setState(() {
-          _fees = 0.0;
-          _amountToReceiveController.text = (amount - _fees).toStringAsFixed(0);
-        });
-      }
-    } catch (e) {
-      // En cas d'erreur, afficher le même montant
-      setState(() {
-        _fees = 0.0;
-        _amountToReceiveController.text = _amountController.text;
-      });
-    } finally {
+    if (amount <= 0) {
       setState(() => _isCalculating = false);
+      return;
     }
+
+    // 🔥 Frais Paystack officiels
+    double fees = 0;
+    if (amount >= 1000) {
+      fees = amount * 0.015;
+      if (fees > 2000) fees = 2000;
+    }
+
+    setState(() {
+      _fees = fees;
+      _amountToReceiveController.text = (amount - fees).toStringAsFixed(0);
+    });
+
+    setState(() => _isCalculating = false);
   }
 
   Future<void> _submit() async {
@@ -346,7 +371,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             context,
             'Paiement échoué: ${transactionData['gateway_response']}',
           );
-          
         }
       } else {
         Toast().errorToast(
@@ -361,13 +385,11 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-
-
-
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    _combineProvider = Provider.of<CombineProvider>(context);
+    final _combineProvider = Provider.of<CombineProvider>(context);
+
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -485,10 +507,84 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                 ),
               ),
 
+              Container(
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.blue.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.info_outline, color: Colors.blue.shade700),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Information importante',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.blue.shade800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    RichText(
+                      text: TextSpan(
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey.shade800,
+                          height: 1.5,
+                        ),
+                        children: [
+                          TextSpan(
+                            text:
+                                'Ce canal permet de recharger votre compte après un retrait, selon le service choisi.\n\n',
+                          ),
+                          TextSpan(
+                            text:
+                                '💰 Taux variables selon le mode de paiement :\n',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          TextSpan(
+                            text:
+                                '• Mobile Money : Taux optimisés pour l\'Afrique\n',
+                          ),
+                          TextSpan(
+                            text:
+                                '• Carte bancaire : Taux standard hors Afrique\n\n',
+                          ),
+
+                          TextSpan(
+                            text: '📍 Recommandations :\n',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          TextSpan(
+                            text: '→ En Afrique : Utilisez Mobile Money\n',
+                          ),
+                          TextSpan(
+                            text:
+                                '→ Hors Afrique : Utilisez les cartes bancaires',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               // Formulaire de recharge
               Container(
                 margin: const EdgeInsets.all(20),
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -573,6 +669,11 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                                   ),
                                 ),
                               ),
+                              onChanged: (value) => value.isEmpty
+                                  ? setState(() {
+                                      frais = 0.0;
+                                    })
+                                  : search(),
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
                                   return 'Veuillez entrer un montant';
@@ -597,6 +698,60 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
                       const SizedBox(height: 24),
 
+                      _buildFeesDetails(_combineProvider),
+
+                      Container(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
+                        padding: const EdgeInsets.all(15),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.blue.shade200),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.info_outline,
+                                  color: Colors.blue.shade700,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Moyen de paiement que vous devez utiliser :',
+                                    softWrap: true,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.blue.shade800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 12),
+
+                            Text(
+                              paiementSend,
+                              softWrap: true,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey.shade800,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
                       // Bouton de recharge
                       if (_isProcessingPayment || _isLoading)
                         Center(
@@ -664,6 +819,25 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       ),
     );
   }
+
+  Widget _buildFeesDetails(CombineProvider combineProvider) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        children: [
+          FeeRow(
+            label: 'Frais achat UV :',
+            value: '$frais ${combineProvider.currencie}',
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // Écran de paiement Paystack (WebView)
@@ -709,6 +883,7 @@ class _PaystackPaymentScreenState extends State<PaystackPaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Paiement sécurisé'),

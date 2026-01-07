@@ -17,24 +17,33 @@ class FeeRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Roboto',
-              color: Colors.grey[700],
-              fontSize: isTotal ? 16 : 14,
-              fontWeight: isTotal ? FontWeight.w600 : FontWeight.normal,
+          Expanded(
+            flex: 2,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Roboto',
+                color: Colors.grey[700],
+                fontSize: isTotal ? 16 : 14,
+                fontWeight: isTotal ? FontWeight.w600 : FontWeight.normal,
+              ),
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'Roboto',
-              fontSize: isTotal ? 18 : 15,
-              fontWeight: isTotal ? FontWeight.w700 : FontWeight.w600,
-              color: Colors.green.shade700,
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 3,
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              softWrap: true,
+              style: TextStyle(
+                fontFamily: 'Roboto',
+                fontSize: isTotal ? 18 : 15,
+                fontWeight: isTotal ? FontWeight.w700 : FontWeight.w600,
+                color: Colors.green.shade700,
+              ),
             ),
           ),
         ],

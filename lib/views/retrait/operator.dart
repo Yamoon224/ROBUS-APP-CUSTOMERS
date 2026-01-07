@@ -24,21 +24,20 @@ class _DrawalOperatorPageState extends State<DrawalOperatorPage> {
   final ScrollController _scrollController = ScrollController();
 
   List<dynamic> get filteredItems {
-  // Commence par exclure les providers "ROBUS"
-  var itemsWithoutRobus = widget.items.where((item) {
-    final name = item['name']?.toString() ?? '';
-    return name.toUpperCase() != 'ROBUS'; // ignore case
-  }).toList();
+    // Commence par exclure les providers "ROBUS"
+    var itemsWithoutRobus = widget.items.where((item) {
+      final name = item['name']?.toString() ?? '';
+      return name.toUpperCase() != 'ROBUS'; // ignore case
+    }).toList();
 
-  // Ensuite applique la recherche
-  if (_searchQuery.isEmpty) return itemsWithoutRobus;
+    // Ensuite applique la recherche
+    if (_searchQuery.isEmpty) return itemsWithoutRobus;
 
-  return itemsWithoutRobus.where((item) {
-    final name = item['name']?.toString().toLowerCase() ?? '';
-    return name.contains(_searchQuery.toLowerCase());
-  }).toList();
-}
-
+    return itemsWithoutRobus.where((item) {
+      final name = item['name']?.toString().toLowerCase() ?? '';
+      return name.contains(_searchQuery.toLowerCase());
+    }).toList();
+  }
 
   @override
   void initState() {
@@ -169,7 +168,74 @@ class _DrawalOperatorPageState extends State<DrawalOperatorPage> {
                     ),
                   ],
                 ),
-                child: Column(children: [_buildSearchBar()]),
+                child: Column(
+                  children: [
+                    _buildSearchBar(),
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 20 , vertical: 10),
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.blue.shade200),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: Colors.blue.shade700,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Information importante',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.blue.shade800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          RichText(
+                            text: TextSpan(
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey.shade800,
+                                height: 1.5,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text:
+                                      'Ce canal est spécifiquement conçu pour ',
+                                ),
+                                TextSpan(
+                                  text: 'recharger votre compte ',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                TextSpan(
+                                  text: 'après un retrait d\'argent.\n\n',
+                                ),
+                                TextSpan(
+                                  text:
+                                      'Le montant disponible pour recharge dépend ',
+                                ),
+                                TextSpan(
+                                  text: 'du type de service',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                TextSpan(text: ' que vous avez demandé.'),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
 

@@ -52,6 +52,7 @@ class TransfertModel {
   // Credit
   late String phoneCredit;
   late String choiseType;
+  late String balance_before;
 
   TransfertModel({
     required this.id,
@@ -107,6 +108,7 @@ class TransfertModel {
     // Credit
     required this.phoneCredit,
     this.choiseType = '',
+    this.balance_before ='',
 
   });
 
@@ -161,6 +163,8 @@ class TransfertModel {
       // Credit
       phoneCredit: json['phone'] ?? '',
       solde: json['solde_account'] ?? '',
+      balance_before: json['balance_before'] ?? '',
+
     );
   }
 }

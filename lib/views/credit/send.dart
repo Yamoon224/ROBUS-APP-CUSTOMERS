@@ -6,6 +6,7 @@ import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/widets/custom_payment_button.dart';
+import 'package:robus/widets/fee_row.dart';
 import 'package:robus/widets/solde.dart';
 import '../../constant.dart';
 import '../../db/databaseHelper.dart';
@@ -293,7 +294,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                                   padding: const EdgeInsets.only(left: 16),
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                     '${combineProvider.user['indicative']} ',
+                                    '${combineProvider.user['indicative']} ',
                                     style: TextStyle(
                                       color: colorScheme.primary,
                                       fontWeight: FontWeight.w600,
@@ -475,39 +476,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                         ],
                       ),
 
-                      // Commission et frais
-                      if (frais > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Column(
-                            children: [
-                              if (frais1 > 0) ...[
-                                const SizedBox(height: 8),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      'Frais:',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.grey.shade600,
-                                      ),
-                                    ),
-                                    Text(
-                                      '$frais1 ${combineProvider.currencie}',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: colorScheme.primary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
+        const SizedBox(height: 20),
+
+
+                      _buildFeesDetails(combineProvider),
+
+                 
 
                       const SizedBox(height: 24),
 
@@ -527,6 +501,25 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildFeesDetails(CombineProvider combineProvider) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        children: [
+          FeeRow(
+            label: 'Frais:',
+            value: '$frais ${combineProvider.currencie}',
+          ),
+        ],
       ),
     );
   }

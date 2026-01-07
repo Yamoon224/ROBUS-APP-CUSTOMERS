@@ -49,6 +49,7 @@ class CreditModel {
   late String nameRechargement;
   late String numCarteRechargement;
   late String choiseType;
+  late String balance_before;
 
   CreditModel({
     required this.id,
@@ -101,6 +102,7 @@ class CreditModel {
     this.nameRechargement = '',
     this.numCarteRechargement = '',
     this.choiseType = '',
+    this.balance_before ='',
 
   });
 
@@ -120,6 +122,8 @@ class CreditModel {
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',
       solde: json['solde_account'] ?? '',
+      balance_before: json['balance_before'] ?? '',
+
     );
   }
 }

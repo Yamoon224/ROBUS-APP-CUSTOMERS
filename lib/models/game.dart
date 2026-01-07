@@ -52,6 +52,7 @@ class SameModel {
   // Credit
   late String phoneCredit;
   late String choiseType;
+  late String balance_before;
 
   SameModel({
     required this.id,
@@ -107,6 +108,8 @@ class SameModel {
     // Credit
     this.phoneCredit = '',
     this.choiseType = '',
+    this.balance_before ='',
+
 
   });
 
@@ -127,6 +130,8 @@ class SameModel {
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',
       reference: json['Reference'] ?? '',
+      balance_before: json['balance_before'] ?? '',
+
     );
   }
 }
