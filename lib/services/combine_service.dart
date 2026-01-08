@@ -73,6 +73,7 @@ class CombineService {
       listen: false,
     );
 
+
     combineProvider.notifications.clear();
 
     if (data == null || data is! Iterable) {
@@ -82,6 +83,34 @@ class CombineService {
 
     for (final element in data) {
       combineProvider.addNotifiation(
+        NotificationModel(
+          id: element.id,
+          data: element.data,
+          readAt: element.readAt,
+          createdAt: element.createdAt,
+        ),
+      );
+    }
+  }
+
+  Future<void> getNotificationMessages(BuildContext context) async {
+    final data = await _databaseHelper.getNotificationMessages();
+
+   
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+
+    combineProvider.notificationMessages.clear();
+
+    if (data == null || data is! Iterable) {
+      debugPrint('getNotifications: aucune notification');
+      return;
+    }
+
+    for (final element in data) {
+      combineProvider.addNotifiationMessage(
         NotificationModel(
           id: element.id,
           data: element.data,
@@ -128,28 +157,27 @@ class CombineService {
   }
 
   // 🔵 KYC FILE
-Future<void> getKYCFile(BuildContext context) async {
-  final data = await _databaseHelper.getKYCFile();
-  final combineProvider = Provider.of<CombineProvider>(
-    context,
-    listen: false,
-  );
+  Future<void> getKYCFile(BuildContext context) async {
+    final data = await _databaseHelper.getKYCFile();
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
 
-  combineProvider.userKYC(null);
+    combineProvider.userKYC(null);
 
-  if (data == null || data is! Map) {
-    debugPrint('getKYCFile: data null ou invalide');
-    return;
+    if (data == null || data is! Map) {
+      debugPrint('getKYCFile: data null ou invalide');
+      return;
+    }
+
+    if (!data.containsKey('user') || data['user'] == null) {
+      debugPrint('getKYCFile: clé user absente');
+      return;
+    }
+
+    combineProvider.userKYC(data['user']);
   }
-
-  if (!data.containsKey('user') || data['user'] == null) {
-    debugPrint('getKYCFile: clé user absente');
-    return;
-  }
-
-  combineProvider.userKYC(data['user']);
-}
-
 
   // 🔵 PROVIDERS MAPPÉS VERS MENU
   Future<void> getProvider(BuildContext context, List menuItem) async {

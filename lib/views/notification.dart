@@ -302,12 +302,7 @@ class _NotificationPageState extends State<NotificationPage> {
                 Colors.white,
               ),
               const SizedBox(width: 20),
-              // _buildStatItem(
-              //   context,
-              //   'Total',
-              //   notifications.length.toString(),
-              //   Colors.white.withOpacity(0.8),
-              // ),
+            
             ],
           ),
         ],

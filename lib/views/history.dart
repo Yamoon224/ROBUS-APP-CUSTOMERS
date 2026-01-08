@@ -315,6 +315,7 @@ class _HistoryPageState extends State<HistoryPage> {
       await Future.wait([
         combineService.getOffers(context),
         combineService.getNotifications(context),
+        combineService.getNotificationMessages(context),
         combineService.getBlackCommission(context),
         combineService.getTransactionJournalier(context),
         combineService.getStateJournalier(context),

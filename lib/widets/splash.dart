@@ -35,27 +35,7 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
   Future<void> _startNavigation() async {
     // Option 1: Simple timer avec délai fixe
     _timer = Timer(const Duration(seconds: 3), _redirectUser);
-    final prefs = await SharedPreferences.getInstance();
-    final hasShownNewYearMessage =
-        prefs.getBool('hasShownNewYear2026') ?? false;
 
-    final isFirstLaunch = prefs.getBool('isFirstLaunch') ?? true;
-
-    if (isFirstLaunch) {
-      // Première ouverture après installation
-      await prefs.setBool('isFirstLaunch', false);
-      _showNewYearMessage = true;
-      await prefs.setBool('hasShownNewYear2026', true);
-    } else if (!hasShownNewYearMessage) {
-      // Vérifier si on est encore en période de Nouvel An (janvier 2026)
-      final now = DateTime.now();
-      final isNewYearPeriod = now.year == 2026 && now.month == 1;
-
-      if (isNewYearPeriod) {
-        _showNewYearMessage = true;
-        await prefs.setBool('hasShownNewYear2026', true);
-      }
-    }
     // Option 2: Avec animation complète avant redirection
     await Future.delayed(const Duration(milliseconds: 1500));
     _redirectUser();

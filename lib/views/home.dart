@@ -47,6 +47,7 @@ import 'package:robus/views/history.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/views/kyc.dart';
 import 'package:robus/views/locationSds.dart';
+import 'package:robus/views/notification.dart';
 import 'package:robus/views/rechargement/operator.dart';
 import 'package:robus/views/international/operator.dart';
 import 'package:robus/views/reloadUv/operator.dart';
@@ -83,7 +84,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   final Set<String> _dashboardKeys = {};
   final Set<String> _historyKeys = {};
   final PageController _pageController = PageController(viewportFraction: 0.9);
-
   int _currentIndex = 0;
   // 🔄 Mappers
   final Map<String, HistoryParser> _historyMappers = {
@@ -107,33 +107,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   };
 
   // New messages
+  List<Map<String, dynamic>> _infoCards = [];
 
-  // Liste des cartes d'information
-  final List<Map<String, dynamic>> _infoCards = [
-    {
-      'id': 1,
-      'title': 'Objectifs financiers',
-
-      'description':
-          'Suivez toutes vos opérations financières instantanément avec des notifications en direct.',
- 
-    },
-    {
-      'id': 2,
-      'title': 'Objectifs financiers',
-
-      'description':
-          'Visualisez vos habitudes de consommation avec des graphiques détaillés et des statistiques mensuelles.',
- 
-    },
-    {
-      'id': 3,
-      'title': 'Objectifs financiers',
-      'description':
-          'Définissez et suivez vos objectifs d\'épargne avec des alertes de progression automatiques.',
-   
-    },
-  ];
+  String truncateBySentences(String text, {int maxSentences = 2}) {
+    final sentences = text.split(RegExp(r'(?<=[.!?])\s+'));
+    if (sentences.length <= maxSentences) {
+      return text;
+    }
+    return sentences.take(maxSentences).join(' ') + '...';
+  }
 
   // Widget pour chaque carte d'information
   Widget _buildInfoCard(
@@ -142,25 +124,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     int index,
   ) {
     return GestureDetector(
-      onTap: () {
-        _showCardDetails(context, card);
-      },
+      onTap: () => Helper.nextPage(context, const NotificationPage()),
       child: Container(
-        width: 220, // Largeur optimale pour l'affichage
+        width: 300,
         margin: EdgeInsets.only(left: index == 0 ? 0 : 12),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-             Colors.blue.shade400, Colors.blue.shade600
-            ],
+            colors: [Colors.blue.shade400, Colors.blue.shade600],
           ),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color:Colors.blue.withOpacity(0.15),
-            width: 1.5,
-          ),
+          border: Border.all(color: Colors.blue.withOpacity(0.15), width: 1.5),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.05),
@@ -172,14 +147,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         ),
         child: Stack(
           children: [
-           
             // Contenu principal
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  
                   // Titre
                   Text(
                     card['title'],
@@ -189,27 +162,28 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       color: Colors.white,
                       height: 1.3,
                     ),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
 
                   const SizedBox(height: 8),
 
                   // Description
-                  Expanded(
+                  Flexible(
                     child: Text(
-                      card['description'],
-                      style: TextStyle(
+                      truncateBySentences(
+                        card['description'] ?? '',
+                        maxSentences: 2,
+                      ),
+                      style: const TextStyle(
                         fontSize: 12,
                         color: Colors.white,
                         height: 1.4,
                       ),
-                      maxLines: 3,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-
-                  const SizedBox(height: 12),
 
                 ],
               ),
@@ -219,252 +193,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       ),
     );
   }
-
-  // Fonction pour afficher les détails de la carte
-  void _showCardDetails(BuildContext context, Map<String, dynamic> card) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          height: MediaQuery.of(context).size.height * 0.85,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(28),
-              topRight: Radius.circular(28),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 30,
-                spreadRadius: -5,
-                offset: const Offset(0, -10),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              // Handle
-              Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 40,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-
-              // En-tête avec gradient
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: card['gradient'],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(28),
-                    topRight: Radius.circular(28),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(card['icon'], color: Colors.white, size: 28),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            card['title'],
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            card['badge'],
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.white.withOpacity(0.9),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Contenu détaillé
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          card['description'],
-                          style: TextStyle(
-                            fontSize: 16,
-                            height: 1.6,
-                            color: Colors.grey.shade800,
-                          ),
-                        ),
-
-                        const SizedBox(height: 32),
-
-                        // Section avantages
-                        Text(
-                          'Avantages :',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.grey.shade900,
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        _buildFeatureItem(
-                          'Suivi en temps réel',
-                          'Mises à jour instantanées',
-                          Icons.update,
-                          card['color'],
-                        ),
-                        _buildFeatureItem(
-                          'Notifications personnalisées',
-                          'Alertes adaptées à vos besoins',
-                          Icons.notifications,
-                          card['color'],
-                        ),
-                        _buildFeatureItem(
-                          'Analyses détaillées',
-                          'Rapports hebdomadaires et mensuels',
-                          Icons.analytics,
-                          card['color'],
-                        ),
-
-                        const SizedBox(height: 32),
-
-                        // Bouton d'action
-                        ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            // Ajoutez votre logique d'action ici
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: card['color'],
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(double.infinity, 56),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            elevation: 0,
-                            shadowColor: card['color'].withOpacity(0.3),
-                          ),
-                          child: const Text(
-                            'Explorer cette fonctionnalité',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                          child: Text(
-                            'Fermer',
-                            style: TextStyle(
-                              fontSize: 15,
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  // Widget pour les éléments de fonctionnalité
-  Widget _buildFeatureItem(
-    String title,
-    String subtitle,
-    IconData icon,
-    Color color,
-  ) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.1)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 20, color: color),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // End messages
 
   final DatabaseHelper _databaseHelper = DatabaseHelper();
   final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey =
@@ -1057,8 +785,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       await Future.wait([
         combineService.getOffers(context),
         combineService.getNotifications(context),
+        combineService.getNotificationMessages(context),
         combineService.getKYCFile(context),
       ], eagerError: false);
+
+      _buildInfoCardsFromNotifications();
 
       // 🔹 Charger uniquement le dashboard pour infos wallet / user
       final dashboardData = await _databaseHelper.getDashboard(context);
@@ -1084,6 +815,23 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     } catch (e) {
       debugPrint('Erreur lors du chargement en arrière-plan: $e');
     }
+  }
+
+  void _buildInfoCardsFromNotifications() {
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+
+    setState(() {
+      _infoCards = combineProvider.notificationMessages.map((notif) {
+        return {
+          'id': notif.id,
+          'title': notif.data['title'] ?? '',
+          'description': notif.data['message'] ?? '',
+        };
+      }).toList();
+    });
   }
 
   void _onItemTapped(int index) {
@@ -1886,164 +1634,169 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           ),
                         ),
 
-                        SliverToBoxAdapter(
-                          child: Column(
-                            children: [
-                              // Séparateur
-                              Container(
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
+                        if (_infoCards.isNotEmpty)
+                          SliverToBoxAdapter(
+                            child: Column(
+                              children: [
+                                // Séparateur
+                                Container(
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  height: 1,
+                                  color: Colors.grey.shade300,
                                 ),
-                                height: 1,
-                                color: Colors.grey.shade300,
-                              ),
 
-                              // Section informations importantes
-                              Container(
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // En-tête
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        left: 4,
-                                        bottom: 16,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Stack(
-                                            children: [
-                                              Container(
-                                                padding: const EdgeInsets.all(
-                                                  8,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  gradient: LinearGradient(
-                                                    colors: [
-                                                      CommonVariable.color,
-                                                      CommonVariable.color
-                                                          .withOpacity(0.8),
-                                                    ],
-                                                  ),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                                child: const Icon(
-                                                  Icons
-                                                      .notifications_active_outlined,
-                                                  color: Colors.white,
-                                                  size: 20,
-                                                ),
-                                              ),
-                                              Positioned(
-                                                top: 0,
-                                                right: 0,
-                                                child: Container(
-                                                  width: 10,
-                                                  height: 10,
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.red,
-                                                    shape: BoxShape.circle,
-                                                    border: Border.all(
-                                                      color: Colors.white,
-                                                      width: 1.5,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
+                                // Section informations importantes
+                                Container(
+                                  margin: EdgeInsets.zero,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      // En-tête
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 4,
+                                          bottom: 16,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Stack(
                                               children: [
-                                                Text(
-                                                  'Informations importantes',
-                                                  style: TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Colors.grey.shade900,
+                                                Container(
+                                                  margin:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 16,
+                                                        vertical: 0,
+                                                      ),
+                                                  padding: const EdgeInsets.all(
+                                                    10,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    gradient: LinearGradient(
+                                                      colors: [
+                                                        CommonVariable.color,
+                                                        CommonVariable.color
+                                                            .withOpacity(0.8),
+                                                      ],
+                                                    ),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons
+                                                        .notifications_active_outlined,
+                                                    color: Colors.white,
+                                                    size: 20,
                                                   ),
                                                 ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  'Messages de la part de Robus',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: Colors.grey.shade600,
+                                                Positioned(
+                                                  top: 0,
+                                                  right: 0,
+                                                  child: Container(
+                                                    width: 10,
+                                                    height: 10,
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.red,
+                                                      shape: BoxShape.circle,
+                                                      border: Border.all(
+                                                        color: Colors.white,
+                                                        width: 1.5,
+                                                      ),
+                                                    ),
                                                   ),
                                                 ),
                                               ],
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    'Informations importantes',
+                                                    style: TextStyle(
+                                                      fontSize: 16,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color:
+                                                          Colors.grey.shade900,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    'Messages de la part de Robus',
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color:
+                                                          Colors.grey.shade600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
 
-                                    // PAGE VIEW (1 carte à la fois)
-                                    SizedBox(
-                                      height: 150,
-                                      child: PageView.builder(
-                                        controller: _pageController,
-                                        itemCount: _infoCards.length,
-                                        onPageChanged: (index) {
-                                          setState(() {
-                                            _currentIndex = index;
-                                          });
-                                        },
-                                        itemBuilder: (context, index) {
-                                          return _buildInfoCard(
-                                            context,
-                                            _infoCards[index],
-                                            index,
-                                          );
-                                        },
+                                      // PAGE VIEW (1 carte à la fois)
+                                      SizedBox(
+                                        height: 100,
+                                        child: PageView.builder(
+                                          controller: _pageController,
+                                          itemCount: _infoCards.length,
+                                          onPageChanged: (index) {
+                                            setState(() {
+                                              _currentIndex = index;
+                                            });
+                                          },
+                                          itemBuilder: (context, index) {
+                                            return _buildInfoCard(
+                                              context,
+                                              _infoCards[index],
+                                              index,
+                                            );
+                                          },
+                                        ),
                                       ),
-                                    ),
 
-                                    const SizedBox(height: 12),
+                                      const SizedBox(height: 12),
 
-                                    // INDICATEUR (points)
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: List.generate(
-                                        _infoCards.length,
-                                        (index) => AnimatedContainer(
-                                          duration: const Duration(
-                                            milliseconds: 300,
-                                          ),
-                                          margin: const EdgeInsets.symmetric(
-                                            horizontal: 4,
-                                          ),
-                                          height: 6,
-                                          width: _currentIndex == index
-                                              ? 20
-                                              : 6,
-                                          decoration: BoxDecoration(
-                                            color: _currentIndex == index
-                                                ? CommonVariable.color
-                                                : Colors.grey.shade300,
-                                            borderRadius: BorderRadius.circular(
-                                              10,
+                                      // INDICATEUR (points)
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: List.generate(
+                                          _infoCards.length,
+                                          (index) => AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 300,
+                                            ),
+                                            margin: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                            ),
+                                            height: 6,
+                                            width: _currentIndex == index
+                                                ? 20
+                                                : 6,
+                                            decoration: BoxDecoration(
+                                              color: _currentIndex == index
+                                                  ? CommonVariable.color
+                                                  : Colors.grey.shade300,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
-
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
 
                         SliverToBoxAdapter(
                           child: Container(

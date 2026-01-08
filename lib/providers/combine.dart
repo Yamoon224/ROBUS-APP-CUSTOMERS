@@ -9,6 +9,7 @@ class CombineProvider extends ChangeNotifier {
   List<ProviderMenuItem> get providerItems => _providers;
 
   List notifications = [];
+  List notificationMessages = [];
   bool _isFirstLoad = true;
   List offers = [];
   var faqs;
@@ -115,6 +116,11 @@ class CombineProvider extends ChangeNotifier {
 
   addNotifiation(data) {
     notifications.add(data);
+    notifyListeners();
+  }
+
+  addNotifiationMessage(data) {
+    notificationMessages.add(data);
     notifyListeners();
   }
 

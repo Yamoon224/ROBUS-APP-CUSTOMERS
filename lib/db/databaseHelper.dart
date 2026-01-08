@@ -254,6 +254,21 @@ class DatabaseHelper extends ChangeNotifier {
     } catch (error) {}
   }
 
+  getNotificationMessages() async {
+    try {
+      String myUrl = "${apiUrl}user/messages";
+      List<NotificationModel> items;
+      final response = await http.get(
+        Uri.parse(myUrl),
+        headers: await getHeader(),
+      );
+      Map<String, dynamic> extractedData = json.decode(response.body);
+      List<dynamic> data = extractedData['data'];
+      items = data.map((model) => NotificationModel.fromJson(model)).toList();
+      return items;
+    } catch (error) {}
+  }
+
   getDashboard(context) async {
     try {
       String myUrl = "${apiUrl}user/dashboard";

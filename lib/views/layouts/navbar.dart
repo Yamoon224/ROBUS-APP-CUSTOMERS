@@ -81,16 +81,7 @@ class _NavBarState extends State<NavBar> with SingleTickerProviderStateMixin {
     final fgColor = widget.foregroundColor ?? (isDarkMode ? colorScheme.onSurface : Colors.black);
 
     return Container(
-      // decoration: BoxDecoration(
-      //   boxShadow: [
-      //     BoxShadow(
-      //       color: Colors.black.withOpacity(0.05),
-      //       blurRadius: 16,
-      //       offset: const Offset(0, 4),
-      //       spreadRadius: 0,
-      //     ),
-      //   ],
-      // ),
+     
       child: ClipRRect(
         borderRadius: BorderRadius.circular(widget.borderRadius), 
         child: Container(
