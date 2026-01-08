@@ -186,6 +186,27 @@ class _HistoryPageState extends State<HistoryPage> {
     });
   }
 
+  String translateStatus(String? status) {
+    if (status == null) return 'Inconnu';
+
+    switch (status.toLowerCase()) {
+      case 'success':
+        return 'Réussi';
+      case 'failed':
+        return 'Échoué';
+      case 'error':
+        return 'Erreur';
+      case 'abandoned':
+        return 'Annulé';
+      case 'cancelled':
+        return 'Annulé';
+      case 'pending':
+        return 'En attente';
+      default:
+        return 'Inconnu';
+    }
+  }
+
   List<dynamic> _applyDateFilter(List<dynamic> items) {
     if (_selectedDate == 'Toutes les dates') return items;
 
@@ -774,7 +795,7 @@ class _HistoryPageState extends State<HistoryPage> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              item.status ?? '',
+                              translateStatus(item.status),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,

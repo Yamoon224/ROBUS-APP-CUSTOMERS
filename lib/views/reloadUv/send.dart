@@ -62,6 +62,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _combineProvider = Provider.of<CombineProvider>(context);
+  }
+
   Future<void> search({isReceived = false}) async {
     if (_amountController.text.isNotEmpty) {
       setState(() => _isCalculating = true);
@@ -354,10 +360,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       final verificationResult = await _databaseHelper
           .verifyPaystackTransaction(reference: _transactionReference!);
 
-      if (verificationResult['status'] == true) {
+      if (verificationResult['status'] == 'success') {
         // Transaction vérifiée avec succès
-        final transactionData = verificationResult['data'];
-
+        final transactionData = verificationResult['paystack_data'];
         if (transactionData['status'] == 'success') {
           // Paiement réussi, procéder à la recharge
           Toast().successToast(context, 'Recharge effectuée avec succès');
@@ -883,7 +888,6 @@ class _PaystackPaymentScreenState extends State<PaystackPaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Paiement sécurisé'),

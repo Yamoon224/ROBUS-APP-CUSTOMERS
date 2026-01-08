@@ -110,6 +110,27 @@ class _DetailHistoryState extends State<DetailHistory> {
     return '-';
   }
 
+  String translateStatus(String? status) {
+    if (status == null) return 'Inconnu';
+
+    switch (status.toLowerCase()) {
+      case 'success':
+        return 'Réussi';
+      case 'failed':
+        return 'Échoué';
+      case 'error':
+        return 'Erreur';
+      case 'abandoned':
+        return 'Annulé';
+      case 'cancelled':
+        return 'Annulé';
+      case 'pending':
+        return 'En attente';
+      default:
+        return 'Inconnu';
+    }
+  }
+
   Widget _buildStatusIcon(CombineProvider provider) {
     final size = MediaQuery.of(context).size.shortestSide * 0.15;
 
@@ -152,7 +173,11 @@ class _DetailHistoryState extends State<DetailHistory> {
       );
     }
 
-    if (widget.item.status == 'ERROR' || widget.item.status == 'FAILED') {
+    if (widget.item.status == 'ERROR' ||
+        widget.item.status == 'FAILED' ||
+        widget.item.status == 'cancelled' ||
+        widget.item.status == 'failed' ||
+        widget.item.status == 'abandoned') {
       return Container(
         width: size,
         height: size,
@@ -165,7 +190,7 @@ class _DetailHistoryState extends State<DetailHistory> {
       );
     }
 
-    if (widget.item.status == 'PENDING') {
+    if (widget.item.status == 'PENDING' || widget.item.status == 'pending') {
       return Container(
         width: size,
         height: size,
@@ -853,7 +878,7 @@ class _DetailHistoryState extends State<DetailHistory> {
       metadata.add(
         _buildInfoCard(
           title: 'Statut',
-          value: widget.item.status,
+          value: translateStatus(widget.item.status),
           icon: statusIcon,
           iconColor: statusColor,
         ),

@@ -50,17 +50,111 @@ class _KYCPageState extends State<KYCPage> {
     }
   }
 
-  Future<void> _pickRecto() async {
-    await _pickImage(
-      source: ImageSource.gallery,
-      onPicked: (image) => setState(() => _rectoImage = image),
+ 
+   Future<void> _pickRecto(ImageSource source) async {
+    final picker = ImagePicker();
+    final pickedImage = await picker.pickImage(
+      source: source,
+      imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
+    );
+    if (pickedImage != null) {
+      setState(() => _rectoImage = pickedImage);
+    }
+  }
+
+   Future<void> _pickVerso(ImageSource source) async {
+    final picker = ImagePicker();
+    final pickedImage = await picker.pickImage(
+      source: source,
+      imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
+    );
+    if (pickedImage != null) {
+      setState(() => _versoImage = pickedImage);
+    }
+  }
+
+
+  Future<void> _showImageSourceDialog() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sélectionner une image'),
+        content: const Text('Choisissez la source de l\'image'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _pickRecto(ImageSource.gallery);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.photo_library_outlined),
+                SizedBox(width: 8),
+                Text('Galerie'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _pickRecto(ImageSource.camera);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.camera_alt_outlined),
+                SizedBox(width: 8),
+                Text('Caméra'),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Future<void> _pickVerso() async {
-    await _pickImage(
-      source: ImageSource.gallery,
-      onPicked: (image) => setState(() => _versoImage = image),
+  Future<void> _showImageSourceDialog1() async {
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sélectionner une image'),
+        content: const Text('Choisissez la source de l\'image'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _pickVerso(ImageSource.gallery);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.photo_library_outlined),
+                SizedBox(width: 8),
+                Text('Galerie'),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _pickVerso(ImageSource.camera);
+            },
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.camera_alt_outlined),
+                SizedBox(width: 8),
+                Text('Caméra'),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -479,7 +573,7 @@ class _KYCPageState extends State<KYCPage> {
                     false,
                   ),
                   isUploaded: _rectoImage != null || kyc?['screen'] != null,
-                  onTap: _pickRecto,
+                  onTap: _showImageSourceDialog,
                   borderColor: _rectoImage != null || kyc?['screen'] != null
                       ? _successColor
                       : null,
@@ -495,7 +589,7 @@ class _KYCPageState extends State<KYCPage> {
                     false,
                   ),
                   isUploaded: _versoImage != null || kyc?['screen_back'] != null,
-                  onTap: _pickVerso,
+                  onTap: _showImageSourceDialog1,
                   borderColor: _versoImage != null || kyc?['screen_back'] != null
                       ? _successColor
                       : null,

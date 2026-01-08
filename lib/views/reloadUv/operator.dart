@@ -120,7 +120,7 @@ class _ReloadUvOperatorPageState extends State<ReloadUvOperatorPage> {
                                   children: [
                                     // ---- TITLE (responsive) ----
                                     Text(
-                                      "AChat UV",
+                                      "Achat UV",
                                       style: TextStyle(
                                         fontSize: (size.width * 0.05).clamp(
                                           18,

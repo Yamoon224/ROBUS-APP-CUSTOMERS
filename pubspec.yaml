@@ -65,6 +65,7 @@ dependencies:
   flutter_web_browser: "^0.17.1"
   flutter_easyloading: ^3.0.5
   loader_overlay: ^2.1.0
+  marquee: ^2.2.3
   dialog_queue: ^1.0.1
   flutter_svg: ^1.1.6
   awesome_snackbar_content: ^0.1.0

@@ -69,6 +69,13 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
 
   Widget _buildProfileImage() {
     final combineProvider = Provider.of<CombineProvider>(context);
+  String? userImage = combineProvider.user?['image'];
+
+      String? imageUrl = userImage == null
+          ? null
+          : userImage.startsWith('http')
+          ? userImage
+          : '$path$userImage';
 
     Widget imageWidget;
     if (_image != null) {
@@ -85,7 +92,7 @@ class _UpdateAccountPageState extends State<UpdateAccountPage> {
       imageWidget = ClipRRect(
         borderRadius: BorderRadius.circular(60),
         child: Image.network(
-          combineProvider.user['image'] ?? '',
+          imageUrl ?? '',
           width: 120,
           height: 120,
           fit: BoxFit.cover,

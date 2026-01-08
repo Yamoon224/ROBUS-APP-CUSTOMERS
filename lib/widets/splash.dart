@@ -19,7 +19,7 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
   bool _isRedirecting = false;
   bool _showNewYearMessage = false;
   bool _isInitialized = false;
-
+  bool _showWelcomeMessage = false;
   @override
   void initState() {
     super.initState();
@@ -98,7 +98,10 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(backgroundColor: Colors.purple, body: _buildBody());
+    return Scaffold(
+      backgroundColor: Colors.purple,
+      body: _showWelcomeMessage ? _buildWelcomeOverlay() : _buildBody(),
+    );
   }
 
   Widget _buildBody() {
@@ -128,6 +131,216 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
           _buildBrandText(),
         ],
       ),
+    );
+  }
+
+  Widget _buildWelcomeOverlay() {
+    return Stack(
+      children: [
+        _buildBody(),
+        Container(
+          color: Colors.black.withOpacity(0.85),
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Animation festive
+                _buildWelcomeAnimation(),
+
+                // Message de bienvenue
+                Container(
+                  padding: const EdgeInsets.all(30),
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.purpleColor.withOpacity(0.5),
+                        blurRadius: 30,
+                        spreadRadius: 5,
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Icône de bienvenue
+                      const Icon(
+                        Icons.celebration,
+                        color: AppColors.purpleColor,
+                        size: 60,
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Titre
+                      const Text(
+                        '🌟 Bienvenue sur Robus ! 🌟',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.purpleColor,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      // Message de bienvenue
+                      const Text(
+                        'Nous sommes ravis de vous compter parmi nos utilisateurs !\n\n'
+                        'Robus est votre partenaire financier intelligent qui vous aide '
+                        'à gérer vos finances efficacement et à atteindre vos objectifs.',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.black87,
+                          height: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+
+                      const SizedBox(height: 25),
+
+                      // Instructions
+                      Container(
+                        padding: const EdgeInsets.all(15),
+                        decoration: BoxDecoration(
+                          color: AppColors.purpleColor.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Column(
+                          children: [
+                            Text(
+                              'Pour commencer :',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.purpleColor,
+                              ),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              '1. Créez votre compte\n'
+                              '2. Configurez vos préférences\n'
+                              '3. Découvrez nos fonctionnalités',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 25),
+
+                      // Bouton de démarrage
+                      ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _showWelcomeMessage = false;
+                          });
+                          _redirectUser();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.purpleColor,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 40,
+                            vertical: 16,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Commencer l\'aventure',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // Lien pour ignorer/sauter
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _showWelcomeMessage = false;
+                          });
+                          _redirectUser();
+                        },
+                        child: const Text(
+                          'Passer et continuer',
+                          style: TextStyle(color: Colors.grey, fontSize: 14),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWelcomeAnimation() {
+    return Container(
+      height: 100,
+      margin: const EdgeInsets.only(bottom: 30),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 50,
+            child: _buildAnimationItem(Icons.rocket_launch, Colors.blue, 25),
+          ),
+          Positioned(
+            right: 80,
+            top: 20,
+            child: _buildAnimationItem(Icons.attach_money, Colors.green, 30),
+          ),
+          Positioned(
+            left: 100,
+            top: 40,
+            child: _buildAnimationItem(Icons.trending_up, Colors.amber, 28),
+          ),
+          Positioned(
+            right: 40,
+            top: 60,
+            child: _buildAnimationItem(Icons.security, Colors.purple, 26),
+          ),
+          Positioned(
+            left: 150,
+            top: 10,
+            child: _buildAnimationItem(Icons.savings, Colors.orange, 32),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnimationItem(IconData icon, Color color, double size) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 1500),
+      curve: Curves.easeInOut,
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.7),
+            blurRadius: 8,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      child: Icon(icon, color: Colors.white, size: size * 0.5),
     );
   }
 
@@ -237,7 +450,7 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
     );
   }
 
-   Widget _buildNewYearOverlay() {
+  Widget _buildNewYearOverlay() {
     return Container(
       color: Colors.black.withOpacity(0.85),
       child: Center(
@@ -246,7 +459,7 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
           children: [
             // Animation de confettis
             _buildConfettiAnimation(),
-            
+
             // Message principal
             Container(
               padding: const EdgeInsets.all(30),
@@ -266,14 +479,10 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Icône étoile
-                  const Icon(
-                    Icons.star,
-                    color: Colors.amber,
-                    size: 60,
-                  ),
-                  
+                  const Icon(Icons.star, color: Colors.amber, size: 60),
+
                   const SizedBox(height: 20),
-                  
+
                   // Titre
                   const Text(
                     '🎉 Bienvenue chez ROBUS ! 🎉',
@@ -284,9 +493,9 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  
+
                   const SizedBox(height: 15),
-                  
+
                   // Message
                   const Text(
                     'Toute l\'équipe Robus vous souhaite une excellente année'
@@ -298,9 +507,9 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  
+
                   const SizedBox(height: 25),
-                  
+
                   // Bouton de fermeture
                   ElevatedButton(
                     onPressed: () {
@@ -341,10 +550,7 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
       margin: const EdgeInsets.only(bottom: 30),
       child: Stack(
         children: [
-          Positioned(
-            left: 50,
-            child: _buildConfettiItem(Colors.amber, 20),
-          ),
+          Positioned(left: 50, child: _buildConfettiItem(Colors.amber, 20)),
           Positioned(
             right: 80,
             top: 20,
@@ -370,7 +576,7 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
     );
   }
 
-    Widget _buildConfettiItem(Color color, double size) {
+  Widget _buildConfettiItem(Color color, double size) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 1500),
       curve: Curves.easeInOut,
@@ -387,13 +593,10 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
           ),
         ],
       ),
-      child: const Icon(
-        Icons.star,
-        color: Colors.white,
-        size: 12,
-      ),
+      child: const Icon(Icons.star, color: Colors.white, size: 12),
     );
   }
+
   // Version minimaliste alternative
   Widget _buildMinimalistBody() {
     return Center(
