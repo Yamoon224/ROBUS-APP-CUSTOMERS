@@ -67,7 +67,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   Future<void> searchForPush({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
-        isReceived ? 'received_push' : 'push',
+        isReceived ? 'received_push' : 'Push',
         isReceived ? montantRecevoir.text : montant.text,
         providerId: widget.item['id'],
       );
@@ -504,7 +504,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (widget.item['name'] == 'PUSH' ||
+          if (widget.item['name'] == 'Push' ||
               widget.item['name'] == 'Djamo') ...[
             CustomTextField(
               controller: phone,
@@ -529,7 +529,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           ],
 
           // --- IDENTIFIANT + NOM POUR LES AUTRES PROVIDERS ---
-          if (widget.item['name'] != 'PUSH' &&
+          if (widget.item['name'] != 'Push' &&
               widget.item['name'] != 'Djamo') ...[
             CustomTextField(
               controller: identifiant,
@@ -649,7 +649,7 @@ Il doit contenir exactement 10 caractères.
                 return;
               }
 
-              if (widget.item['name'] == 'PUSH') {
+              if (widget.item['name'] == 'Push') {
                 searchForPush();
               } else if (widget.item['name'] == 'Djamo') {
                 searchForDjamo();
@@ -680,7 +680,7 @@ Il doit contenir exactement 10 caractères.
           const SizedBox(height: 24),
 
           // --- FEES PUSH ---
-          if (widget.item['name'] == 'PUSH') ...[
+          if (widget.item['name'] == 'Push') ...[
             _buildFeesPushDetails(combineProvider),
             const SizedBox(height: 32),
           ],
@@ -691,7 +691,7 @@ Il doit contenir exactement 10 caractères.
             const SizedBox(height: 32),
           ],
 
-          if (widget.item['name'] != 'PUSH' &&
+          if (widget.item['name'] != 'Push' &&
               widget.item['name'] != 'Djamo') ...[
             _buildFeesDetails(combineProvider),
             const SizedBox(height: 32),
@@ -702,12 +702,12 @@ Il doit contenir exactement 10 caractères.
               onPressed: _submitDjamo,
               label: widget.item['name'] == 'Djamo'
                   ? 'Recharger Djamo'
-                  : widget.item['name'] == 'PUSH'
+                  : widget.item['name'] == 'Push'
                   ? 'Envoyer avec Push'
                   : 'Recharger maintenant',
               icon: widget.item['name'] == 'Djamo'
                   ? Icons.account_balance_wallet
-                  : widget.item['name'] == 'PUSH'
+                  : widget.item['name'] == 'Push'
                   ? Icons.send
                   : Icons.payment,
             ),
@@ -715,15 +715,15 @@ Il doit contenir exactement 10 caractères.
 
           if (widget.item['name'] != 'Djamo') ...[
             CustomPaymentButton(
-              onPressed: providerName == 'PUSH' ? _submitPush : _submit,
+              onPressed: providerName == 'Push' ? _submitPush : _submit,
               label: widget.item['name'] == 'Djamo'
                   ? 'Recharger Djamo'
-                  : widget.item['name'] == 'PUSH'
+                  : widget.item['name'] == 'Push'
                   ? 'Envoyer avec Push'
                   : 'Recharger maintenant',
               icon: widget.item['name'] == 'Djamo'
                   ? Icons.account_balance_wallet
-                  : widget.item['name'] == 'PUSH'
+                  : widget.item['name'] == 'Push'
                   ? Icons.send
                   : Icons.payment,
             ),

@@ -9,6 +9,9 @@ import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/settings/path.dart';
 import 'package:robus/views/layouts/navbar.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 
 class DetailHistory extends StatefulWidget {
   final dynamic item;
@@ -55,6 +58,67 @@ class _DetailHistoryState extends State<DetailHistory> {
     'Commission sur Virements',
     'COMMISSION',
   ];
+
+    String _generateShareMessage() {
+    final item = widget.item;
+    if (item == null) return 'Transaction indisponible';
+
+    final isCommission = commissionTypes.contains(item.type);
+    final amount = isCommission
+        ? (item.amount ?? 0)
+        : (item.amountReceiver ?? item.amount ?? 0);
+
+    final type = item.type ?? 'N/A';
+    final devise = item.devise ?? '';
+    final reference = item.reference ?? 'N/A';
+    final date = item.dateTreatment != null
+        ? _formatDate(item.dateTreatment!)
+        : 'N/A';
+    final status = item.status != null ? translateStatus(item.status!) : 'N/A';
+
+    return '''
+💰 Transaction Robus'
+━━━━━━━━━━━━━━━━━━
+📊 Type: $type
+💳 Montant: $amount $devise
+📱 Référence: $reference
+📅 Date: $date
+✅ Statut: $status
+
+━━━━━━━━━━━━━━━━━━
+Téléchargez Robus pour gérer vos finances facilement!
+━━━━━━━━━━━━━━━━━━''';
+  }
+
+  Future<void> _shareOnWhatsApp() async {
+    final message = _generateShareMessage();
+    final whatsappUrl = Uri.parse(
+      'whatsapp://send?text=${Uri.encodeComponent(message)}',
+    );
+
+    try {
+      await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      final webUrl = Uri.parse(
+        'https://wa.me/?text=${Uri.encodeComponent(message)}',
+      );
+      await launchUrl(webUrl, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Future<void> _shareOnFacebook() async {
+    final message = _generateShareMessage();
+    final url =
+        'https://www.facebook.com/sharer/sharer.php?u=${Uri.encodeComponent('https://robuste.app')}&quote=${Uri.encodeComponent(message)}';
+
+    try {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (e) {
+      // En cas d'erreur, utiliser le partage standard
+      await Share.share(message);
+    }
+  }
+
 
   Color _getAmountColor(CombineProvider provider) {
     if (widget.item.type == 'COMMISSION') {
@@ -896,7 +960,54 @@ class _DetailHistoryState extends State<DetailHistory> {
     final combineProvider = Provider.of<CombineProvider>(context);
 
     return Scaffold(
-      appBar: const NavBar(back: true),
+ appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Détails Transaction',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          // Bouton de partage
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.share_rounded),
+            onSelected: (value) {
+              switch (value) {
+                case 'whatsapp':
+                  _shareOnWhatsApp();
+                  break;
+                case 'facebook':
+                  _shareOnFacebook();
+                  break;
+              }
+            },
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+              const PopupMenuItem<String>(
+                value: 'whatsapp',
+                child: Row(
+                  children: [
+                    Icon(Icons.message, color: Colors.green),
+                    SizedBox(width: 8),
+                    Text('Partager sur WhatsApp'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem<String>(
+                value: 'facebook',
+                child: Row(
+                  children: [
+                    Icon(Icons.facebook, color: Colors.blue),
+                    SizedBox(width: 8),
+                    Text('Partager sur Facebook'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
       body: Column(
         children: [
           // Header avec icône de statut

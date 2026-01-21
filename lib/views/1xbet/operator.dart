@@ -183,6 +183,93 @@ class _GameOperatorPageState extends State<GameOperatorPage> {
               ),
             ),
 
+            SliverToBoxAdapter(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(32),
+                    topRight: Radius.circular(32),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.08),
+                      blurRadius: 20,
+                      spreadRadius: 2,
+                      offset: const Offset(0, -5),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.blue.shade200),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: Colors.blue.shade700,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Information importante',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.blue.shade800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          RichText(
+                            text: TextSpan(
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey.shade800,
+                                height: 1.5,
+                              ),
+                              children: [
+                                const TextSpan(
+                                  text:
+                                      'Ce canal est spécifiquement conçu pour ',
+                                ),
+                                const TextSpan(
+                                  text:
+                                      'effectuer des retraits et des dépôts vers votre compte 1XBET ',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                const TextSpan(
+                                  text:
+                                      'avant de pouvoir effectuer un retrait.\n\n',
+                                ),
+                                const TextSpan(
+                                  text:
+                                      'Vous devez vous assurer d’avoir effectué un dépôt sur ce même compte.',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
             // Résultats de recherche
             if (_searchQuery.isNotEmpty && filteredItems.isNotEmpty)
               SliverToBoxAdapter(

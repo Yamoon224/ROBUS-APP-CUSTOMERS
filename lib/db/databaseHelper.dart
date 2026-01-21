@@ -423,7 +423,7 @@ class DatabaseHelper extends ChangeNotifier {
 
   searchUser(String name, String ref) async {
     try {
-      String myUrl = name == 'ROBUS'
+      String myUrl = name == 'Robus'
           ? "${apiUrl}user/search/$ref"
           : "${apiUrl}user/search_user/$ref";
       final response = await http.get(
@@ -496,7 +496,7 @@ class DatabaseHelper extends ChangeNotifier {
       final response = await http.post(
         Uri.parse(myUrl),
         headers: await getHeader(),
-        body: name == 'ROBUS'
+        body: name == 'Robus'
             ? {
                 "provider": '$providerId',
                 "amount": '$montantEnvoyer',
@@ -633,6 +633,7 @@ class DatabaseHelper extends ChangeNotifier {
     String numeberAuthers,
     dynamic montantEnvoyer,
     int providerId,
+    String nameCustumer,
   ) async {
     try {
       String myUrl = "${apiUrl}user/versments/store";
@@ -643,6 +644,7 @@ class DatabaseHelper extends ChangeNotifier {
           "provider": '$providerId',
           "num_accompte": '$number',
           "bank_code": '$bankCode',
+          "name": '$nameCustumer',
           "guichet_code": '$guichetCode',
           "num_authers": '$numeberAuthers',
           "amount": '$montantEnvoyer',
@@ -892,7 +894,7 @@ class DatabaseHelper extends ChangeNotifier {
           ? "${apiUrl}user/search_transaction/$amount"
           : type == 'received_envoi'
           ? "${apiUrl}user/search_transaction_received/$amount"
-          : type == 'robus'
+          : type == 'Robus'
           ? "${apiUrl}user/search_transaction_robus_commission/$walletId/$amount"
           : type == 'received_robus'
           ? "${apiUrl}user/search_transaction_robus_commission_received/$walletId/$amount"
@@ -908,6 +910,12 @@ class DatabaseHelper extends ChangeNotifier {
           ? "${apiUrl}user/search_reload/$amount"
           : type == 'reload_uv'
           ? "${apiUrl}user/search_reload/$amount"
+          
+          : type == 'reload_share_uv'
+          ? "${apiUrl}user/search_share_reload/$amount"
+          : type == 'reload_share_uv'
+          ? "${apiUrl}user/search_share_reload/$amount"
+
           : type == 'versement'
           ? "${apiUrl}user/search_virement/$amount"
           : type == 'received_versement'
@@ -1183,7 +1191,7 @@ class DatabaseHelper extends ChangeNotifier {
       request.fields['provider_type'] = '1';
 
       /// 🔹 Cas ROBUS
-      if (name == 'ROBUS') {
+      if (name == 'Robus') {
         request.fields['number_compte'] = number;
       }
       /// 🔹 Cas Mobile Money / Banque

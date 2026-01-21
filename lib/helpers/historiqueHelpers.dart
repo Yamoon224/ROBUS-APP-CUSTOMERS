@@ -229,13 +229,13 @@ class HistoryHelper {
   static Widget getOperationImage(String operationType, {double size = 24}) {
   
     final images = {
-      'MTN': '${CommonVariable.imgRoute}mtn.png',
-      'ORANGE': '${CommonVariable.imgRoute}orange.png',
-      'MOOV': '${CommonVariable.imgRoute}moov.png',
+      'Mtn': '${CommonVariable.imgRoute}mtn.png',
+      'Orange': '${CommonVariable.imgRoute}orange.png',
+      'Moov': '${CommonVariable.imgRoute}moov.png',
       'Wave': '${CommonVariable.imgRoute}wave.png',
       'CANAL': '${CommonVariable.imgRoute}canal.png',
       'CIE': '${CommonVariable.imgRoute}cie.png',
-      'ROBUS': '${CommonVariable.imgRoute}robus.png',
+      'Robus': '${CommonVariable.imgRoute}robus.png',
       'SODECI': '${CommonVariable.imgRoute}sodeci.png',
       'ECOBANK': '${CommonVariable.imgRoute}ecobank.png',
       'Ecobank CI': '${CommonVariable.imgRoute}ecobank.png',
@@ -264,10 +264,8 @@ class HistoryHelper {
       'zantel': '${CommonVariable.imgRoute}zantel.png',
       'BANK OF AFRICA(BOA)': '${CommonVariable.imgRoute}boa.jpeg',
       '1XBET': '${CommonVariable.imgRoute}xbet.png',
-      'PUSH': '${CommonVariable.imgRoute}push.png',
       'Push': '${CommonVariable.imgRoute}push.png',
       'Djamo': '${CommonVariable.imgRoute}djamo.png',
-      'DJAMO': '${CommonVariable.imgRoute}djamo.png',
       'Vodafone': '${CommonVariable.imgRoute}vodafone.png',
       'Ethio': '${CommonVariable.imgRoute}ethio.png',
       'MASRVI': '${CommonVariable.imgRoute}masri.png',

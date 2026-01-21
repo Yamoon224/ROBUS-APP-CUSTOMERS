@@ -112,9 +112,10 @@ class CombineService {
     for (final element in data) {
       combineProvider.addNotifiationMessage(
         NotificationModel(
-          id: element.id,
+         id: element.id,
           data: element.data,
           readAt: element.readAt,
+          image: element.image,
           createdAt: element.createdAt,
         ),
       );

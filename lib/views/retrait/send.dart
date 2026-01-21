@@ -785,18 +785,18 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             CustomTextField(
               controller: phone,
               isRequired: true,
-              label: widget.item['name'] == 'ROBUS'
+              label: widget.item['name'] == 'Robus'
                   ? 'Numéro du wallet'
                   : 'Numéro de retrait',
-              prefix: widget.item['name'] == 'ROBUS'
+              prefix: widget.item['name'] == 'Robus'
                   ? ''
                   : '${combineProvider.user['indicative']} ',
-              sufix: widget.item['name'] == 'ROBUS' ? wallet : '',
+              sufix: widget.item['name'] == 'Robus' ? wallet : '',
               keyboardType: TextInputType.phone,
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Ce champ est obligatoire !';
-                } else if (widget.item['name'] == 'ROBUS' &&
+                } else if (widget.item['name'] == 'Robus' &&
                     value.length != 8) {
                   return '8 caractères obligatoires !';
                 }
@@ -809,8 +809,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           if (widget.item['id'] == 128) ...[
             CustomTextField(
               controller: name
-                ..text = widget.item['name'] == 'ROBUS' ? wallet : name.text,
-              readOnly: widget.item['name'] == 'ROBUS',
+                ..text = widget.item['name'] == 'Robus' ? wallet : name.text,
+              readOnly: widget.item['name'] == 'Robus',
               label: 'Nom & Prénom',
               isRequired: true,
               keyboardType: TextInputType.text,
@@ -921,7 +921,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           if ([142, 143, 144].contains(widget.item['id'])) ...[
             CustomTextField(
               controller: montant,
-              readOnly: widget.item['name'] == 'ROBUS' && walletId.isEmpty,
+              readOnly: widget.item['name'] == 'Robus' && walletId.isEmpty,
               label: 'Montant à retirer ${combineProvider.currencie}',
               keyboardType: Decimal().keyboardType,
               inputFormatters: Decimal().inputFormatters,

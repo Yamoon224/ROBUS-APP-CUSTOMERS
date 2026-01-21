@@ -12,9 +12,11 @@ class CommonVariable {
   static String telephone = 'Numéro de téléphone';
   static String decodeur = 'Décodeur';
   static const String cni = 'CNI';
+  static const String permis = 'Permis';
+  static const String carte = 'Carte';
   static const String passeport = 'Passeport';
 
-    static List<Map<String, dynamic>> typePieceOptions = [
+  static List<Map<String, dynamic>> typePieceOptions = [
     {
       'label': 'CNI',
       'value': cni,
@@ -24,14 +26,33 @@ class CommonVariable {
       'rectoLabel': 'Recto de la CNI',
       'versoLabel': 'Verso de la CNI',
     },
+     {
+      'label': 'Permis',
+      'value': permis,
+      'icon': Icons.badge_outlined,
+      'description': 'Permis de conduire',
+      'photosRequired': 2, 
+      'rectoLabel': 'Recto du permis',
+      'versoLabel': 'Verso du permis',
+    },
+     {
+      'label': 'Carte',
+      'value': carte,
+      'icon': Icons.badge_outlined,
+      'description': 'Carte consulaire',
+      'photosRequired': 2, // Recto + Verso
+      'rectoLabel': 'Recto de la carte',
+      'versoLabel': 'Verso de la carte',
+    },
     {
       'label': 'Passeport',
       'value': passeport,
       'icon': Icons.airplane_ticket_outlined,
       'description': 'Passeport international',
-      'photosRequired': 1, // Une seule photo
+      'photosRequired': 1,
       'photoLabel': 'Page principale du passeport',
     },
+    
   ];
   static final defaultPinTheme = PinTheme(
     width: 56,

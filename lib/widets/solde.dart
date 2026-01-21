@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:robus/config.dart';
 import 'package:robus/db/databaseHelper.dart';
+import 'package:robus/views/sharePaiement/operator.dart';
 import 'package:robus/widets/SendMoneyPage.dart';
 import '../constant.dart';
 import '../providers/combine.dart';
@@ -85,7 +86,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     setState(() {
       _scannerActive = true;
       _isScanning = true;
-      _lastScannedCode = null; // Réinitialiser le dernier code scanné
+      _lastScannedCode = null;
     });
 
     showModalBottomSheet(
@@ -324,16 +325,11 @@ Future<void> _fetchWalletInfo(String walletId) async {
                               value: countrie,
                             ),
                             const SizedBox(height: 12),
-                            _buildDetailRow(
-                              icon: Icons.currency_exchange,
-                              label: 'Devise',
-                              value: currencie,
-                            ),
-                            const SizedBox(height: 12),
+                           
                             _buildDetailRow(
                               icon: Icons.qr_code,
                               label: 'Type',
-                              value: 'Portefeuille',
+                              value: 'Faire un depot',
                             ),
                           ],
                         ),
@@ -1132,146 +1128,63 @@ Future<void> _fetchWalletInfo(String walletId) async {
                           ),
                         ),
 
-                        const SizedBox(height: 16),
 
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: Colors.grey.shade300,
-                                    width: 1.5,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.grey.withOpacity(0.08),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () => Navigator.pop(context),
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.close,
-                                          color: Colors.grey[700],
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          'Fermer',
-                                          style: TextStyle(
-                                            color: Colors.grey[700],
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                       const SizedBox(height: 20),
+                        Container(
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[850],
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.grey.withOpacity(0.2),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Container(
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  color: Colors.grey[850],
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.grey.withOpacity(0.2),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () {
-                                      // Implémenter le partage
-                                    },
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.share,
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => SharePaiementOperatorPage(),
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.share,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        'Partager lien de paiement',
+                                        style: const TextStyle(
                                           color: Colors.white,
-                                          size: 20,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w500,
                                         ),
-                                        const SizedBox(width: 8),
-                                        const Text(
-                                          'Partager',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
 
-                        // const SizedBox(height: 16),
-                        // Container(
-                        //   width: double.infinity,
-                        //   height: 48,
-                        //   decoration: BoxDecoration(
-                        //     color: Colors.transparent,
-                        //     borderRadius: BorderRadius.circular(12),
-                        //     border: Border.all(
-                        //       color: CommonVariable.color.withOpacity(0.2),
-                        //     ),
-                        //   ),
-                        //   child: Material(
-                        //     color: Colors.transparent,
-                        //     child: InkWell(
-                        //       onTap: () {
-                        //         // Copier le lien
-                        //       },
-                        //       borderRadius: BorderRadius.circular(12),
-                        //       child: Row(
-                        //         mainAxisAlignment: MainAxisAlignment.center,
-                        //         children: [
-                        //           Icon(
-                        //             Icons.copy,
-                        //             color: CommonVariable.color,
-                        //             size: 18,
-                        //           ),
-                        //           const SizedBox(width: 8),
-                        //           Text(
-                        //             'Copier les données',
-                        //             style: TextStyle(
-                        //               color: CommonVariable.color,
-                        //               fontSize: 14,
-                        //               fontWeight: FontWeight.w500,
-                        //             ),
-                        //           ),
-                        //         ],
-                        //       ),
-                        //     ),
-                        //   ),
-                        // ),
+                      
                       ],
                     ),
                   ],

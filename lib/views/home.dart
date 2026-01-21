@@ -117,17 +117,44 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     return sentences.take(maxSentences).join(' ') + '...';
   }
 
+
+  String _formatDate(String dateString) {
+    try {
+      final date = DateTime.parse(dateString);
+      final now = DateTime.now();
+      final difference = now.difference(date);
+
+      if (difference.inMinutes < 1) return 'À l\'instant';
+      if (difference.inHours < 1) return 'Il y a ${difference.inMinutes} min';
+      if (difference.inDays < 1) return 'Il y a ${difference.inHours} h';
+      if (difference.inDays < 7) return 'Il y a ${difference.inDays} j';
+
+      return '${date.day}/${date.month}/${date.year}';
+    } catch (e) {
+      return dateString;
+    }
+  }
   // Widget pour chaque carte d'information
   Widget _buildInfoCard(
     BuildContext context,
     Map<String, dynamic> card,
     int index,
   ) {
+    final hasImage = card['image'] != null && card['image'].isNotEmpty;
+    final imageUrl = hasImage
+        ? 'http://api2.robus.africa/public/${card['image']}'
+        : null;
+    final isUnread = card['read_at'] == null;
+    final title = card['title'] ?? card['title'] ?? 'Notification';
+    final message = card['message'] ?? card['description'] ?? '';
     return GestureDetector(
       onTap: () => Helper.nextPage(context, const NotificationPage()),
       child: Container(
         width: 300,
-        margin: EdgeInsets.only(left: index == 0 ? 0 : 12),
+        margin: EdgeInsets.only(
+          left: index == 0 ? 16 : 12,
+          right: index == 0 ? 0 : 16,
+        ),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -145,50 +172,151 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             ),
           ],
         ),
-        child: Stack(
-          children: [
-            // Contenu principal
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Titre
-                  Text(
-                    card['title'],
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      height: 1.3,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  // Description
-                  Flexible(
-                    child: Text(
-                      truncateBySentences(
-                        card['description'] ?? '',
-                        maxSentences: 2,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Image ou icône sur le côté (plus compact)
+              if (hasImage)
+                Container(
+                  width: 80,
+                  height: 80,
+                  margin: const EdgeInsets.only(right: 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 6,
+                        offset: const Offset(0, 3),
                       ),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.white,
-                        height: 1.4,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      imageUrl!,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Container(
+                          color: Colors.white.withOpacity(0.2),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.5,
+                              valueColor: AlwaysStoppedAnimation(
+                                Colors.white.withOpacity(0.7),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors.white.withOpacity(0.1),
+                          child: Center(
+                            child: Icon(
+                              Icons.image,
+                              color: Colors.white.withOpacity(0.5),
+                              size: 30,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
+                )
+              else
+                Container(
+                  width: 80,
+                  height: 80,
+                  margin: const EdgeInsets.only(right: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.notifications,
+                      color: Colors.white.withOpacity(0.8),
+                      size: 30,
+                    ),
+                  ),
+                ),
 
-                ],
+              // Contenu texte à côté de l'image
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Ligne supérieure : Titre + indicateur non-lu
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              height: 1.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (isUnread)
+                          Container(
+                            width: 8,
+                            height: 8,
+                            margin: const EdgeInsets.only(left: 4),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    // Message avec gestion de la hauteur
+                    Flexible(
+                      child: Text(
+                        message,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.white.withOpacity(0.9),
+                          height: 1.4,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    // Ligne inférieure : Date + badge
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          _formatDate(card['createdAt']),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.white.withOpacity(0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -817,7 +945,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
   }
 
-  void _buildInfoCardsFromNotifications() {
+ void _buildInfoCardsFromNotifications() {
     final combineProvider = Provider.of<CombineProvider>(
       context,
       listen: false,
@@ -825,10 +953,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
     setState(() {
       _infoCards = combineProvider.notificationMessages.map((notif) {
+   
         return {
           'id': notif.id,
           'title': notif.data['title'] ?? '',
           'description': notif.data['message'] ?? '',
+          'image': notif.image ?? '',
+          'createdAt': notif.createdAt ?? '',
         };
       }).toList();
     });

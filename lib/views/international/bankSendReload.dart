@@ -14,6 +14,7 @@ import 'package:robus/widets/CustomTextField.dart';
 import 'package:robus/widets/custom_payment_button.dart';
 import 'package:robus/widets/fee_row.dart';
 import 'package:robus/widets/image_selector.dart';
+import 'package:robus/widets/piece_help.dart';
 import 'package:robus/widets/solde.dart';
 import 'package:robus/widets/toast.dart';
 import '../../constant.dart';
@@ -261,43 +262,47 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
     );
   }
 
+
   Widget _buildPieceImagesSection() {
+    final config = selectedPieceConfig;
+
+    if (config == null || config.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final int photosRequired = config['photosRequired'] ?? 1;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Titre de la section
+        // Titre
         Text(
-          selectedPieceTypeValue == CommonVariable.cni
-              ? 'Photos de la CNI'
-              : 'Photo du passeport',
+          'Photos de ${config['label']}',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: Colors.grey[800],
-            fontFamily: 'Roboto',
           ),
         ),
         const SizedBox(height: 8),
 
-        // Photo unique ou recto
+        // Recto ou photo unique
         ImageSelector(
-          label: selectedPieceTypeValue == CommonVariable.cni
-              ? 'Recto de la CNI'
-              : 'Page principale du passeport',
-          description: selectedPieceTypeValue == CommonVariable.cni
-              ? 'Photo du recto (côté avec photo)'
-              : 'Photo de la page avec photo et informations',
+          label: config['rectoLabel'] ?? config['photoLabel'],
+          description: photosRequired == 1
+              ? 'Photo claire et lisible'
+              : 'Photo du recto (côté principal)',
           image: _image,
           onTap: _showImageSourceDialog,
           isRequired: true,
         ),
 
-        // Verso uniquement pour CNI
-        if (showVersoField) ...[
+        // Verso si requis
+        if (photosRequired == 2) ...[
           const SizedBox(height: 12),
           ImageSelector(
-            label: 'Verso de la CNI',
-            description: 'Photo du verso (côté avec signature)',
+            label: config['versoLabel'],
+            description: 'Photo du verso',
             image: _image1,
             onTap: _showImageSourceDialog1,
             isRequired: true,
@@ -306,74 +311,73 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
 
         // Aide visuelle
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.blue.shade100),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline, size: 16, color: Colors.blue.shade700),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  selectedPieceTypeValue == CommonVariable.cni
-                      ? 'Prenez des photos nettes du recto et verso de votre CNI. Assurez-vous que tous les détails sont visibles.'
-                      : 'Prenez une photo nette de la page principale de votre passeport. La photo et les informations doivent être clairement visibles.',
-                  style: TextStyle(fontSize: 12, color: Colors.blue.shade800),
-                ),
-              ),
-            ],
-          ),
-        ),
+        PieceHelp(config: config),
       ],
     );
   }
 
   // Méthodes helpers simplifiées
-  String _getPieceNumberLabel() {
-    if (selectedPieceTypeValue == null) return 'Numéro de la pièce';
-
-    return selectedPieceTypeValue == CommonVariable.cni
-        ? 'Numéro de la CNI'
-        : 'Numéro du passeport';
+  Map<String, dynamic>? get selectedPieceConfig {
+    return CommonVariable.typePieceOptions.firstWhere(
+      (e) => e['value'] == selectedPieceTypeValue,
+      orElse: () => {},
+    );
   }
 
-  String? _getPieceNumberHint() {
-    switch (selectedPieceTypeValue) {
-      case CommonVariable.cni:
-        return 'Ex: CNI114567890123 (11 ou plus caractère)';
-      case CommonVariable.passeport:
-        return 'Ex: AB123456 (2 lettres + 6 chiffres)';
-      default:
-        return 'Saisir le numéro';
+  String get pieceNumberLabel {
+    return selectedPieceConfig?['numberLabel'] ?? 'Numéro de la pièce';
+  }
+
+  String? get pieceNumberHint {
+    return selectedPieceConfig?['numberHint'] ?? 'Saisir le numéro';
+  }
+
+  int? get pieceNumberMaxLength {
+    return selectedPieceConfig?['maxLength'];
+  }
+
+  List<TextInputFormatter>? get pieceNumberInputFormatters {
+    return [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))];
+  }
+
+
+   String? validatePieceNumber(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Ce champ est obligatoire';
     }
+
+    final config = selectedPieceConfig;
+    if (config == null || config.isEmpty) return null;
+
+    final cleanValue = value.trim().toUpperCase();
+    final regex = RegExp(config['numberRegex']);
+    final min = config['minLength'];
+    final max = config['maxLength'];
+
+    if (cleanValue.length < min || cleanValue.length > max) {
+      return 'Le numéro doit contenir entre $min et $max caractères';
+    }
+
+    if (!regex.hasMatch(cleanValue)) {
+      return config['numberHint'];
+    }
+
+    return null;
   }
 
-  int? _getPieceNumberMaxLength() {
-    switch (selectedPieceTypeValue) {
-      case CommonVariable.cni:
-        return 13; // CNI française: 13 chiffres
-      case CommonVariable.passeport:
-        return 9; // Passeport français: 2 lettres + 7 chiffres
-      default:
-        return null;
+  String _getDateLabel() {
+    if (selectedPieceTypeValue == CommonVariable.passeport) {
+      return 'Date d\'expiration du passeport';
+    } else if (selectedPieceTypeValue == CommonVariable.cni) {
+      return 'Date de validité de la CNI';
+    } else if (selectedPieceTypeValue == CommonVariable.permis) {
+      return 'Date de validité du permis';
+    } else if (selectedPieceTypeValue == CommonVariable.carte) {
+      return 'Date de validité de la carte';
     }
+    return 'Date de validité de la pièce';
   }
 
-  List<TextInputFormatter>? _getPieceNumberInputFormatters() {
-    switch (selectedPieceTypeValue) {
-      case CommonVariable.cni:
-        return [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))];
-      case CommonVariable.passeport:
-        return [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))];
-      default:
-        return null;
-    }
-  }
 
   String? _validatePieceNumber(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -400,16 +404,6 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
 
     return null;
   }
-
-  String _getDateLabel() {
-    if (selectedPieceTypeValue == CommonVariable.passeport) {
-      return 'Date d\'expiration du passeport';
-    } else if (selectedPieceTypeValue == CommonVariable.cni) {
-      return 'Date de validité de la CNI';
-    }
-    return 'Date de validité de la pièce';
-  }
-
   String? _validateDate(String? value) {
     if (value == null || value.isEmpty) {
       return 'Ce champ est obligatoire';
@@ -436,11 +430,17 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
         if (date.isBefore(now)) {
           return 'Le passeport est expiré';
         }
+      }
 
-        // Vérifier si valide plus de 6 mois
-        final sixMonthsFromNow = DateTime(now.year, now.month + 6, now.day);
-        if (date.isBefore(sixMonthsFromNow)) {
-          return 'Le passeport doit être valide au moins 6 mois';
+      if (selectedPieceTypeValue == CommonVariable.permis) {
+        if (date.isBefore(now)) {
+          return 'Le permis est expiré';
+        }
+      }
+
+      if (selectedPieceTypeValue == CommonVariable.carte) {
+        if (date.isBefore(now)) {
+          return 'La carte consulaire est expirée';
         }
       }
 
@@ -453,12 +453,6 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
     }
 
     return null;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    combineProvider = Provider.of<CombineProvider>(context);
   }
 
   Widget _buildPieceTypeSelector() {
@@ -630,6 +624,12 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
         ],
       ),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    combineProvider = Provider.of<CombineProvider>(context);
   }
 
   void choiceTypePiece(String choice, Map<String, dynamic>? pieceInfo) {
@@ -1203,10 +1203,9 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
             CustomTextField(
               controller: numberPiece,
               keyboardType: TextInputType.text,
-              label: _getPieceNumberLabel(),
-              hintText: _getPieceNumberHint(),
-              maxLength: _getPieceNumberMaxLength(),
-              inputFormatters: _getPieceNumberInputFormatters(),
+                  label: pieceNumberLabel,
+              hintText: pieceNumberHint,
+              maxLength: pieceNumberMaxLength,
               onChanged: (value) => _search(value),
               validator: _validatePieceNumber,
             ),

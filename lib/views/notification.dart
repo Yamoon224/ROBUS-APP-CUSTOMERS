@@ -302,7 +302,6 @@ class _NotificationPageState extends State<NotificationPage> {
                 Colors.white,
               ),
               const SizedBox(width: 20),
-            
             ],
           ),
         ],
@@ -418,6 +417,12 @@ class _NotificationPageState extends State<NotificationPage> {
     bool isLast,
   ) {
     final isUnread = notification.readAt == '';
+    final hasImage =
+        notification.data['image'] != null &&
+        notification.data['image'].isNotEmpty;
+    final imageUrl = hasImage
+        ? 'http://api2.robus.africa/public/${notification.data['image']}'
+        : null;
 
     return Container(
       margin: EdgeInsets.fromLTRB(20, 8, 20, isLast ? 8 : 0),
@@ -519,6 +524,59 @@ class _NotificationPageState extends State<NotificationPage> {
                         height: 1.5,
                       ),
                     ),
+
+                    if (hasImage) ...[
+                      const SizedBox(height: 12),
+
+                      Container(
+                        width: 350,
+                        height: 100,
+                        margin: const EdgeInsets.only(right: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 6,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            imageUrl!,
+                            fit: BoxFit.cover,
+                            loadingBuilder: (context, child, loadingProgress) {
+                              if (loadingProgress == null) return child;
+                              return Container(
+                                color: Colors.white.withOpacity(0.2),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.5,
+                                    valueColor: AlwaysStoppedAnimation(
+                                      Colors.white.withOpacity(0.7),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                color: Colors.white.withOpacity(0.1),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.image,
+                                    color: Colors.white.withOpacity(0.5),
+                                    size: 30,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
 
                     // Indicateur lu/non lu
                     const SizedBox(height: 12),

@@ -573,6 +573,22 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             ),
           ],
 
+            const SizedBox(height: 10),
+
+          CustomTextField(
+              controller: firstname,
+              label: 'Nom & Prénom',
+              keyboardType: TextInputType.text,
+              // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champs ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 10),
+
           if (widget.item['id'] != 108 &&
               widget.item['id'] != 109 &&
               widget.item['id'] != 110 &&
@@ -588,19 +604,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               widget.item['id'] != 11 &&
               widget.item['id'] != 12 &&
               widget.item['id'] != 120) ...[
-            CustomTextField(
-              controller: firstname,
-              label: 'Nom & Prénom',
-              keyboardType: TextInputType.text,
-              // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide!';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 10),
+            
 
             CustomTextField(
               controller: numero,

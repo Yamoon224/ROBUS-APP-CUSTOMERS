@@ -40,7 +40,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       if (!isReceived) {
         final data = await _databaseHelper.search(
-          name == 'ROBUS' ? 'robus' : 'envoi',
+          name == 'Robus' ? 'robus' : 'envoi',
           montantEnvoyer.text,
           walletId: walletId,
         );
@@ -53,7 +53,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         setState(() {});
       } else {
         final data = await _databaseHelper.search(
-          name == 'ROBUS' ? 'received_robus' : 'received_envoi',
+          name == 'Robus' ? 'received_robus' : 'received_envoi',
           montantRecevoir.text,
           walletId: walletId,
         );
@@ -399,19 +399,19 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           if (widget.item['id'] != 9) ...[
             CustomTextField(
               controller: phone,
-              label: widget.item['name'] == 'ROBUS'
+              label: widget.item['name'] == 'Robus'
                   ? 'N° de compte'
                   : 'Numéro de téléphone',
-              prefix: widget.item['name'] == 'ROBUS'
+              prefix: widget.item['name'] == 'Robus'
                   ? ''
                   : '${combineProvider.user['indicative']} ',
-              sufix: widget.item['name'] == 'ROBUS' ? wallet : '',
+              sufix: widget.item['name'] == 'Robus' ? wallet : '',
               keyboardType: TextInputType.text,
 
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Le champs ne peut pas être vide !';
-                } else if (widget.item['name'] == 'ROBUS' &&
+                } else if (widget.item['name'] == 'Robus' &&
                     (value.length < 8 || value.length > 8)) {
                   return '8 caractères obligatoire !';
                 }
@@ -454,7 +454,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           const SizedBox(height: 10),
           CustomTextField(
             controller: montantEnvoyer,
-            readOnly: widget.item['name'] == 'ROBUS' && walletId.isEmpty,
+            readOnly: widget.item['name'] == 'Robus' && walletId.isEmpty,
             label: 'Montant à envoyer ${combineProvider.currencie}',
             keyboardType: Decimal().keyboardType,
             inputFormatters: Decimal().inputFormatters,
@@ -525,12 +525,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             onPressed: widget.item['name'] == 'Tresort Money'
                 ? _submitTresort
                 : _submit,
-            label: widget.item['name'] == 'ROBUS'
+            label: widget.item['name'] == 'Robus'
                 ? 'Payer maintenant'
                 : widget.item['name'] == 'Tresort Money'
                 ? 'Envoyer avec Tresort Money'
                 : 'Recharger maintenant',
-            icon: widget.item['name'] == 'ROBUS'
+            icon: widget.item['name'] == 'Robus'
                 ? Icons.account_balance_wallet
                 : widget.item['name'] == 'Tresort Money'
                 ? Icons.send
@@ -541,7 +541,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     );
   }
 
-
   Widget _buildTransactionNewForm(CombineProvider combineProvider) {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -550,19 +549,19 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         children: [
           CustomTextField(
             controller: phone,
-            label: widget.item['name'] == 'ROBUS'
+            label: widget.item['name'] == 'Robus'
                 ? 'N° de compte'
                 : 'Numéro de téléphone',
-            prefix: widget.item['name'] == 'ROBUS'
+            prefix: widget.item['name'] == 'Robus'
                 ? ''
                 : '${combineProvider.user['indicative']} ',
-            sufix: widget.item['name'] == 'ROBUS' ? wallet : '',
+            sufix: widget.item['name'] == 'Robus' ? wallet : '',
             keyboardType: TextInputType.text,
 
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Le champs ne peut pas être vide !';
-              } else if (widget.item['name'] == 'ROBUS' &&
+              } else if (widget.item['name'] == 'Robus' &&
                   (value.length < 8 || value.length > 8)) {
                 return '8 caractères obligatoire !';
               }
@@ -587,7 +586,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           const SizedBox(height: 10),
           CustomTextField(
             controller: montantEnvoyer,
-            readOnly: widget.item['name'] == 'ROBUS' && walletId.isEmpty,
+            readOnly: widget.item['name'] == 'Robus' && walletId.isEmpty,
             label: 'Montant à envoyer ${combineProvider.currencie}',
             keyboardType: Decimal().keyboardType,
             inputFormatters: Decimal().inputFormatters,
@@ -658,12 +657,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             onPressed: widget.item['name'] == 'Tresort Money'
                 ? _submitTresort
                 : _submit,
-            label: widget.item['name'] == 'ROBUS'
+            label: widget.item['name'] == 'Robus'
                 ? 'Payer maintenant'
                 : widget.item['name'] == 'Tresort Money'
                 ? 'Envoyer avec Tresort Money'
                 : 'Recharger maintenant',
-            icon: widget.item['name'] == 'ROBUS'
+            icon: widget.item['name'] == 'Robus'
                 ? Icons.account_balance_wallet
                 : widget.item['name'] == 'Tresort Money'
                 ? Icons.send
@@ -684,10 +683,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       ),
       child: Column(
         children: [
-           FeeRow(
-              label:"* Frais d'envoi : ",
-              value: '$frais ${combineProvider.currencie}',
-            ),
+          FeeRow(
+            label: "* Frais d'envoi : ",
+            value: '$frais ${combineProvider.currencie}',
+          ),
         ],
       ),
     );
@@ -703,11 +702,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       ),
       child: Column(
         children: [
-         
-         FeeRow(
-              label: "* Frais d'envoi: ",
-              value: '$frais ${combineProvider.currencie}',
-            ),
+          FeeRow(
+            label: "* Frais d'envoi: ",
+            value: '$frais ${combineProvider.currencie}',
+          ),
         ],
       ),
     );

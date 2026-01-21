@@ -12,6 +12,7 @@ import 'package:robus/widets/CustomTextField.dart';
 import 'package:robus/widets/custom_payment_button.dart';
 import 'package:robus/widets/fee_row.dart';
 import 'package:robus/widets/image_selector.dart';
+import 'package:robus/widets/piece_help.dart';
 import 'package:robus/widets/toast.dart';
 import '../../constant.dart';
 import '../../db/databaseHelper.dart';
@@ -79,7 +80,7 @@ class _SendMobileMoneyOperatorPageState
         if (userCountry != 'Pays du destinataire' &&
             combineProvider.user['country'] == "Côte d'Ivoire") {
           final data = await _databaseHelper.searchRobusWhenUserInCI(
-            name == 'ROBUS' ? 'inter-robus' : 'inter-money',
+            name == 'Robus' ? 'inter-robus' : 'inter-money',
             countryId,
             widget.userCountry,
             montantEnvoyer.text,
@@ -94,7 +95,7 @@ class _SendMobileMoneyOperatorPageState
           setState(() {});
         } else if (combineProvider.user['country'] != "Côte d'Ivoire") {
           final data = await _databaseHelper.search(
-            name == 'ROBUS' ? 'inter-robus' : 'inter-money',
+            name == 'Robus' ? 'inter-robus' : 'inter-money',
             montantEnvoyer.text,
             country: widget.userCountry,
             providerId: widget.item['id'],
@@ -115,7 +116,7 @@ class _SendMobileMoneyOperatorPageState
         if (userCountry != 'Pays du destinataire' &&
             combineProvider.user['country'] == "Côte d'Ivoire") {
           final data = await _databaseHelper.searchRobusWhenUserInCI(
-            name == 'ROBUS' ? 'received_inter-robus' : 'received_inter-money',
+            name == 'Robus' ? 'received_inter-robus' : 'received_inter-money',
             countryId,
             widget.userCountry,
             montantRecevoir.text,
@@ -130,7 +131,7 @@ class _SendMobileMoneyOperatorPageState
           setState(() {});
         } else if (combineProvider.user['country'] != "Côte d'Ivoire") {
           final data = await _databaseHelper.search(
-            name == 'ROBUS' ? 'received_inter-robus' : 'received_inter-money',
+            name == 'Robus' ? 'received_inter-robus' : 'received_inter-money',
             montantRecevoir.text,
             country: widget.userCountry,
             providerId: widget.item['id'],
@@ -183,43 +184,328 @@ class _SendMobileMoneyOperatorPageState
     }
   }
 
+  Map<String, dynamic>? get selectedPieceConfig {
+    return CommonVariable.typePieceOptions.firstWhere(
+      (e) => e['value'] == selectedPieceTypeValue,
+      orElse: () => {},
+    );
+  }
+
+  String get pieceNumberLabel {
+    return selectedPieceConfig?['numberLabel'] ?? 'Numéro de la pièce';
+  }
+
+  String? get pieceNumberHint {
+    return selectedPieceConfig?['numberHint'] ?? 'Saisir le numéro';
+  }
+
+  int? get pieceNumberMaxLength {
+    return selectedPieceConfig?['maxLength'];
+  }
+
+  List<TextInputFormatter>? get pieceNumberInputFormatters {
+    return [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))];
+  }
+
+  String? validatePieceNumber(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Ce champ est obligatoire';
+    }
+
+    final config = selectedPieceConfig;
+    if (config == null || config.isEmpty) return null;
+
+    final cleanValue = value.trim().toUpperCase();
+    final regex = RegExp(config['numberRegex']);
+    final min = config['minLength'];
+    final max = config['maxLength'];
+
+    if (cleanValue.length < min || cleanValue.length > max) {
+      return 'Le numéro doit contenir entre $min et $max caractères';
+    }
+
+    if (!regex.hasMatch(cleanValue)) {
+      return config['numberHint'];
+    }
+
+    return null;
+  }
+
+  String _getDateLabel() {
+    if (selectedPieceTypeValue == CommonVariable.passeport) {
+      return 'Date d\'expiration du passeport';
+    } else if (selectedPieceTypeValue == CommonVariable.cni) {
+      return 'Date de validité de la CNI';
+    } else if (selectedPieceTypeValue == CommonVariable.permis) {
+      return 'Date de validité du permis';
+    } else if (selectedPieceTypeValue == CommonVariable.carte) {
+      return 'Date de validité de la carte';
+    }
+    return 'Date de validité de la pièce';
+  }
+
+  String? _validateDate(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Ce champ est obligatoire';
+    }
+
+    // Validation de base du format
+    try {
+      final parts = value.split('/');
+      if (parts.length != 3) return 'Format invalide (JJ/MM/AAAA)';
+
+      final day = int.parse(parts[0]);
+      final month = int.parse(parts[1]);
+      final year = int.parse(parts[2]);
+
+      if (day < 1 || day > 31) return 'Jour invalide';
+      if (month < 1 || month > 12) return 'Mois invalide';
+      if (year < 1900 || year > 2100) return 'Année invalide';
+
+      final date = DateTime(year, month, day);
+      final now = DateTime.now();
+
+      // Validation spécifique pour passeport
+      if (selectedPieceTypeValue == CommonVariable.passeport) {
+        if (date.isBefore(now)) {
+          return 'Le passeport est expiré';
+        }
+      }
+
+      if (selectedPieceTypeValue == CommonVariable.permis) {
+        if (date.isBefore(now)) {
+          return 'Le permis est expiré';
+        }
+      }
+
+      if (selectedPieceTypeValue == CommonVariable.carte) {
+        if (date.isBefore(now)) {
+          return 'La carte consulaire est expirée';
+        }
+      }
+
+      // Validation pour CNI
+      if (selectedPieceTypeValue == CommonVariable.cni && date.isBefore(now)) {
+        return 'La CNI est expirée';
+      }
+    } catch (e) {
+      return 'Date invalide (format JJ/MM/AAAA)';
+    }
+
+    return null;
+  }
+
+  Widget _buildPieceTypeSelector() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Type de pièce d\'identité',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey[700],
+              fontFamily: 'Roboto',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300, width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.03),
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                child: PopupMenuButton<Map<String, dynamic>>(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 4,
+                  onSelected: (pieceInfo) {
+                    choiceTypePiece(pieceInfo['label'], pieceInfo);
+                  },
+                  itemBuilder: (BuildContext context) {
+                    return CommonVariable.typePieceOptions.map((piece) {
+                      return PopupMenuItem<Map<String, dynamic>>(
+                        value: piece,
+                        height: 56,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: CommonVariable.color.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  piece['icon'],
+                                  color: CommonVariable.color,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      piece['label'],
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.black87,
+                                        fontFamily: 'Roboto',
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      piece['description'],
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                        fontFamily: 'Roboto',
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: selectedPieceTypeValue != null
+                                ? CommonVariable.color.withOpacity(0.1)
+                                : Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            selectedPieceTypeInfo?['icon'] ??
+                                Icons.badge_outlined,
+                            color: selectedPieceTypeValue != null
+                                ? CommonVariable.color
+                                : Colors.grey.shade500,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                selectedPieceType,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: selectedPieceTypeValue != null
+                                      ? Colors.black87
+                                      : Colors.grey.shade600,
+                                  fontFamily: 'Roboto',
+                                ),
+                              ),
+                              if (selectedPieceTypeInfo?['description'] != null)
+                                Text(
+                                  selectedPieceTypeInfo!['description'],
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                    fontFamily: 'Roboto',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.arrow_drop_down_rounded,
+                          color: CommonVariable.color,
+                          size: 28,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPieceImagesSection() {
+    final config = selectedPieceConfig;
+
+    if (config == null || config.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final int photosRequired = config['photosRequired'] ?? 1;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Titre de la section
+        // Titre
         Text(
-          selectedPieceTypeValue == CommonVariable.cni
-              ? 'Photos de la CNI'
-              : 'Photo du passeport',
+          'Photos de ${config['label']}',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: Colors.grey[800],
-            fontFamily: 'Roboto',
           ),
         ),
         const SizedBox(height: 8),
 
-        // Photo unique ou recto
+        // Recto ou photo unique
         ImageSelector(
-          label: selectedPieceTypeValue == CommonVariable.cni
-              ? 'Recto de la CNI'
-              : 'Page principale du passeport',
-          description: selectedPieceTypeValue == CommonVariable.cni
-              ? 'Photo du recto (côté avec photo)'
-              : 'Photo de la page avec photo et informations',
+          label: config['rectoLabel'] ?? config['photoLabel'],
+          description: photosRequired == 1
+              ? 'Photo claire et lisible'
+              : 'Photo du recto (côté principal)',
           image: _image,
           onTap: _showImageSourceDialog,
           isRequired: true,
         ),
 
-        // Verso uniquement pour CNI
-        if (showVersoField) ...[
+        // Verso si requis
+        if (photosRequired == 2) ...[
           const SizedBox(height: 12),
           ImageSelector(
-            label: 'Verso de la CNI',
-            description: 'Photo du verso (côté avec signature)',
+            label: config['versoLabel'],
+            description: 'Photo du verso',
             image: _image1,
             onTap: _showImageSourceDialog1,
             isRequired: true,
@@ -228,29 +514,7 @@ class _SendMobileMoneyOperatorPageState
 
         // Aide visuelle
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.blue.shade100),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline, size: 16, color: Colors.blue.shade700),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  selectedPieceTypeValue == CommonVariable.cni
-                      ? 'Prenez des photos nettes du recto et verso de votre CNI. Assurez-vous que tous les détails sont visibles.'
-                      : 'Prenez une photo nette de la page principale de votre passeport. La photo et les informations doivent être clairement visibles.',
-                  style: TextStyle(fontSize: 12, color: Colors.blue.shade800),
-                ),
-              ),
-            ],
-          ),
-        ),
+        PieceHelp(config: config),
       ],
     );
   }
@@ -506,47 +770,6 @@ class _SendMobileMoneyOperatorPageState
     }
   }
 
-  // Méthodes helpers simplifiées
-  String _getPieceNumberLabel() {
-    if (selectedPieceTypeValue == null) return 'Numéro de la pièce';
-
-    return selectedPieceTypeValue == CommonVariable.cni
-        ? 'Numéro de la CNI'
-        : 'Numéro du passeport';
-  }
-
-  String? _getPieceNumberHint() {
-    switch (selectedPieceTypeValue) {
-      case CommonVariable.cni:
-        return 'Ex: CNI114567890123 (11 ou plus caractère)';
-      case CommonVariable.passeport:
-        return 'Ex: AB123456 (2 lettres + 6 chiffres)';
-      default:
-        return 'Saisir le numéro';
-    }
-  }
-
-  int? _getPieceNumberMaxLength() {
-    switch (selectedPieceTypeValue) {
-      case CommonVariable.cni:
-        return 13; // CNI française: 13 chiffres
-      case CommonVariable.passeport:
-        return 9; // Passeport français: 2 lettres + 7 chiffres
-      default:
-        return null;
-    }
-  }
-
-  List<TextInputFormatter>? _getPieceNumberInputFormatters() {
-    switch (selectedPieceTypeValue) {
-      case CommonVariable.cni:
-        return [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))];
-      case CommonVariable.passeport:
-        return [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))];
-      default:
-        return null;
-    }
-  }
 
   String? _validatePieceNumber(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -572,231 +795,6 @@ class _SendMobileMoneyOperatorPageState
     }
 
     return null;
-  }
-
-  String _getDateLabel() {
-    if (selectedPieceTypeValue == CommonVariable.passeport) {
-      return 'Date d\'expiration du passeport';
-    } else if (selectedPieceTypeValue == CommonVariable.cni) {
-      return 'Date de validité de la CNI';
-    }
-    return 'Date de validité de la pièce';
-  }
-
-  String? _validateDate(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Ce champ est obligatoire';
-    }
-
-    // Validation de base du format
-    try {
-      final parts = value.split('/');
-      if (parts.length != 3) return 'Format invalide (JJ/MM/AAAA)';
-
-      final day = int.parse(parts[0]);
-      final month = int.parse(parts[1]);
-      final year = int.parse(parts[2]);
-
-      if (day < 1 || day > 31) return 'Jour invalide';
-      if (month < 1 || month > 12) return 'Mois invalide';
-      if (year < 1900 || year > 2100) return 'Année invalide';
-
-      final date = DateTime(year, month, day);
-      final now = DateTime.now();
-
-      // Validation spécifique pour passeport
-      if (selectedPieceTypeValue == CommonVariable.passeport) {
-        if (date.isBefore(now)) {
-          return 'Le passeport est expiré';
-        }
-
-        // Vérifier si valide plus de 6 mois
-        final sixMonthsFromNow = DateTime(now.year, now.month + 6, now.day);
-        if (date.isBefore(sixMonthsFromNow)) {
-          return 'Le passeport doit être valide au moins 6 mois';
-        }
-      }
-
-      // Validation pour CNI
-      if (selectedPieceTypeValue == CommonVariable.cni && date.isBefore(now)) {
-        return 'La CNI est expirée';
-      }
-    } catch (e) {
-      return 'Date invalide (format JJ/MM/AAAA)';
-    }
-
-    return null;
-  }
-
-  Widget _buildPieceTypeSelector() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Type de pièce d\'identité',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: Colors.grey[700],
-              fontFamily: 'Roboto',
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade300, width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 6,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                child: PopupMenuButton<Map<String, dynamic>>(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 4,
-                  onSelected: (pieceInfo) {
-                    choiceTypePiece(pieceInfo['label'], pieceInfo);
-                  },
-                  itemBuilder: (BuildContext context) {
-                    return CommonVariable.typePieceOptions.map((piece) {
-                      return PopupMenuItem<Map<String, dynamic>>(
-                        value: piece,
-                        height: 56,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: CommonVariable.color.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(
-                                  piece['icon'],
-                                  color: CommonVariable.color,
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      piece['label'],
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.black87,
-                                        fontFamily: 'Roboto',
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      piece['description'],
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey.shade600,
-                                        fontFamily: 'Roboto',
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }).toList();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 14,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: selectedPieceTypeValue != null
-                                ? CommonVariable.color.withOpacity(0.1)
-                                : Colors.grey.shade100,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            selectedPieceTypeInfo?['icon'] ??
-                                Icons.badge_outlined,
-                            color: selectedPieceTypeValue != null
-                                ? CommonVariable.color
-                                : Colors.grey.shade500,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                selectedPieceType,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: selectedPieceTypeValue != null
-                                      ? Colors.black87
-                                      : Colors.grey.shade600,
-                                  fontFamily: 'Roboto',
-                                ),
-                              ),
-                              if (selectedPieceTypeInfo?['description'] != null)
-                                Text(
-                                  selectedPieceTypeInfo!['description'],
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600,
-                                    fontFamily: 'Roboto',
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.arrow_drop_down_rounded,
-                          color: CommonVariable.color,
-                          size: 28,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -1154,7 +1152,7 @@ class _SendMobileMoneyOperatorPageState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCountrySelector(),
-          if (widget.item['name'] == 'ROBUS') ...[
+          if (widget.item['name'] == 'Robus') ...[
             CustomTextField(
               controller: phone,
               keyboardType: TextInputType.text,
@@ -1172,10 +1170,10 @@ class _SendMobileMoneyOperatorPageState
 
             CustomTextField(
               controller: full_name_push
-                ..text = widget.item['name'] == 'ROBUS'
+                ..text = widget.item['name'] == 'Robus'
                     ? wallet
                     : full_name_push.text,
-              readOnly: widget.item['name'] == 'ROBUS',
+              readOnly: widget.item['name'] == 'Robus',
               label: 'Nom & Prénom',
               isRequired: true,
               keyboardType: TextInputType.text,
@@ -1191,16 +1189,16 @@ class _SendMobileMoneyOperatorPageState
           if (widget.item['name'] != 'ROBUS') ...[
             CustomTextField(
               controller: phone,
-              label: widget.item['name'] == 'ROBUS'
+              label: widget.item['name'] == 'Robus'
                   ? 'N° de compte wallet'
                   : 'Numéro de téléphone du béneficiaire',
-              prefix: widget.item['name'] == 'ROBUS' ? '' : '$indicatif',
-              sufix: widget.item['name'] == 'ROBUS' ? wallet : '',
+              prefix: widget.item['name'] == 'Robus' ? '' : '$indicatif',
+              sufix: widget.item['name'] == 'Robus' ? wallet : '',
               keyboardType: TextInputType.text,
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Le champs ne peut pas être vide !';
-                } else if (widget.item['name'] == 'ROBUS' &&
+                } else if (widget.item['name'] == 'Robus' &&
                     (value.length < 8 || value.length > 8)) {
                   return '8 caractères obligatoire !';
                 }
@@ -1291,7 +1289,7 @@ class _SendMobileMoneyOperatorPageState
               return null;
             },
           ),
-        
+
           const SizedBox(height: 12),
           if (widget.item['name'] != 'ROBUS') _buildPieceTypeSelector(),
           const SizedBox(height: 12),
@@ -1300,10 +1298,9 @@ class _SendMobileMoneyOperatorPageState
             CustomTextField(
               controller: numberCustomer,
               keyboardType: TextInputType.text,
-              label: _getPieceNumberLabel(),
-              hintText: _getPieceNumberHint(),
-              maxLength: _getPieceNumberMaxLength(),
-              inputFormatters: _getPieceNumberInputFormatters(),
+              label: pieceNumberLabel,
+              hintText: pieceNumberHint,
+              maxLength: pieceNumberMaxLength,
               onChanged: (value) => _search(value),
               validator: _validatePieceNumber,
             ),

@@ -119,10 +119,11 @@ class CombineProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  addNotifiationMessage(data) {
+    void addNotifiationMessage(data) {
     notificationMessages.add(data);
     notifyListeners();
   }
+
 
   modifyNotification(data) {
     int index = notifications.indexWhere(

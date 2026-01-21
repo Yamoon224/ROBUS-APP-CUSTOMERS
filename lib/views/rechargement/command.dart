@@ -328,7 +328,7 @@ class _CommandeCarteState extends State<CommandeCarte> {
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Text(
-                                    "Commander de carte",
+                                    "Commander une carte",
                                     style: TextStyle(
                                       fontSize: (size.width * 0.05).clamp(
                                         16,
