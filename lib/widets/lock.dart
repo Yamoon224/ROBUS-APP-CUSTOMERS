@@ -521,7 +521,7 @@ class _LockState extends State<Lock> {
     final size = MediaQuery.of(context).size;
     final theme = Theme.of(context);
     final combineProvider = Provider.of<CombineProvider>(context);
-
+   
     return Scaffold(
       appBar: const NavBar(back: true),
       body: SafeArea(
@@ -607,12 +607,12 @@ class _LockState extends State<Lock> {
                                   ),
                                 ],
                               ),
-                              child: widget.type == 'Retrait'
-                                  ? Image.asset(
+                              child: widget.img!.startsWith('http')
+                                  ? Image.network(
                                       widget.img!,
                                       fit: BoxFit.contain,
                                     )
-                                  : Image.network(
+                                  : Image.asset(
                                       widget.img!,
                                       fit: BoxFit.contain,
                                     ),

@@ -100,7 +100,7 @@ class CreatedSubDistributorState extends State<Create1xbet> {
     final combineProvider = Provider.of<CombineProvider>(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-
+    final imageSend = '${CommonVariable.imgRoute}xbet.png';
     return Scaffold(
       appBar: const NavBar(back: true),
       body: Container(
@@ -197,7 +197,7 @@ class CreatedSubDistributorState extends State<Create1xbet> {
                         ),
                         child: ClipOval(
                           child: Image.asset(
-                            '${CommonVariable.imgRoute}xbet.png',
+                            imageSend,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Icon(

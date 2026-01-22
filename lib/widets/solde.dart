@@ -46,7 +46,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
       facing: CameraFacing.back,
       torchEnabled: false,
       returnImage: false,
-      detectionTimeoutMs: 2000, // Timeout pour éviter les blocages
+      detectionTimeoutMs: 2000, 
     );
   }
 
@@ -137,57 +137,52 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     }
   }
 
-void _handleQrResult(String qrValue) {
-  try {
-    final Map<String, dynamic> data = jsonDecode(qrValue);
+  void _handleQrResult(String qrValue) {
+    try {
+      final Map<String, dynamic> data = jsonDecode(qrValue);
 
-    if (!data.containsKey('wallet_id')) {
-      throw const FormatException('wallet_id manquant');
+      if (!data.containsKey('wallet_id')) {
+        throw const FormatException('wallet_id manquant');
+      }
+
+      final String walletId = (data['wallet_id'].toString()) ?? "";
+
+      if (walletId == "") {
+        throw const FormatException('wallet_id invalide');
+      }
+
+      // Fermer le scanner
+      if (_scannerContext != null && mounted) {
+        Navigator.pop(_scannerContext!);
+      }
+
+      _restartScanner();
+
+      // 👉 ICI tu appelles ton API
+      _fetchWalletInfo(walletId);
+    } catch (e) {
+      debugPrint('QR invalide: $e');
+      _showInvalidQr();
     }
-
-    final String walletId = (data['wallet_id'].toString()) ?? "";
-
-    if (walletId == "") {
-      throw const FormatException('wallet_id invalide');
-    }
-
-    // Fermer le scanner
-    if (_scannerContext != null && mounted) {
-      Navigator.pop(_scannerContext!);
-    }
-
-    _restartScanner();
-
-    // 👉 ICI tu appelles ton API
-    _fetchWalletInfo(walletId);
-
-  } catch (e) {
-    debugPrint('QR invalide: $e');
-    _showInvalidQr();
-  }
-}
-
-Future<void> _fetchWalletInfo(String walletId) async {
-  final response =
-      await _databaseHelper.searchUser("ROBUS", walletId);
-
-  if (response == null || response['success'] != true) {
-    _showInvalidQr();
-    return;
   }
 
-  final data = response['data'] as Map<String, dynamic>;
+  Future<void> _fetchWalletInfo(String walletId) async {
+    final response = await _databaseHelper.searchUser("Robus", walletId);
 
-  _showParsedQrResult(
-    walletId: walletId,
-    user: data['user']?.toString() ?? 'Utilisateur inconnu',
-    countrie: data['countrie']?.toString() ?? '—',
-    currencie: data['currencie']?.toString() ?? '',
-  );
-}
+    if (response == null || response['success'] != true) {
+      _showInvalidQr();
+      return;
+    }
 
+    final data = response['data'] as Map<String, dynamic>;
 
-
+    _showParsedQrResult(
+      walletId: walletId,
+      user: data['user']?.toString() ?? 'Utilisateur inconnu',
+      countrie: data['countrie']?.toString() ?? '—',
+      currencie: data['currencie']?.toString() ?? '',
+    );
+  }
 
   void _showParsedQrResult({
     required String walletId,
@@ -325,7 +320,7 @@ Future<void> _fetchWalletInfo(String walletId) async {
                               value: countrie,
                             ),
                             const SizedBox(height: 12),
-                           
+
                             _buildDetailRow(
                               icon: Icons.qr_code,
                               label: 'Type',
@@ -360,7 +355,10 @@ Future<void> _fetchWalletInfo(String walletId) async {
                               ),
                               child: const Text(
                                 'Envoyer de l\'argent',
-                                style: TextStyle(fontSize: 16),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
@@ -454,7 +452,8 @@ Future<void> _fetchWalletInfo(String walletId) async {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => SendMoneyPage(walletId: walletId),
+        builder: (context) =>
+            SendMoneyPage(walletId: walletId, name: "Robus", user: userName),
       ),
     );
   }
@@ -840,9 +839,7 @@ Future<void> _fetchWalletInfo(String walletId) async {
   }
 
   Widget _buildMyQrCodeDialog(CombineProvider provider) {
-    final qrData = jsonEncode({
-      'wallet_id': provider.wallet_id
-    });
+    final qrData = jsonEncode({'wallet_id': provider.wallet_id});
 
     String myUrlQrCode = "$pathPublic${provider.qrCode ?? ''}";
 
@@ -1128,8 +1125,8 @@ Future<void> _fetchWalletInfo(String walletId) async {
                           ),
                         ),
 
-
-                       const SizedBox(height: 20),
+                      
+                        const SizedBox(height: 20),
                         Container(
                           height: 52,
                           decoration: BoxDecoration(
