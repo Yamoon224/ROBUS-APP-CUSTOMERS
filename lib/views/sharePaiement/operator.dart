@@ -907,10 +907,14 @@ Téléchargez Robus pour gérer vos finances facilement!
           FeeRow(
             label: 'Frais achat UV :',
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
           FeeRow(
             label: 'Montant a recevoir :',
             value: '$paiementReceived ${combineProvider.currencie}',
+            icon: Icons.credit_score_outlined,
+            iconColor: Colors.green,
           ),
         ],
       ),

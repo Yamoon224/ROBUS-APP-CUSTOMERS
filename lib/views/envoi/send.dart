@@ -684,8 +684,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       child: Column(
         children: [
           FeeRow(
-            label: "* Frais d'envoi : ",
+            label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
         ],
       ),
@@ -703,8 +705,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       child: Column(
         children: [
           FeeRow(
-            label: "* Frais d'envoi: ",
+            label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
         ],
       ),

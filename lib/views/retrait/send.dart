@@ -24,7 +24,7 @@ import '../../widets/decimal.dart';
 class SendOperatorPage extends StatefulWidget {
   final item;
 
-  const SendOperatorPage({Key? key, required this.item}) : super(key: key);
+  const SendOperatorPage({super.key, required this.item});
 
   @override
   State<SendOperatorPage> createState() => _SendOperatorPageState();
@@ -54,7 +54,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   bool get _isMoovWithdrawal => widget.item['id'] == 127;
   final excludedIds = [144, 125, 126, 127, 142, 143, 144];
 
-  search({isReceived = false, String name = ''}) async {
+  Future<void> search({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
         'robus',
@@ -131,7 +131,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     );
   }
 
-  searchMoney({isReceived = false, String name = ''}) async {
+  Future<void> searchMoney({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
         'drawal_transaction',
@@ -154,7 +154,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  searchForPush({isReceived = false, String name = ''}) async {
+  Future<void> searchForPush({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
         'push_drawal',
@@ -177,7 +177,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  searchForTresortMoney({isReceived = false, String name = ''}) async {
+  Future<void> searchForTresortMoney({
+    isReceived = false,
+    String name = '',
+  }) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
         'tresort_drawal',
@@ -200,7 +203,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  searchForDjamo({isReceived = false, String name = ''}) async {
+  Future<void> searchForDjamo({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
         'djamo_drawal',
@@ -233,7 +236,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  _search(String search) async {
+  Future<void> _search(String search) async {
     setState(() => walletId = search);
 
     final data = await _databaseHelper.searchUser(widget.item['name'], search);
@@ -243,7 +246,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     });
   }
 
-  _submit() async {
+  Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
       if (step == 1) {
         Toast().loading();
@@ -317,7 +320,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  _submitMooney() async {
+  Future<void> _submitMooney() async {
     if (_formKey.currentState!.validate()) {
       Helper.nextPage(
         context,
@@ -372,7 +375,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  _submitPush() async {
+  Future<void> _submitPush() async {
     if (_formKey.currentState!.validate()) {
       Helper.nextPage(
         context,
@@ -424,7 +427,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  _submitDjamo() async {
+  Future<void> _submitDjamo() async {
     if (_formKey.currentState!.validate()) {
       if (_image == null) {
         Toast().errorToast(context, 'Veuillez ajouter les photos de la carte');
@@ -480,7 +483,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  _submitTresort() async {
+  Future<void> _submitTresort() async {
     if (_formKey.currentState!.validate()) {
       Helper.nextPage(
         context,
@@ -605,7 +608,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
-                                  color: colorScheme.onBackground,
+                                  color: colorScheme.onSurface,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -1029,7 +1032,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             const SizedBox(height: 8),
 
             DropdownButtonFormField<String>(
-              value: pieceTypeController.text.isNotEmpty
+              initialValue: pieceTypeController.text.isNotEmpty
                   ? pieceTypeController.text
                   : null,
               decoration: InputDecoration(
@@ -1367,8 +1370,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       child: Column(
         children: [
           FeeRow(
-            label: 'Frais :',
+            label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
         ],
       ),

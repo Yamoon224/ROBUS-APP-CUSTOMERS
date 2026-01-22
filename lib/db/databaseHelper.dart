@@ -916,6 +916,12 @@ class DatabaseHelper extends ChangeNotifier {
           : type == 'reload_share_uv'
           ? "${apiUrl}user/search_share_reload/$amount"
 
+          : type == 'xbet_drawal_transaction'
+          ? "${apiUrl}user/search_first_onexbet/$amount/true"
+
+          : type == 'xbet_depot_transaction'
+          ? "${apiUrl}user/search_first_onexbet/$amount/false"
+
           : type == 'versement'
           ? "${apiUrl}user/search_virement/$amount"
           : type == 'received_versement'
@@ -923,7 +929,7 @@ class DatabaseHelper extends ChangeNotifier {
           : type == 'credit'
           ? "${apiUrl}user/search_phone_credit/$amount"
           : type == 'received_credit'
-          ? "${apiUrl}user/search_phone_credit_received/$amount"
+          ? "${apiUrl}user/search_phone_credit/$amount"
           : type == 'rechargement'
           ? "${apiUrl}user/search_reload_card/$providerId/$amount"
           : type == 'received_rechargement'

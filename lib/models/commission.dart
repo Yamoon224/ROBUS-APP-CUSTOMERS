@@ -49,6 +49,7 @@ class CommissionModel {
   late String phoneCredit;
   late String choiseType;
   late String balance_before;
+  late String amount_solde_before_drawal;
 
   CommissionModel({
     required this.id,
@@ -101,6 +102,7 @@ class CommissionModel {
     this.phoneCredit = '',
     this.choiseType = '',
     this.balance_before ='',
+    this.amount_solde_before_drawal = '',
 
 
   });

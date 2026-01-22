@@ -53,6 +53,7 @@ class TransfertModel {
   late String phoneCredit;
   late String choiseType;
   late String balance_before;
+  late String amount_solde_before_drawal;
 
   TransfertModel({
     required this.id,
@@ -109,6 +110,7 @@ class TransfertModel {
     required this.phoneCredit,
     this.choiseType = '',
     this.balance_before ='',
+    this.amount_solde_before_drawal = '',
 
   });
 
@@ -127,6 +129,7 @@ class TransfertModel {
       userPhoneReceiverTransfert: json['phone_user_desti'] ?? '',
       walletReceiverTransfert: json['num_wallet'] ?? '',
       countryReceiverTransfert: json['country'] ?? '',
+      amount_solde_before_drawal: json['amount_solde_before_drawal'] ?? '',
       reference: json['Reference'] ?? '',
       description: json['description'] ?? '',
       percent: json['inter_cost_percent'] ?? '',

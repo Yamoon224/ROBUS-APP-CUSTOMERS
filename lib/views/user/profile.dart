@@ -229,38 +229,42 @@ class _ProfilePageState extends State<ProfilePage> {
 
 
                       // Boutons d'action
-                      const SizedBox(width: 15),
-                      ElevatedButton(
-                        onPressed: () => Helper.nextPage(
-                          context,
-                          const UpdateAccountPage(),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 16,
-                            horizontal: 20,
+                      const SizedBox(width: 30),
+
+                      Padding(
+                        padding: const EdgeInsets.all(15.0),
+                        child: ElevatedButton(
+                          onPressed: () => Helper.nextPage(
+                            context,
+                            const UpdateAccountPage(),
                           ),
-                          backgroundColor: Colors.white,
-                          foregroundColor: theme.primaryColor,
-                          elevation: 3,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          shadowColor: Colors.black.withOpacity(0.2),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.edit_note_rounded, size: 20),
-                            SizedBox(width: 8),
-                            Text(
-                              'Modifier',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 16,
+                              horizontal: 20,
                             ),
-                          ],
+                            backgroundColor: Colors.white,
+                            foregroundColor: theme.primaryColor,
+                            elevation: 3,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            shadowColor: Colors.black.withOpacity(0.2),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.edit_note_rounded, size: 20),
+                              SizedBox(width: 8),
+                              Text(
+                                'Modifier',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
 

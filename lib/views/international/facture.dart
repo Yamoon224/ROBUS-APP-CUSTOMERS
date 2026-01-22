@@ -1073,9 +1073,11 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
           FeeRow(
             label: widget.item['name'] == 'CANAL'
                 ? 'Montant à payer:'
-                : 'Frais d\'envoi:',
+                : 'Frais d\'operation :',
             value: '$frais ${combineProvider.currencie}',
             isTotal: widget.item['name'] == 'CANAL',
+                     icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
          
         ],

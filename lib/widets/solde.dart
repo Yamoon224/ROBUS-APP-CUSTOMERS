@@ -10,6 +10,7 @@ import 'package:robus/views/sharePaiement/operator.dart';
 import 'package:robus/widets/SendMoneyPage.dart';
 import '../constant.dart';
 import '../providers/combine.dart';
+import 'package:vibration/vibration.dart';
 
 class Solde extends StatefulWidget {
   const Solde({super.key});
@@ -28,6 +29,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
   BuildContext? _scannerContext;
   String? _lastScannedCode; // Pour éviter les scans en double
   DateTime? _lastScanTime; // Dernier temps de scan
+  bool _hasVibrator = false;
 
   @override
   void initState() {
@@ -38,6 +40,41 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     );
 
     _initializeScanner();
+    _checkVibrationCapability();
+
+  }
+
+   Future<void> _checkVibrationCapability() async {
+    if (await Vibration.hasVibrator() ?? false) {
+      setState(() {
+        _hasVibrator = true;
+      });
+    }
+  }
+
+  Future<void> _vibrate() async {
+    if (_hasVibrator) {
+      // Vérifier si l'appareil peut vibrer
+      if (await Vibration.hasAmplitudeControl() ?? false) {
+        // Pour les appareils supportant le contrôle d'amplitude
+        Vibration.vibrate(
+          duration: 50, // 50ms
+          amplitude: 128, // Amplitude moyenne
+        );
+      } else {
+        // Pour les appareils sans contrôle d'amplitude
+        Vibration.vibrate(duration: 50);
+      }
+    }
+  }
+
+  // Fonction pour faire vibrer plus fort (pour les erreurs)
+  Future<void> _vibrateError() async {
+    if (_hasVibrator) {
+      Vibration.vibrate(
+        pattern: [0, 100, 50, 100], // Deux vibrations courtes
+      );
+    }
   }
 
   void _initializeScanner() {
@@ -74,15 +111,21 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  void _toggleVisibility() {
+  void _toggleVisibility() async{
     final combineProvider = Provider.of<CombineProvider>(
       context,
       listen: false,
     );
+    await _vibrate();
+
+    await Future.delayed(const Duration(milliseconds: 50));
+
     combineProvider.toggleHidden();
   }
 
-  void _showQrScanner() {
+  void _showQrScanner() async{
+    await _vibrate();
+
     setState(() {
       _scannerActive = true;
       _isScanning = true;
@@ -106,7 +149,8 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     });
   }
 
-  void _showMyQrCode() {
+  void _showMyQrCode()  async{
+    await _vibrate();
     final combineProvider = Provider.of<CombineProvider>(
       context,
       listen: false,
@@ -117,7 +161,8 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     );
   }
 
-  void _showInvalidQr() {
+  void _showInvalidQr() async{
+    await _vibrateError();
     if (_scannerContext != null && _scannerActive) {
       ScaffoldMessenger.of(_scannerContext!).showSnackBar(
         SnackBar(
@@ -137,7 +182,9 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     }
   }
 
-  void _handleQrResult(String qrValue) {
+  void _handleQrResult(String qrValue) async {
+
+      await _vibrate();
     try {
       final Map<String, dynamic> data = jsonDecode(qrValue);
 
@@ -167,6 +214,8 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
   }
 
   Future<void> _fetchWalletInfo(String walletId) async {
+      await _vibrate();
+
     final response = await _databaseHelper.searchUser("Robus", walletId);
 
     if (response == null || response['success'] != true) {
@@ -189,7 +238,10 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     required String user,
     required String countrie,
     required String currencie,
-  }) {
+  })async {
+
+      await _vibrate();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,

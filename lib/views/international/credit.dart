@@ -602,11 +602,12 @@ class _SendCreditOperatorPageState extends State<SendCreditOperatorPage> {
       ),
       child: Column(
         children: [
-         FeeRow(
-              label: "* Frais d'envoi : ",
-              value: '$frais ${combineProvider.currencie}',
-            ),
-
+          FeeRow(
+            label: "Frais d'operation : ",
+            value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
+          ),
         ],
       ),
     );

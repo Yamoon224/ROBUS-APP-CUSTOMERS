@@ -60,6 +60,8 @@ class DjamoModel {
   late String phoneCredit;
   late String choiseType;
   late String balance_before;
+  late String amount_solde_before_drawal;
+
 
   DjamoModel({
     required this.id,
@@ -123,6 +125,7 @@ class DjamoModel {
     // Credit
     this.phoneCredit = '',
     this.balance_before ='',
+    this.amount_solde_before_drawal = '',
   });
 
   factory DjamoModel.fromJson(Map<String, dynamic> json) {

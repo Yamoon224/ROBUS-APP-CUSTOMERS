@@ -29,7 +29,7 @@ class CommandeCarte extends StatefulWidget {
 }
 
 class _CommandeCarteState extends State<CommandeCarte> {
- final DatabaseHelper _databaseHelper = DatabaseHelper();
+  final DatabaseHelper _databaseHelper = DatabaseHelper();
   final _formKey = GlobalKey<FormState>();
   TextEditingController contact = TextEditingController();
   TextEditingController email = TextEditingController();
@@ -175,7 +175,6 @@ class _CommandeCarteState extends State<CommandeCarte> {
       return;
     }
 
-
     setState(() => _isLoading = true);
 
     try {
@@ -187,7 +186,7 @@ class _CommandeCarteState extends State<CommandeCarte> {
         numeroCarteCommander: null,
         emailCommander: email.text,
         addressCommander: adress.text,
-        rectoCommander:  null,
+        rectoCommander: null,
         versoCommander: null,
         providerCommander: selected['id'],
         phoneEnvoyer: null,
@@ -496,7 +495,6 @@ class _CommandeCarteState extends State<CommandeCarte> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-         
           CustomTextField(
             controller: email,
             label: 'Email',
@@ -520,7 +518,6 @@ class _CommandeCarteState extends State<CommandeCarte> {
           ),
           const SizedBox(height: 24),
 
-        
           const SizedBox(height: 24),
 
           // Détails des frais
@@ -550,7 +547,9 @@ class _CommandeCarteState extends State<CommandeCarte> {
                   FeeRow(
                     label: 'Coût de la carte:',
                     value: '${selected['amount']} ${combineProvider.currencie}',
+                    iconColor: Colors.purple,
                     isTotal: false,
+                    icon: Icons.credit_card_outlined,
                   ),
                   const SizedBox(height: 8),
                   FeeRow(
@@ -558,6 +557,8 @@ class _CommandeCarteState extends State<CommandeCarte> {
                     value:
                         '${(selected['amount'] + frais).toStringAsFixed(2)} ${combineProvider.currencie}',
                     isTotal: true,
+                    icon: Icons.send_outlined,
+                    iconColor: Colors.green,
                   ),
                 ],
               ),

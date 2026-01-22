@@ -50,6 +50,7 @@ class CreditModel {
   late String numCarteRechargement;
   late String choiseType;
   late String balance_before;
+  late String amount_solde_before_drawal;
 
   CreditModel({
     required this.id,
@@ -103,6 +104,7 @@ class CreditModel {
     this.numCarteRechargement = '',
     this.choiseType = '',
     this.balance_before ='',
+    this.amount_solde_before_drawal = '',
 
   });
 

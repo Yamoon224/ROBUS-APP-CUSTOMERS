@@ -15,6 +15,7 @@ import 'package:robus/constant.dart';
 // Database & Providers
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/providers/combine.dart';
+import 'package:robus/settings/theme_provider.dart';
 
 // Vues
 import 'package:robus/views/auth/login.dart';
@@ -55,6 +56,7 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider.value(value: DatabaseHelper()),
         ChangeNotifierProvider.value(value: CombineProvider()),
+         ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
       child: Consumer<DatabaseHelper>(
         builder: (ctx, auth, _) => ConnectivityAppWrapper(app: _buildApp()),

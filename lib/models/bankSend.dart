@@ -70,6 +70,9 @@ class BankSend {
   late String userSwit;
   late String userName;
   late String balance_before;
+  late String amount_solde_before_drawal;
+
+
 
   BankSend({
     required this.id,
@@ -143,6 +146,7 @@ class BankSend {
     this.userSwit = '',
     this.userName = '',
     this.balance_before = '',
+    this.amount_solde_before_drawal = '',
 
   });
 

@@ -50,6 +50,7 @@ class RechargeModel {
   late String phoneCredit;
   late String choiseType;
   late String balance_before;
+  late String amount_solde_before_drawal;
 
   RechargeModel({
     required this.id,
@@ -103,6 +104,7 @@ class RechargeModel {
     this.phoneCredit = '',
     this.choiseType = '',
     this.balance_before ='',
+    this.amount_solde_before_drawal = '',
 
   });
 

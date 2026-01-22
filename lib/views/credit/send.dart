@@ -476,12 +476,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                         ],
                       ),
 
-        const SizedBox(height: 20),
-
+                      const SizedBox(height: 20),
 
                       _buildFeesDetails(combineProvider),
-
-                 
 
                       const SizedBox(height: 24),
 
@@ -515,9 +512,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       ),
       child: Column(
         children: [
+
           FeeRow(
-            label: 'Frais:',
+            label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
         ],
       ),

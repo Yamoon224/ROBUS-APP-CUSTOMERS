@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:robus/constant.dart';
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/helpers/navigate.dart';
 import 'package:robus/providers/combine.dart';
@@ -149,7 +150,6 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
         setState(() {});
       } else {
         // Calcul manuel si l'API ne répond pas
-        // _calculateManually(isReceived: isReceived);
       }
     } catch (e) {
       debugPrint('Erreur: $e');
@@ -159,34 +159,7 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
     }
   }
 
-  // Calcul manuel en cas d'échec API
-  void _calculateManually({required bool isReceived}) {
-    try {
-      final tauxFrais = 0.02; // 2% de frais (à ajuster selon vos besoins)
-      
-      if (!isReceived) {
-        final montant = double.tryParse(montantEnvoyer.text) ?? 0;
-        frais = montant * tauxFrais;
-        if (frais < 100) frais = 100; // Frais minimum
-        if (frais > 2000) frais = 2000; // Frais maximum
-        frais1 = frais;
-        final montantRecu = montant - frais;
-        montantRecevoir.text = montantRecu.toStringAsFixed(2);
-      } else {
-        final montant = double.tryParse(montantRecevoir.text) ?? 0;
-        frais = montant * tauxFrais / (1 - tauxFrais);
-        if (frais < 100) frais = 100;
-        if (frais > 2000) frais = 2000;
-        frais1 = frais;
-        final montantEnvoye = montant + frais;
-        montantEnvoyer.text = montantEnvoye.toStringAsFixed(2);
-      }
-      
-      setState(() {});
-    } catch (e) {
-      Toast().errorToast(context, 'Erreur de calcul');
-    }
-  }
+
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
@@ -198,7 +171,7 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
       Helper.nextPage(
         context,
         Lock(
-          img: '',
+          img: '${CommonVariable.imgRoute}robus.png',
           name: widget.name,
           type: 'Envoi',
           phoneEnvoyer: phone.text,

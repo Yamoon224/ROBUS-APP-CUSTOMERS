@@ -34,6 +34,9 @@ class CreatedSubDistributorState extends State<Create1xbet> {
   TextEditingController country = TextEditingController();
   TextEditingController city = TextEditingController();
   double frais = 0.0;
+  String IdTransactionOneXBet = '';
+  String AccoumpteOneXBet = '';
+  bool _isLoading = true;
 
   Future<void> search({isReceived = false}) async {
     if (amount.text != '' || montantRecevoir.text.isNotEmpty) {
@@ -91,6 +94,47 @@ class CreatedSubDistributorState extends State<Create1xbet> {
           cityGame: widget.title == 'Retrait 1XBET' ? city.text : '',
         ),
       );
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMenuItems();
+  }
+
+  Future<void> _loadMenuItems() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // 1️⃣ Récupération du dashboard
+      final dashboardData = await _databaseHelper.getDashboard(context);
+      final walletId = dashboardData['wallet_user']['wallet_id'];
+
+      // 2️⃣ Recherche des transactions
+      final searchResult = await _databaseHelper.search(
+        'xbet_depot_transaction',
+        walletId,
+      );
+
+      AccoumpteOneXBet = searchResult['num_acompte']?.toString() ?? '';
+
+      // ✅ PRÉ-REMPLISSAGE AUTOMATIQUE
+      if (AccoumpteOneXBet.isNotEmpty) {
+        identifiant.text = AccoumpteOneXBet;
+      }
+    } catch (e, stack) {
+      debugPrintStack(stackTrace: stack);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -249,6 +293,7 @@ class CreatedSubDistributorState extends State<Create1xbet> {
           CustomTextField(
             controller: identifiant,
             keyboardType: TextInputType.text,
+            readOnly: AccoumpteOneXBet.isNotEmpty, // 🔒 verrouillé si existant
             label: widget.title == 'Retrait 1XBET'
                 ? 'ID du compte 1XBET'
                 : 'Identifiant du compte',
@@ -390,8 +435,10 @@ class CreatedSubDistributorState extends State<Create1xbet> {
       child: Column(
         children: [
           FeeRow(
-            label: 'Frais d\'envoi:',
+            label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
         ],
       ),

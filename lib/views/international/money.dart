@@ -770,7 +770,6 @@ class _SendMobileMoneyOperatorPageState
     }
   }
 
-
   String? _validatePieceNumber(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Ce champ est obligatoire';
@@ -1361,8 +1360,10 @@ class _SendMobileMoneyOperatorPageState
       child: Column(
         children: [
           FeeRow(
-            label: "* Frais d'envoi : ",
+            label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
         ],
       ),

@@ -109,7 +109,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     });
   }
 
- _submit() async {
+  _submit() async {
     if (_formKey.currentState!.validate()) {
       Helper.nextPage(
         context,
@@ -483,7 +483,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
                 return null;
               },
-              
             ),
             const SizedBox(height: 10),
 
@@ -517,7 +516,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
                 return null;
               },
-             
             ),
             const SizedBox(height: 10),
             CustomTextField(
@@ -573,21 +571,21 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             ),
           ],
 
-            const SizedBox(height: 10),
+          const SizedBox(height: 10),
 
           CustomTextField(
-              controller: firstname,
-              label: 'Nom & Prénom',
-              keyboardType: TextInputType.text,
-              // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide!';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 10),
+            controller: firstname,
+            label: 'Nom & Prénom',
+            keyboardType: TextInputType.text,
+            // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Le champs ne peut pas être vide!';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 10),
 
           if (widget.item['id'] != 108 &&
               widget.item['id'] != 109 &&
@@ -604,8 +602,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               widget.item['id'] != 11 &&
               widget.item['id'] != 12 &&
               widget.item['id'] != 120) ...[
-            
-
             CustomTextField(
               controller: numero,
               label: 'Numéro de téléphone',
@@ -760,8 +756,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       child: Column(
         children: [
           FeeRow(
-            label: "* Frais d'envoi: ",
+            label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
         ],
       ),
@@ -779,8 +777,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       child: Column(
         children: [
           FeeRow(
-            label: 'Frais d\'envoi:',
+            label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
         ],
       ),

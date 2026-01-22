@@ -12,7 +12,6 @@ import 'package:robus/views/layouts/navbar.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-
 class DetailHistory extends StatefulWidget {
   final dynamic item;
 
@@ -45,26 +44,11 @@ class _DetailHistoryState extends State<DetailHistory> {
     return '';
   }
 
-  final commissionTypes = [
-    'Commission sur Moneys',
-    'Commission sur Paiements',
-    'Commission sur Transactions',
-    'Commission sur Crédits',
-    'Commission sur International',
-    'Commission sur Rechargements',
-    'Commission sur Depots',
-    'Commission sur Retraits',
-    'Commission sur Commande de carte',
-    'Commission sur Virements',
-    'COMMISSION',
-  ];
-
-    String _generateShareMessage() {
+  String _generateShareMessage() {
     final item = widget.item;
     if (item == null) return 'Transaction indisponible';
 
-    final isCommission = commissionTypes.contains(item.type);
-    final amount = isCommission
+    final amount = item.amount ?? 0
         ? (item.amount ?? 0)
         : (item.amountReceiver ?? item.amount ?? 0);
 
@@ -119,60 +103,19 @@ Téléchargez Robus pour gérer vos finances facilement!
     }
   }
 
-
-  Color _getAmountColor(CombineProvider provider) {
-    if (widget.item.type == 'COMMISSION') {
-      return AppColors.red;
-    }
-
-    final isReceiver =
-        widget.item.walletReceiverEnvoi == provider.wallet ||
-        widget.item.walletReceiverTransfert == provider.wallet;
-
-    if (isReceiver) {
-      return Colors.green.shade700;
-    } else {
-      return AppColors.red;
-    }
-  }
-
-  String _getAmountPrefix(CombineProvider provider) {
-    final isReceiver =
-        widget.item.walletReceiverEnvoi == provider.wallet ||
-        widget.item.walletReceiverTransfert == provider.wallet;
-
-    if (widget.item.type == 'Compense') {
-      return '-';
-    }
-
-    if (widget.item.type == 'Commission sur Moneys' ||
-        widget.item.type == 'Commission sur Paiements' ||
-        widget.item.type == 'Commission sur Transactions' ||
-        widget.item.type == 'Commission sur Crédits' ||
-        widget.item.type == 'Commission sur International' ||
-        widget.item.type == 'Commission sur Rechargements' ||
-        widget.item.type == 'Commission sur Depots' ||
-        widget.item.type == 'Commission sur Retraits' ||
-        widget.item.type == 'Commission sur Commande de carte' ||
-        widget.item.type == 'COMMISSION' ||
-        widget.item.type == 'Commission sur Virements') {
-      return '+';
-    }
-
-    if (isReceiver &&
-        (widget.item.type == 'Transfert' ||
-            widget.item.type == 'Transfert international' ||
-            widget.item.type == 'Depot' ||
-            widget.item.type == 'Réequilibrage')) {
-      return '+';
-    }
-
-    if (!isReceiver && widget.item.type == 'Retrait') {
-      return '+';
-    }
-
-    return '-';
-  }
+  final commissionTypes = [
+    'Commission sur Moneys',
+    'Commission sur Paiements',
+    'Commission sur Transactions',
+    'Commission sur Crédits',
+    'Commission sur International',
+    'Commission sur Rechargements',
+    'Commission sur Depots',
+    'Commission sur Retraits',
+    'Commission sur Commande de carte',
+    'Commission sur Virements',
+    'COMMISSION',
+  ];
 
   String translateStatus(String? status) {
     if (status == null) return 'Inconnu';
@@ -343,21 +286,20 @@ Téléchargez Robus pour gérer vos finances facilement!
   }
 
   Widget _buildAmountSection(CombineProvider provider) {
-    final bool isCommission = commissionTypes.contains(widget.item.type);
+    final bool isReceiver = widget.item.walletReceiverEnvoi != provider.wallet;
 
-    final bool isReceiver =
-        widget.item.walletReceiverEnvoi == provider.wallet ||
-        widget.item.walletReceiverTransfert == provider.wallet ||
-        isCommission;
+    final bool isReceiverDepot =
+        widget.item.walletReceiverEnvoi == provider.wallet &&
+        widget.item.type == 'Depot';
 
     final bool isWithdraw = widget.item.type == 'Retrait';
 
-    final Color amountColor = isCommission || isReceiver
-        ? Colors.green
-        : Colors.red;
+    final Color amountColor = isReceiver ? Colors.green : Colors.red;
 
     final String prefix =
-        isCommission || isReceiver || widget.item.provider == "Paystack"
+        isReceiverDepot ||
+            widget.item.provider == "Paystack" ||
+            widget.item.provider == "Paystack"
         ? '+'
         : '-';
 
@@ -366,9 +308,7 @@ Téléchargez Robus pour gérer vos finances facilement!
     String title;
 
     // 🔹 TITRE
-    if (isCommission) {
-      title = 'Commission gagnée';
-    } else if (isWithdraw) {
+    if (isWithdraw) {
       title = 'Montant retiré';
     } else if (isReceiver) {
       title = 'Montant reçu';
@@ -377,10 +317,7 @@ Téléchargez Robus pour gérer vos finances facilement!
     }
 
     // 🔹 MONTANT
-    if (isCommission) {
-      amountText = '${widget.item.amount} ${widget.item.devise ?? ''}';
-      subTitle = widget.item.type;
-    } else if (widget.item.type == 'Compense') {
+    if (widget.item.type == 'Compense') {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
       subTitle = widget.item.description ?? '';
     } else if (isReceiver &&
@@ -454,24 +391,26 @@ Téléchargez Robus pour gérer vos finances facilement!
   List<Widget> _buildTransactionDetails(CombineProvider provider) {
     final details = <Widget>[];
 
+    final bool isReceiverDepot =
+        widget.item.walletReceiverEnvoi == provider.wallet &&
+        widget.item.type == 'Depot';
+    final bool isReceiverDrawal =
+        widget.item.walletReceiverEnvoi == provider.wallet &&
+        widget.item.type == 'Retrait';
+
     // Informations de base
     if (widget.item.type != 'COMMISSION') {
       details.add(_buildSectionHeader('Détails de la transaction'));
 
       if (widget.item.amount != null && widget.item.amount != '') {
-        final bool isCommission = commissionTypes.contains(widget.item.type);
-
         final bool isIncoming =
             widget.item.walletReceiverEnvoi == provider.wallet ||
-            widget.item.walletReceiverTransfert == provider.wallet ||
-            isCommission;
+            widget.item.walletReceiverTransfert == provider.wallet_id;
 
         final bool isWithdraw = widget.item.type == 'Retrait';
 
         String title;
-        if (isCommission) {
-          title = 'Commission remonté';
-        } else if (isWithdraw) {
+        if (isWithdraw) {
           title = 'Montant retiré';
         } else if (isIncoming) {
           title = 'Montant reçu';
@@ -485,10 +424,7 @@ Téléchargez Robus pour gérer vos finances facilement!
         IconData icon;
         Color iconColor;
 
-        if (isCommission) {
-          icon = Icons.attach_money_rounded;
-          iconColor = Colors.deepPurple;
-        } else if (isIncoming) {
+        if (isIncoming) {
           icon = Icons.download_rounded;
           iconColor = Colors.green;
         } else {
@@ -546,19 +482,57 @@ Téléchargez Robus pour gérer vos finances facilement!
         );
       }
 
-      if (!commissionTypes.contains(widget.item.type) &&
-          widget.item.description != null &&
-          widget.item.description!.isNotEmpty)
-        if (widget.item.percent != null && widget.item.percent != '') {
-          // details.add(
-          //   _buildInfoCard(
-          //     title: 'Commission',
-          //     value: widget.item.percent,
-          //     icon: Icons.percent,
-          //     iconColor: Colors.orange,
-          //   ),
-          // );
-        }
+      if (widget.item.solde != null &&
+          widget.item.solde != '' &&
+          widget.item.type != 'Réequilibrage' &&
+          isReceiverDepot) {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: isReceiverDepot
+                ? widget.item.amount_solde_before_drawal
+                : widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: isReceiverDepot
+                ? widget.item.amountDrawal
+                : widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
+      if (widget.item.solde != null &&
+          widget.item.solde != '' &&
+          widget.item.type != 'Réequilibrage' &&
+          isReceiverDrawal) {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: isReceiverDrawal
+                ? widget.item.amount_solde_before_drawal
+                : widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: isReceiverDrawal
+                ? widget.item.amountDrawal
+                : widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
     }
 
     if (!commissionTypes.contains(widget.item.type)) {
@@ -605,17 +579,11 @@ Téléchargez Robus pour gérer vos finances facilement!
             widget.item.userPhoneSenderTransfert,
         Icons.phone,
       );
-      _addIfNotEmpty(
-        info,
-        'Nom & Prénom',
-        widget.item.userSenderEnvoi ?? widget.item.userSenderEnvoi,
-        Icons.person,
-      );
 
       _addIfNotEmpty(
         info,
         'Type de transaction',
-        widget.item.choiseType ?? 'Transfert',
+        widget.item.type ?? 'Transfert',
         _getTransactionTypeIcon(widget.item.choiseType),
       );
 
@@ -960,7 +928,7 @@ Téléchargez Robus pour gérer vos finances facilement!
     final combineProvider = Provider.of<CombineProvider>(context);
 
     return Scaffold(
- appBar: AppBar(
+      appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),

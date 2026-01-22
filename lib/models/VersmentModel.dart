@@ -63,6 +63,7 @@ class VersmentModel {
   late String numberGuichet;
   late String choiseType;
   late String balance_before;
+  late String amount_solde_before_drawal;
 
   VersmentModel({
     required this.id,
@@ -129,6 +130,7 @@ class VersmentModel {
     this.numberGuichet = '',
     this.choiseType = '',
     this.balance_before = '',
+    this.amount_solde_before_drawal = '',
 
   });
 

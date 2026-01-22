@@ -52,6 +52,7 @@ class FactureModel {
   late String phoneCredit;
   late String choiseType;
   late String balance_before;
+  late String amount_solde_before_drawal;
 
   FactureModel({
     required this.id,
@@ -107,6 +108,7 @@ class FactureModel {
     this.phoneCredit = '',
     this.choiseType = '',
     this.balance_before ='',
+    this.amount_solde_before_drawal = '',
 
   });
 

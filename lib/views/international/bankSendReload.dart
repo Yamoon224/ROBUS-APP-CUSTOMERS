@@ -262,7 +262,6 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
     );
   }
 
-
   Widget _buildPieceImagesSection() {
     final config = selectedPieceConfig;
 
@@ -340,8 +339,7 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
     return [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))];
   }
 
-
-   String? validatePieceNumber(String? value) {
+  String? validatePieceNumber(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Ce champ est obligatoire';
     }
@@ -378,7 +376,6 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
     return 'Date de validité de la pièce';
   }
 
-
   String? _validatePieceNumber(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Ce champ est obligatoire';
@@ -404,6 +401,7 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
 
     return null;
   }
+
   String? _validateDate(String? value) {
     if (value == null || value.isEmpty) {
       return 'Ce champ est obligatoire';
@@ -1203,7 +1201,7 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
             CustomTextField(
               controller: numberPiece,
               keyboardType: TextInputType.text,
-                  label: pieceNumberLabel,
+              label: pieceNumberLabel,
               hintText: pieceNumberHint,
               maxLength: pieceNumberMaxLength,
               onChanged: (value) => _search(value),
@@ -1318,8 +1316,10 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
       child: Column(
         children: [
           FeeRow(
-            label: "* Frais d'envoi : ",
+            label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
           ),
         ],
       ),
