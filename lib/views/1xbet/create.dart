@@ -50,6 +50,8 @@ class CreatedSubDistributorState extends State<Create1xbet> {
   bool _hasAmountError = false;
   String _amountErrorText = '';
   Timer? _debounce;
+  bool _isPageReady = false;
+  bool _isLoadingData = false;
 
   Future<void> search({isReceived = false}) async {
     setState(() {
@@ -167,6 +169,38 @@ class CreatedSubDistributorState extends State<Create1xbet> {
   void initState() {
     super.initState();
     _loadMenuItems();
+    _initializePageData();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _initializePageData() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingData = true;
+      _isPageReady = false;
+    });
+
+    try {
+      await Future.delayed(const Duration(milliseconds: 100));
+    } catch (e) {
+      debugPrint('Erreur d\'initialisation: $e');
+    } finally {
+      if (mounted) {
+        await Future.delayed(
+          const Duration(milliseconds: 300),
+        ); // Délai minimal pour éviter le flash
+        setState(() {
+          _isLoadingData = false;
+          _isPageReady = true;
+        });
+      }
+    }
   }
 
   Future<void> _loadMenuItems() async {
@@ -270,6 +304,38 @@ class CreatedSubDistributorState extends State<Create1xbet> {
     final colorScheme = theme.colorScheme;
     final imageSend = '${CommonVariable.imgRoute}xbet.png';
 
+    if (!_isPageReady) {
+      return Scaffold(
+        appBar: const NavBar(back: true),
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(
+                color: AppColors.purpleColor,
+                strokeWidth: 3,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Chargement...',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Préparation de la recharge Xbet}',
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: const NavBar(back: true),
       body: Container(

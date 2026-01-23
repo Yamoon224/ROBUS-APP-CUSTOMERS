@@ -1,4 +1,6 @@
 // ignore_for_file: prefer_typing_uninitialized_variables, avoid_function_literals_in_foreach_calls, curly_braces_in_flow_control_structures
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -41,45 +43,85 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   late int countryId;
   String indicatif = '+225';
   double frais = 0.0;
-
+  bool _isCalculating = false;
+  bool _hasAmountError = false;
+  String _amountErrorText = '';
+  Timer? _debounce;
+ bool _isPageReady = false;
+  bool _isLoadingData = false;
+  
   Future<void> search({isReceived = false}) async {
-    if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
+    _debounce?.cancel();
+    _isCalculating = false;
+
+    _debounce = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) {
+        setState(() => _isCalculating = true);
+      }
+    });
+
+    try {
       final data = await _databaseHelper.search(
         isReceived ? 'received_versement' : 'versement',
         isReceived ? montantRecevoir.text : montantEnvoyer.text,
       );
+
       frais = double.parse('${data['data']['amount_pay']}');
-      if (!isReceived)
+      if (!isReceived) {
         montantRecevoir.text = '${data['data']['amount_receive']}';
-      else
+      } else {
         montantEnvoyer.text = '${data['data']['amount_receive']}';
-      setState(() {});
-    } else {
-      frais = 0.0;
-      montantEnvoyer.text = '';
-      montantRecevoir.text = '';
-      setState(() {});
+      }
+
+      _hasAmountError = false;
+    } catch (e) {
+      _hasAmountError = true;
+      _amountErrorText = 'Erreur de connexion';
+    } finally {
+      _debounce?.cancel();
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+        });
+      }
     }
   }
 
   Future<void> searchVersment({isReceived = false}) async {
-    if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
+    _debounce?.cancel();
+    _isCalculating = false;
+
+    _debounce = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) {
+        setState(() => _isCalculating = true);
+      }
+    });
+
+    try {
       final data = await _databaseHelper.search(
         isReceived ? 'received_versment' : 'versment',
         isReceived ? montantRecevoir.text : montantEnvoyer.text,
         providerId: widget.item['id'],
       );
+
       frais = double.parse('${data['data']['amount_pay']}');
-      if (!isReceived)
+      if (!isReceived) {
         montantRecevoir.text = '${data['data']['amount_receive']}';
-      else
+      } else {
         montantEnvoyer.text = '${data['data']['amount_receive']}';
-      setState(() {});
-    } else {
-      frais = 0.0;
-      montantEnvoyer.text = '';
-      montantRecevoir.text = '';
-      setState(() {});
+      }
+
+      _hasAmountError = false;
+    } catch (e) {
+      _hasAmountError = true;
+      _amountErrorText = 'Erreur de connexion';
+    } finally {
+      _debounce?.cancel();
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+        });
+      }
     }
   }
 
@@ -111,6 +153,25 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
   _submit() async {
     if (_formKey.currentState!.validate()) {
+      if (montantEnvoyer.text.isEmpty || montantRecevoir.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Veuillez saisir un montant valide'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (_hasAmountError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_amountErrorText),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
       Helper.nextPage(
         context,
         Lock(
@@ -162,6 +223,25 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
   Future<void> _submitVersment() async {
     if (_formKey.currentState!.validate()) {
+      if (montantEnvoyer.text.isEmpty || montantRecevoir.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Veuillez saisir un montant valide'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (_hasAmountError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_amountErrorText),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
       Helper.nextPage(
         context,
         Lock(
@@ -225,6 +305,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     numero = TextEditingController();
     montantEnvoyer = TextEditingController();
     montantRecevoir = TextEditingController();
+    _initializePageData();
   }
 
   @override
@@ -232,10 +313,37 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     compte.dispose();
     firstname.dispose();
     lastname.dispose();
+    _debounce?.cancel();
     numero.dispose();
     montantEnvoyer.dispose();
     montantRecevoir.dispose();
     super.dispose();
+  }
+
+  Future<void> _initializePageData() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingData = true;
+      _isPageReady = false;
+    });
+
+    try {
+      // Pré-charger les données initiales si nécessaire
+      await Future.delayed(const Duration(milliseconds: 100));
+    } catch (e) {
+      debugPrint('Erreur d\'initialisation: $e');
+    } finally {
+      if (mounted) {
+        await Future.delayed(
+          const Duration(milliseconds: 300),
+        ); // Délai minimal pour éviter le flash
+        setState(() {
+          _isLoadingData = false;
+          _isPageReady = true;
+        });
+      }
+    }
   }
 
   @override
@@ -245,6 +353,38 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    if (!_isPageReady) {
+      return Scaffold(
+        appBar: const NavBar(back: true),
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(
+                color: AppColors.purpleColor,
+                strokeWidth: 3,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Chargement...',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Préparation de la recharge ${widget.item['name']}',
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: const NavBar(back: true),
       body: NotificationListener<OverscrollIndicatorNotification>(
@@ -454,29 +594,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               hintText: 'Ex: CI30001',
               maxLength: 5,
               showCounter: true,
-              keyboardType: TextInputType.number,
+              keyboardType: TextInputType.text,
               isRequired: true,
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
                   return 'Le code banque est obligatoire';
                 }
-
-                final cleanValue = value.trim();
-
-                if (cleanValue.length != 5) {
-                  final diff = (cleanValue.length - 5).abs();
-                  if (cleanValue.length < 5) {
-                    return 'Incomplet: il manque $diff chiffre${diff > 1 ? 's' : ''}';
-                  } else {
-                    return 'Trop long: supprimez $diff caractère${diff > 1 ? 's' : ''}';
-                  }
-                }
-
-                // Validation du format : doit commencer par 1, 2 ou 3 (exemples de codes français)
-                if (!RegExp(r'^[1-3]').hasMatch(cleanValue)) {
-                  return 'Le code banque français commence généralement par 1, 2 ou 3';
-                }
-
                 return null;
               },
             ),
@@ -498,18 +621,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                 if (value == null || value.trim().isEmpty) {
                   return 'Le code Guichet est obligatoire';
                 }
-
-                final cleanValue = value.trim();
-
-                if (cleanValue.length != 5) {
-                  final diff = (cleanValue.length - 5).abs();
-                  if (cleanValue.length < 5) {
-                    return 'Incomplet: il manque $diff chiffre${diff > 1 ? 's' : ''}';
-                  } else {
-                    return 'Trop long: supprimez $diff caractère${diff > 1 ? 's' : ''}';
-                  }
-                }
-
                 return null;
               },
             ),
@@ -622,30 +733,40 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             keyboardType: Decimal().keyboardType,
             isRequired: true,
             onChanged: (value) {
+              _debounce?.cancel();
+
               if (value.isEmpty) {
-                setState(() => montantRecevoir.text = '');
+                setState(() {
+                  montantRecevoir.text = '';
+                  frais = 0.0;
+                  _isCalculating = false;
+                  _hasAmountError = false;
+                });
                 return;
               }
 
-              if (widget.item['id'] == 108 ||
-                  widget.item['id'] == 109 ||
-                  widget.item['id'] == 110 ||
-                  widget.item['id'] == 111 ||
-                  widget.item['id'] == 112 ||
-                  widget.item['id'] == 113 ||
-                  widget.item['id'] == 114 ||
-                  widget.item['id'] == 115 ||
-                  widget.item['id'] == 116 ||
-                  widget.item['id'] == 117 ||
-                  widget.item['id'] == 118 ||
-                  widget.item['id'] == 119 ||
-                  widget.item['id'] == 11 ||
-                  widget.item['id'] == 12 ||
-                  widget.item['id'] == 120) {
-                searchVersment();
-              } else {
-                search();
-              }
+              _debounce = Timer(const Duration(milliseconds: 500), () {
+                if (!mounted) return;
+                if (widget.item['id'] == 108 ||
+                    widget.item['id'] == 109 ||
+                    widget.item['id'] == 110 ||
+                    widget.item['id'] == 111 ||
+                    widget.item['id'] == 112 ||
+                    widget.item['id'] == 113 ||
+                    widget.item['id'] == 114 ||
+                    widget.item['id'] == 115 ||
+                    widget.item['id'] == 116 ||
+                    widget.item['id'] == 117 ||
+                    widget.item['id'] == 118 ||
+                    widget.item['id'] == 119 ||
+                    widget.item['id'] == 11 ||
+                    widget.item['id'] == 12 ||
+                    widget.item['id'] == 120) {
+                  searchVersment();
+                } else {
+                  search();
+                }
+              });
             },
             validator: (value) {
               if (value == null || value.isEmpty) {
@@ -656,23 +777,37 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           ),
           const SizedBox(height: 10),
 
-          CustomTextField(
-            controller: montantRecevoir,
-            label: 'Montant à recevoir',
-            readOnly: true,
-            keyboardType: Decimal().keyboardType,
-            onChanged: (value) => value.isEmpty
-                ? setState(() {
-                    montantRecevoir.text = '';
-                    frais = 0.0;
-                  })
-                : search(),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Le champs ne peut pas être vide!';
-              }
-              return null;
-            },
+          Stack(
+            children: [
+              CustomTextField(
+                controller: montantRecevoir,
+                label: 'Montant à recevoir',
+                readOnly: true,
+                keyboardType: Decimal().keyboardType,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Veuillez d\'abord saisir un montant';
+                  }
+                  if (_hasAmountError) {
+                    return _amountErrorText;
+                  }
+                  return null;
+                },
+              ),
+              if (_isCalculating)
+                Positioned(
+                  right: 16,
+                  top: 16,
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.purpleColor,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 24),
 

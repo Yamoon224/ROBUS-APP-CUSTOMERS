@@ -1,4 +1,6 @@
 // ignore_for_file: prefer_typing_uninitialized_variables, curly_braces_in_flow_control_structures
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/db/databaseHelper.dart';
@@ -35,41 +37,47 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   String message = '';
   double frais = 0.0;
   double frais1 = 0.0;
+  bool _isCalculating = false;
+  bool _hasAmountError = false;
+  String _amountErrorText = '';
+  Timer? _debounce;
+  bool _isPageReady = false;
+  bool _isLoadingData = false;
 
   Future<void> search({isReceived = false, String name = ''}) async {
-    if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
-      if (!isReceived) {
-        final data = await _databaseHelper.search(
-          name == 'Robus' ? 'robus' : 'envoi',
-          montantEnvoyer.text,
-          walletId: walletId,
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        frais1 = double.parse('${data['data']['amount_send']}');
-        if (!isReceived)
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        else
-          montantEnvoyer.text = '${data['data']['amount_receive']}';
-        setState(() {});
-      } else {
-        final data = await _databaseHelper.search(
-          name == 'Robus' ? 'received_robus' : 'received_envoi',
-          montantRecevoir.text,
-          walletId: walletId,
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        frais1 = double.parse('${data['data']['amount_send']}');
-        if (!isReceived)
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        else
-          montantEnvoyer.text = '${data['data']['amount_receive']}';
-        setState(() {});
+    setState(() {
+      _isCalculating = true;
+      _hasAmountError = false;
+    });
+
+    _debounce = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) {
+        setState(() => _isCalculating = true);
       }
-    } else {
-      frais = 0.0;
-      montantEnvoyer.text = '';
-      montantRecevoir.text = '';
-      setState(() {});
+    });
+
+    try {
+      final data = await _databaseHelper.search(
+        name == 'Robus' ? 'robus' : 'envoi',
+        montantEnvoyer.text,
+        walletId: walletId,
+      );
+      frais = double.parse('${data['data']['amount_pay']}');
+      frais1 = double.parse('${data['data']['amount_send']}');
+      if (!isReceived) {
+        montantRecevoir.text = '${data['data']['amount_receive']}';
+      } else {
+        montantEnvoyer.text = '${data['data']['amount_receive']}';
+      }
+    } catch (e) {
+      _hasAmountError = true;
+      _amountErrorText = 'Erreur de connexion';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+        });
+      }
     }
   }
 
@@ -77,20 +85,27 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     isReceived = false,
     String name = '',
   }) async {
-    if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
+    setState(() {
+      _isCalculating = true;
+      _hasAmountError = false;
+    });
+
+    _debounce = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) {
+        setState(() => _isCalculating = true);
+      }
+    });
+
+    try {
+      final data = await _databaseHelper.search(
+        'tresort',
+        montantEnvoyer.text,
+        walletId: walletId,
+      );
+      frais = double.parse('${data['data']['amount_pay']}');
+      frais1 = double.parse('${data['data']['amount_send']}');
       if (!isReceived) {
-        final data = await _databaseHelper.search(
-          'tresort',
-          montantEnvoyer.text,
-          walletId: walletId,
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        frais1 = double.parse('${data['data']['amount_send']}');
-        if (!isReceived)
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        else
-          montantEnvoyer.text = '${data['data']['amount_receive']}';
-        setState(() {});
+        montantRecevoir.text = '${data['data']['amount_receive']}';
       } else {
         final data = await _databaseHelper.search(
           'received_tresort',
@@ -103,13 +118,53 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           montantRecevoir.text = '${data['data']['amount_receive']}';
         else
           montantEnvoyer.text = '${data['data']['amount_receive']}';
-        setState(() {});
       }
-    } else {
-      frais = 0.0;
-      montantEnvoyer.text = '';
-      montantRecevoir.text = '';
-      setState(() {});
+    } catch (e) {
+      _hasAmountError = true;
+      _amountErrorText = 'Erreur de connexion';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initializePageData();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _initializePageData() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingData = true;
+      _isPageReady = false;
+    });
+
+    try {
+      await Future.delayed(const Duration(milliseconds: 100));
+    } catch (e) {
+      debugPrint('Erreur d\'initialisation: $e');
+    } finally {
+      if (mounted) {
+        await Future.delayed(
+          const Duration(milliseconds: 300),
+        ); // Délai minimal pour éviter le flash
+        setState(() {
+          _isLoadingData = false;
+          _isPageReady = true;
+        });
+      }
     }
   }
 
@@ -124,6 +179,26 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
+      if (montantEnvoyer.text.isEmpty || montantRecevoir.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Veuillez saisir un montant valide'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (_hasAmountError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_amountErrorText),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
       Helper.nextPage(
         context,
         Lock(
@@ -176,6 +251,26 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
   Future<void> _submitTresort() async {
     if (_formKey.currentState!.validate()) {
+      if (montantEnvoyer.text.isEmpty || montantRecevoir.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Veuillez saisir un montant valide'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (_hasAmountError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_amountErrorText),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
       Helper.nextPage(
         context,
         Lock(
@@ -233,6 +328,38 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    if (!_isPageReady) {
+      return Scaffold(
+        appBar: const NavBar(back: true),
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(
+                color: AppColors.purpleColor,
+                strokeWidth: 3,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Chargement...',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Préparation de la recharge ${widget.item['name']}',
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: const NavBar(back: true),
       body: Container(
@@ -459,19 +586,26 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             keyboardType: Decimal().keyboardType,
             inputFormatters: Decimal().inputFormatters,
             onChanged: (value) {
+              _debounce?.cancel();
+
               if (value.isEmpty) {
                 setState(() {
                   montantRecevoir.text = '';
                   frais = 0.0;
+                  _isCalculating = false;
+                  _hasAmountError = false;
                 });
                 return;
               }
 
-              if (widget.item['name'] == 'Tresort Money') {
-                searchForTresortMoney();
-              } else {
-                search(name: widget.item['name']);
-              }
+              _debounce = Timer(const Duration(milliseconds: 500), () {
+                if (!mounted) return;
+                if (widget.item['name'] == 'Tresort Money') {
+                  searchForTresortMoney();
+                } else {
+                  search(name: widget.item['name']);
+                }
+              });
             },
             validator: (value) {
               if (value == null || value.isEmpty) {
@@ -482,33 +616,37 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           ),
 
           const SizedBox(height: 10),
-
-          CustomTextField(
-            controller: montantRecevoir,
-            label: 'Montant à recevoir',
-            readOnly: true,
-            keyboardType: Decimal().keyboardType,
-            onChanged: (value) {
-              if (value.isEmpty) {
-                setState(() {
-                  montantRecevoir.text = '';
-                  frais = 0.0;
-                });
-                return;
-              }
-
-              if (widget.item['name'] == 'Tresort Money') {
-                searchForTresortMoney();
-              } else {
-                search(name: widget.item['name']);
-              }
-            },
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Le champs ne peut pas être vide!';
-              }
-              return null;
-            },
+          Stack(
+            children: [
+              CustomTextField(
+                controller: montantRecevoir,
+                label: 'Montant à recevoir',
+                readOnly: true,
+                keyboardType: Decimal().keyboardType,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Veuillez d\'abord saisir un montant';
+                  }
+                  if (_hasAmountError) {
+                    return _amountErrorText;
+                  }
+                  return null;
+                },
+              ),
+              if (_isCalculating)
+                Positioned(
+                  right: 16,
+                  top: 16,
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.purpleColor,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 24),
 

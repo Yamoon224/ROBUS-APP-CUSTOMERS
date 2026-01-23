@@ -53,6 +53,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   bool codeIsSend = false;
   bool get _isMoovWithdrawal => widget.item['id'] == 127;
   final excludedIds = [144, 125, 126, 127, 142, 143, 144];
+  bool _isPageReady = false;
+  bool _isLoadingData = false;
 
   Future<void> search({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
@@ -535,12 +537,82 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
+  Future<void> _initializePageData() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingData = true;
+      _isPageReady = false;
+    });
+
+    try {
+      // Pré-charger les données initiales si nécessaire
+      await Future.delayed(const Duration(milliseconds: 100));
+    } catch (e) {
+      debugPrint('Erreur d\'initialisation: $e');
+    } finally {
+      if (mounted) {
+        await Future.delayed(
+          const Duration(milliseconds: 300),
+        ); // Délai minimal pour éviter le flash
+        setState(() {
+          _isLoadingData = false;
+          _isPageReady = true;
+        });
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initializePageData();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final combineProvider = Provider.of<CombineProvider>(context);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+
+    if (!_isPageReady) {
+      return Scaffold(
+        appBar: const NavBar(back: true),
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(
+                color: AppColors.purpleColor,
+                strokeWidth: 3,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Chargement...',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Préparation de la recharge ${widget.item['name']}',
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: const NavBar(back: true),
       body: Container(

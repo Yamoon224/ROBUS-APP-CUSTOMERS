@@ -37,10 +37,7 @@ class Toast {
       duration: const Duration(seconds: 3),
       backgroundColor: AppColors.green.withOpacity(0.98),
       gradient: LinearGradient(
-        colors: [
-          Color(0xFF00C853), 
-          Color(0xFF64DD17),
-        ],
+        colors: [Color(0xFF00C853), Color(0xFF64DD17)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -58,10 +55,7 @@ class Toast {
       duration: const Duration(seconds: 4),
       backgroundColor: AppColors.red.withOpacity(0.98),
       gradient: LinearGradient(
-        colors: [
-          Color(0xFFD32F2F), 
-          Color(0xFFF44336),
-        ],
+        colors: [Color(0xFFD32F2F), Color(0xFFF44336)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -100,10 +94,7 @@ class Toast {
       duration: const Duration(seconds: 3),
       backgroundColor: AppColors.marron.withOpacity(0.98),
       gradient: LinearGradient(
-        colors: [
-          Color(0xFFF57C00), 
-          Color(0xFFFF9800),
-        ],
+        colors: [Color(0xFFF57C00), Color(0xFFFF9800)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -126,7 +117,7 @@ class Toast {
   // Méthode privée pour déclencher la vibration
   Future<void> _triggerVibration(List<int>? pattern) async {
     if (pattern == null) return;
-    
+
     try {
       final hasVibrator = await Vibration.hasVibrator() ?? false;
       if (hasVibrator) {
@@ -365,7 +356,7 @@ class Toast {
   }
 
   void errorToast(
-    BuildContext context, 
+    BuildContext context,
     String message, {
     Duration? duration,
     List<int>? vibrationPattern,
@@ -380,7 +371,7 @@ class Toast {
   }
 
   void infoToast(
-    BuildContext context, 
+    BuildContext context,
     String message, {
     Duration? duration,
     List<int>? vibrationPattern,
@@ -525,42 +516,27 @@ class __AnimatedToastState extends State<_AnimatedToast>
     switch (widget.animationType) {
       case AnimationType.bounce:
         _animation = Tween<double>(begin: 0.3, end: 1.0).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: Curves.elasticOut,
-          ),
+          CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
         );
         break;
       case AnimationType.shake:
         _animation = Tween<double>(begin: -0.05, end: 0.05).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: Curves.easeInOut,
-          ),
+          CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
         );
         break;
       case AnimationType.pulse:
         _animation = Tween<double>(begin: 0.95, end: 1.05).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: Curves.easeInOut,
-          ),
+          CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
         );
         break;
       case AnimationType.slide:
         _animation = Tween<double>(begin: -0.3, end: 0.0).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: Curves.easeOutBack,
-          ),
+          CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
         );
         break;
       default: // scale
         _animation = Tween<double>(begin: 0.8, end: 1.0).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: Curves.easeOutCubic,
-          ),
+          CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
         );
     }
 
@@ -670,6 +646,7 @@ class __AnimatedToastState extends State<_AnimatedToast>
                 const SizedBox(height: 16),
                 // Texte avec effet de brillance
                 ShaderMask(
+                  blendMode: BlendMode.srcIn,
                   shaderCallback: (bounds) {
                     return LinearGradient(
                       colors: [Colors.white, Colors.white.withOpacity(0.9)],
@@ -685,6 +662,7 @@ class __AnimatedToastState extends State<_AnimatedToast>
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.3,
                       height: 1.4,
+                      color: Colors.white, // couleur de base
                     ),
                   ),
                 ),
@@ -742,8 +720,8 @@ extension ToastExtension on BuildContext {
     List<int>? vibrationPattern,
   }) {
     Toast().successToast(
-      this, 
-      message, 
+      this,
+      message,
       duration: duration,
       vibrationPattern: vibrationPattern,
     );
@@ -755,8 +733,8 @@ extension ToastExtension on BuildContext {
     List<int>? vibrationPattern,
   }) {
     Toast().errorToast(
-      this, 
-      message, 
+      this,
+      message,
       duration: duration,
       vibrationPattern: vibrationPattern,
     );
@@ -768,8 +746,8 @@ extension ToastExtension on BuildContext {
     List<int>? vibrationPattern,
   }) {
     Toast().infoToast(
-      this, 
-      message, 
+      this,
+      message,
       duration: duration,
       vibrationPattern: vibrationPattern,
     );
@@ -781,8 +759,8 @@ extension ToastExtension on BuildContext {
     List<int>? vibrationPattern,
   }) {
     Toast().warningToast(
-      this, 
-      message, 
+      this,
+      message,
       duration: duration,
       vibrationPattern: vibrationPattern,
     );
@@ -842,11 +820,8 @@ class _AnimatedRotationState extends State<AnimatedRotation>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      duration: widget.duration,
-      vsync: this,
-    );
-    
+    _controller = AnimationController(duration: widget.duration, vsync: this);
+
     if (widget.repeats) {
       _controller.repeat();
     } else {

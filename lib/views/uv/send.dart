@@ -1,4 +1,6 @@
 // ignore_for_file: prefer_typing_uninitialized_variables, curly_braces_in_flow_control_structures
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -27,29 +29,69 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   TextEditingController montant = TextEditingController();
   TextEditingController montantRecevoir = TextEditingController();
   double frais = 0.0;
+  bool _isCalculating = false;
+  bool _hasAmountError = false;
+  String _amountErrorText = '';
+  Timer? _debounce;
 
   Future<void> search({isReceived = false}) async {
-    if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
+    _debounce?.cancel();
+    _isCalculating = false;
+
+    _debounce = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) {
+        setState(() => _isCalculating = true);
+      }
+    });
+
+    try {
       final data = await _databaseHelper.search(
         isReceived ? 'received_wave' : 'wave',
         isReceived ? montantRecevoir.text : montant.text,
       );
       frais = double.parse('${data['data']['amount_pay']}');
-      if (!isReceived)
+
+      if (!isReceived) {
         montantRecevoir.text = '${data['data']['amount_receive']}';
-      else
+      } else {
         montant.text = '${data['data']['amount_receive']}';
-      setState(() {});
-    } else {
-      frais = 0.0;
-      montant.text = '';
-      montantRecevoir.text = '';
-      setState(() {});
+      }
+
+      _hasAmountError = false;
+    } catch (e) {
+      _hasAmountError = true;
+      _amountErrorText = 'Erreur de connexion';
+    } finally {
+      _debounce?.cancel();
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+        });
+      }
     }
   }
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
+      if (montant.text.isEmpty || montantRecevoir.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Veuillez saisir un montant valide'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (_hasAmountError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_amountErrorText),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
       Helper.nextPage(
         context,
         Lock(

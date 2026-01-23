@@ -542,7 +542,10 @@ class _CommandeCarteState extends State<CommandeCarte> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  FeeRow(label: 'Carte sélectionnée:', value: selected['name']),
+                  FeeRow(label: 'Carte sélectionnée:', value: selected['name'] ,
+                    iconColor: Colors.green,
+                    isTotal: false,
+                    icon: Icons.credit_card_outlined),
                   const SizedBox(height: 8),
                   FeeRow(
                     label: 'Coût de la carte:',

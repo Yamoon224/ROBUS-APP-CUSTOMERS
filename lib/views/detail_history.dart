@@ -48,9 +48,12 @@ class _DetailHistoryState extends State<DetailHistory> {
     final item = widget.item;
     if (item == null) return 'Transaction indisponible';
 
-    final amount = item.amount ?? 0
-        ? (item.amount ?? 0)
-        : (item.amountReceiver ?? item.amount ?? 0);
+    double amountValue = double.tryParse(item.amount?.toString() ?? '') ?? 0;
+
+    double amountReceiverValue =
+        double.tryParse(item.amountReceiver?.toString() ?? '') ?? 0;
+
+    final amount = amountValue > 0 ? amountValue : amountReceiverValue;
 
     final type = item.type ?? 'N/A';
     final devise = item.devise ?? '';
@@ -63,7 +66,6 @@ class _DetailHistoryState extends State<DetailHistory> {
     return '''
 💰 Transaction Robus'
 ━━━━━━━━━━━━━━━━━━
-📊 Type: $type
 💳 Montant: $amount $devise
 📱 Référence: $reference
 📅 Date: $date
