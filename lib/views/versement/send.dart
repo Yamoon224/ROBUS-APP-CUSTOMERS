@@ -451,14 +451,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             CustomTextField(
               controller: bank_code,
               label: 'Code banque',
-              hintText: 'Ex: 30001 (5 chiffres)',
+              hintText: 'Ex: CI30001',
               maxLength: 5,
               showCounter: true,
               keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(5),
-              ],
               isRequired: true,
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {

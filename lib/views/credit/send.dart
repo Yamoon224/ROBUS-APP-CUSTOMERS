@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +7,7 @@ import 'package:robus/helpers/navigate.dart';
 import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
+import 'package:robus/widets/CustomTextField.dart';
 import 'package:robus/widets/custom_payment_button.dart';
 import 'package:robus/widets/fee_row.dart';
 import 'package:robus/widets/solde.dart';
@@ -31,38 +34,61 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   double frais = 0.0;
   double frais1 = 0.0;
   bool _isCalculating = false;
+  bool _hasAmountError = false;
+  String _amountErrorText = '';
+  Timer? _debounce;
 
   Future<void> search({isReceived = false}) async {
-    if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
-      setState(() => _isCalculating = true);
-      try {
-        final data = await _databaseHelper.search(
-          isReceived ? 'received_credit' : 'credit',
-          isReceived ? montantRecevoir.text : montant.text,
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        frais1 = double.parse('${data['data']['amount_send']}');
-        if (!isReceived) {
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        } else {
-          montant.text = '${data['data']['amount_receive']}';
-        }
-      } catch (e) {
-        debugPrint('Erreur lors de la recherche: $e');
-      } finally {
-        setState(() => _isCalculating = false);
+    setState(() {
+      _isCalculating = true;
+      _hasAmountError = false;
+    });
+
+    try {
+      final data = await _databaseHelper.search(
+        isReceived ? 'received_credit' : 'credit',
+        isReceived ? montantRecevoir.text : montant.text,
+      );
+      frais = double.parse('${data['data']['amount_pay']}');
+      frais1 = double.parse('${data['data']['amount_send']}');
+      if (!isReceived) {
+        montantRecevoir.text = '${data['data']['amount_receive']}';
+      } else {
+        montant.text = '${data['data']['amount_receive']}';
       }
-    } else {
-      frais = 0.0;
-      frais1 = 0.0;
-      montant.text = '';
-      montantRecevoir.text = '';
-      setState(() {});
+    } catch (e) {
+      _hasAmountError = true;
+      _amountErrorText = 'Erreur de connexion';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+        });
+      }
     }
   }
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
+      if (montant.text.isEmpty || montantRecevoir.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Veuillez saisir un montant valide'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (_hasAmountError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_amountErrorText),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
       Helper.nextPage(
         context,
         Lock(
@@ -254,225 +280,114 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Numéro de téléphone
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Numéro de téléphone',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: colorScheme.onSurface.withOpacity(0.8),
-                            ),
+                      const SizedBox(height: 20),
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.grey.shade300,
+                            width: 1,
                           ),
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.grey.shade300,
-                                width: 1,
-                              ),
-                            ),
-                            child: TextFormField(
-                              controller: phone,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              decoration: InputDecoration(
-                                hintText: 'Ex: 0650123456',
-                                hintStyle: TextStyle(
-                                  color: Colors.grey.shade500,
-                                ),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 16,
-                                ),
-                                prefixIcon: Container(
-                                  width: 50,
-                                  padding: const EdgeInsets.only(left: 16),
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    '${combineProvider.user['indicative']} ',
-                                    style: TextStyle(
-                                      color: colorScheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Veuillez entrer un numéro';
-                                }
-                                return null;
-                              },
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
+                        child: CustomTextField(
+                          controller: phone,
+                          label: 'Numéro de téléphone',
+                          prefix: '${combineProvider.user['indicative']} ',
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                      
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Veuillez entrer un numéro';
+                            }
+                            return null;
+                          },
+                        ),
                       ),
 
-                      const SizedBox(height: 20),
-
                       // Montant à envoyer
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Montant à envoyer',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurface.withOpacity(0.8),
-                                ),
-                              ),
-                              if (_isCalculating)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 8),
-                                  child: SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: colorScheme.primary,
-                                    ),
-                                  ),
-                                ),
-                            ],
+                      const SizedBox(height: 20),
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.grey.shade300,
+                            width: 1,
                           ),
-                          const SizedBox(height: 8),
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.grey.shade300,
-                                width: 1,
-                              ),
-                            ),
-                            child: TextFormField(
-                              controller: montant,
-                              keyboardType: Decimal().keyboardType,
-                              inputFormatters: Decimal().inputFormatters,
-                              onChanged: (value) => value.isEmpty
-                                  ? setState(() {
-                                      montantRecevoir.text = '';
-                                      frais = 0.0;
-                                    })
-                                  : search(),
-                              decoration: InputDecoration(
-                                hintText: 'Entrez le montant',
-                                hintStyle: TextStyle(
-                                  color: Colors.grey.shade500,
-                                ),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 16,
-                                ),
-                                suffixIcon: Container(
-                                  width: 60,
-                                  padding: const EdgeInsets.only(right: 16),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    combineProvider.currencie,
-                                    style: TextStyle(
-                                      color: colorScheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Veuillez entrer un montant';
-                                }
-                                return null;
+                        ),
+                        child: CustomTextField(
+                          controller: montant,
+                          label: 'Montant à envoyer',
+                          keyboardType: Decimal().keyboardType,
+                          inputFormatters: Decimal().inputFormatters,
+                          onChanged: (value) {
+                            _debounce?.cancel();
+
+                            if (value.isEmpty) {
+                              setState(() {
+                                montantRecevoir.text = '';
+                                frais = 0.0;
+                                _isCalculating = false;
+                                _hasAmountError = false;
+                              });
+                              return;
+                            }
+
+                            _debounce = Timer(
+                              const Duration(milliseconds: 500),
+                              () {
+                                if (!mounted) return;
+                                search();
                               },
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
+                            );
+                          },
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Veuillez entrer un montant';
+                            }
+                            if (_hasAmountError) {
+                              return _amountErrorText;
+                            }
+                            return null;
+                          },
+                        ),
                       ),
 
                       const SizedBox(height: 20),
 
                       // Montant à recevoir
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Stack(
                         children: [
-                          Text(
-                            'Montant à recevoir',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: colorScheme.onSurface.withOpacity(0.8),
-                            ),
+                          CustomTextField(
+                            controller: montantRecevoir,
+                            label: 'Montant à recevoir',
+                            readOnly: true,
+                            keyboardType: Decimal().keyboardType,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Veuillez d\'abord saisir un montant';
+                              }
+                              if (_hasAmountError) {
+                                return _amountErrorText;
+                              }
+                              return null;
+                            },
                           ),
-                          const SizedBox(height: 8),
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.grey.shade300,
-                                width: 1,
+                          if (_isCalculating)
+                            Positioned(
+                              right: 16,
+                              top: 16,
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.purpleColor,
+                                ),
                               ),
                             ),
-                            child: TextFormField(
-                              controller: montantRecevoir,
-                              keyboardType: TextInputType.number,
-                              readOnly: true,
-                              onChanged: (value) => value.isEmpty
-                                  ? setState(() {
-                                      montant.text = '';
-                                      frais = 0.0;
-                                    })
-                                  : search(isReceived: true),
-                              decoration: InputDecoration(
-                                hintText: 'Montant calculé',
-                                hintStyle: TextStyle(
-                                  color: Colors.grey.shade500,
-                                ),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 16,
-                                ),
-                                suffixIcon: Container(
-                                  width: 60,
-                                  padding: const EdgeInsets.only(right: 16),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    combineProvider.currencie,
-                                    style: TextStyle(
-                                      color: Colors.grey.shade600,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              validator: (value) {
-                                if (value!.isEmpty) {
-                                  return 'Champs obligatoire';
-                                }
-                                return null;
-                              },
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                          ),
                         ],
                       ),
 
@@ -484,7 +399,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
                       // Bouton de recharge
                       CustomPaymentButton(
-                        onPressed: _submit,
+                        onPressed: (_isCalculating || _hasAmountError)
+                            ? null
+                            : _submit,
                         label: 'Recharger maintenant',
                         icon: Icons.bolt_rounded,
                       ),
@@ -512,7 +429,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       ),
       child: Column(
         children: [
-
           FeeRow(
             label: "Frais d'operation : ",
             value: '$frais ${combineProvider.currencie}',

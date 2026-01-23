@@ -67,7 +67,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   Future<void> searchForPush({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final data = await _databaseHelper.search(
-        isReceived ? 'received_push' : 'Push',
+        isReceived ? 'received_push' : 'push',
         isReceived ? montantRecevoir.text : montant.text,
         providerId: widget.item['id'],
       );

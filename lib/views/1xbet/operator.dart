@@ -20,7 +20,6 @@ class GameOperatorPage extends StatefulWidget {
 }
 
 class _GameOperatorPageState extends State<GameOperatorPage> {
-  
   final DatabaseHelper _databaseHelper = DatabaseHelper();
   List<Map<String, dynamic>> menuItem = [];
   String _searchQuery = '';
@@ -64,7 +63,6 @@ class _GameOperatorPageState extends State<GameOperatorPage> {
       AccoumpteOneXBet = searchResult['num_acompte']?.toString() ?? '';
 
       _buildMenuItems();
-
     } catch (e, stack) {
       debugPrintStack(stackTrace: stack);
       _buildMenuItems();
@@ -219,7 +217,8 @@ class _GameOperatorPageState extends State<GameOperatorPage> {
                           ),
 
                           // Search bar
-                          if (menuItem.length > 3) // Afficher la barre de recherche seulement si beaucoup d'items
+                          if (menuItem.length >
+                              3) // Afficher la barre de recherche seulement si beaucoup d'items
                             Padding(
                               padding: const EdgeInsets.only(top: 20),
                               child: TextField(
@@ -244,6 +243,60 @@ class _GameOperatorPageState extends State<GameOperatorPage> {
                       ),
                     ),
                   ),
+                  Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.blue.shade200),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline, color: Colors.blue.shade700),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Options disponibles',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.blue.shade800,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              if (IdTransactionOneXBet.isNotEmpty &&
+                                  IdTransactionOneXBet != 'null')
+                                Text(
+                                  '✅ Vous pouvez effectuer des dépôts et retraits 1XBET',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.grey.shade800,
+                                    height: 1.4,
+                                  ),
+                                )
+                              else
+                                Text(
+                                  'ℹ️ Effectuez d\'abord un dépôt pour activer le retrait 1XBET',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.grey.shade800,
+                                    height: 1.4,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -257,9 +310,7 @@ class _GameOperatorPageState extends State<GameOperatorPage> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      CircularProgressIndicator(
-                        color: colorScheme.primary,
-                      ),
+                      CircularProgressIndicator(color: colorScheme.primary),
                       const SizedBox(height: 16),
                       Text(
                         'Chargement des options...',
@@ -272,90 +323,10 @@ class _GameOperatorPageState extends State<GameOperatorPage> {
                 ),
               ),
 
-            if (!_isLoading)
-              SliverToBoxAdapter(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(32),
-                      topRight: Radius.circular(32),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                        offset: const Offset(0, -5),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      // Information sur les options disponibles
-                      Container(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade50,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.blue.shade200),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              color: Colors.blue.shade700,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Options disponibles',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.blue.shade800,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  if (IdTransactionOneXBet.isNotEmpty && IdTransactionOneXBet != 'null')
-                                    Text(
-                                      '✅ Vous pouvez effectuer des dépôts et retraits 1XBET',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.grey.shade800,
-                                        height: 1.4,
-                                      ),
-                                    )
-                                  else
-                                    Text(
-                                      'ℹ️ Effectuez d\'abord un dépôt pour activer le retrait 1XBET',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.grey.shade800,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
             // Résultats de recherche
-            if (!_isLoading && _searchQuery.isNotEmpty && filteredItems.isNotEmpty)
+            if (!_isLoading &&
+                _searchQuery.isNotEmpty &&
+                filteredItems.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -402,9 +373,11 @@ class _GameOperatorPageState extends State<GameOperatorPage> {
                 padding: const EdgeInsets.all(20),
                 sliver: SliverGrid(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: size.width > 600 ? 
-                      (filteredItems.length >= 4 ? 4 : filteredItems.length) : 
-                      (filteredItems.length >= 3 ? 3 : filteredItems.length),
+                    crossAxisCount: size.width > 600
+                        ? (filteredItems.length >= 4 ? 4 : filteredItems.length)
+                        : (filteredItems.length >= 3
+                              ? 3
+                              : filteredItems.length),
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 16,
                     childAspectRatio: 0.75,
@@ -443,7 +416,8 @@ class _GameOperatorPageState extends State<GameOperatorPage> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (IdTransactionOneXBet.isEmpty || IdTransactionOneXBet == 'null')
+                        if (IdTransactionOneXBet.isEmpty ||
+                            IdTransactionOneXBet == 'null')
                           Padding(
                             padding: const EdgeInsets.only(top: 10),
                             child: Text(

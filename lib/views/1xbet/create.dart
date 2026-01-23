@@ -1,4 +1,6 @@
 // ignore_for_file: prefer_typing_uninitialized_variables, curly_braces_in_flow_control_structures, use_build_context_synchronously
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/settings/color.dart';
@@ -13,6 +15,7 @@ import '../../db/databaseHelper.dart';
 import '../../helpers/navigate.dart';
 import '../../providers/combine.dart';
 import '../../widets/lock.dart';
+// ... imports restent les mêmes
 
 class Create1xbet extends StatefulWidget {
   final title;
@@ -34,52 +37,115 @@ class CreatedSubDistributorState extends State<Create1xbet> {
   TextEditingController country = TextEditingController();
   TextEditingController city = TextEditingController();
   double frais = 0.0;
+  double frais1 = 0.0;
   String IdTransactionOneXBet = '';
   String AccoumpteOneXBet = '';
+  String city_robus = '';
+  String street_robus = '';
   bool _isLoading = true;
+  bool _hasExistingAccount = false;
+  bool _hasExistingCity = false;
+  bool _hasExistingCountry = false;
+  bool _isCalculating = false;
+  bool _hasAmountError = false;
+  String _amountErrorText = '';
+  Timer? _debounce;
 
   Future<void> search({isReceived = false}) async {
-    if (amount.text != '' || montantRecevoir.text.isNotEmpty) {
+    setState(() {
+      _isCalculating = true;
+      _hasAmountError = false;
+    });
+
+    try {
       final data = await _databaseHelper.search(
         isReceived ? 'received_1xbet' : '1xbet',
         isReceived ? montantRecevoir.text : amount.text,
       );
-      frais = double.parse('${data['data']['amount_pay']}');
-      if (!isReceived)
+
+      frais1 = double.parse('${data['data']['amount_pay']}');
+
+      if (!isReceived) {
         montantRecevoir.text = '${data['data']['amount_receive']}';
-      else
+      } else {
         amount.text = '${data['data']['amount_receive']}';
-      setState(() {});
-    } else {
-      frais = 0.0;
-      amount.text = '';
-      montantRecevoir.text = '';
-      setState(() {});
+      }
+    } catch (e) {
+      _hasAmountError = true;
+      _amountErrorText = 'Erreur de connexion';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+        });
+      }
     }
   }
 
   Future<void> searchDrawal({isReceived = false}) async {
-    if (amount.text != '' || montantRecevoir.text.isNotEmpty) {
+    setState(() {
+      _isCalculating = true;
+      _hasAmountError = false;
+    });
+
+    try {
       final data = await _databaseHelper.search(
         isReceived ? 'received_1xbet_drawal' : '1xbetDrawal',
         isReceived ? montantRecevoir.text : amount.text,
       );
+
       frais = double.parse('${data['data']['amount_pay']}');
-      if (!isReceived)
+
+      if (!isReceived) {
         montantRecevoir.text = '${data['data']['amount_receive']}';
-      else
+      } else {
         amount.text = '${data['data']['amount_receive']}';
-      setState(() {});
-    } else {
-      frais = 0.0;
-      amount.text = '';
-      montantRecevoir.text = '';
-      setState(() {});
+      }
+    } catch (e) {
+      _hasAmountError = true;
+      _amountErrorText = 'Erreur de connexion';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+        });
+      }
     }
   }
 
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
+      // Vérifier que le compte est valide avant de continuer
+      if (_hasExistingAccount && identifiant.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Veuillez attendre le chargement du compte 1xBet'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+
+      if (amount.text.isEmpty || montantRecevoir.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Veuillez saisir un montant valide'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (_hasAmountError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_amountErrorText),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
       Helper.nextPage(
         context,
         Lock(
@@ -108,10 +174,11 @@ class CreatedSubDistributorState extends State<Create1xbet> {
 
     setState(() {
       _isLoading = true;
+      _hasExistingAccount = false;
+      _hasExistingCity = false;
+      _hasExistingCountry = false;
     });
-
     try {
-      // 1️⃣ Récupération du dashboard
       final dashboardData = await _databaseHelper.getDashboard(context);
       final walletId = dashboardData['wallet_user']['wallet_id'];
 
@@ -122,13 +189,70 @@ class CreatedSubDistributorState extends State<Create1xbet> {
       );
 
       AccoumpteOneXBet = searchResult['num_acompte']?.toString() ?? '';
+      city_robus = searchResult['city_robus']?.toString() ?? '';
+      street_robus = searchResult['street_robus']?.toString() ?? '';
 
-      // ✅ PRÉ-REMPLISSAGE AUTOMATIQUE
       if (AccoumpteOneXBet.isNotEmpty) {
+        _hasExistingAccount = true;
         identifiant.text = AccoumpteOneXBet;
+      }
+
+      if (city_robus.isNotEmpty) {
+        _hasExistingCity = true;
+        city.text = city_robus;
+      }
+
+      if (street_robus.isNotEmpty) {
+        _hasExistingCountry = true;
+        country.text = street_robus;
+      }
+      // ✅ PRÉ-REMPLISSAGE AUTOMATIQUE
+      if (AccoumpteOneXBet.isNotEmpty ||
+          city_robus.isNotEmpty ||
+          street_robus.isNotEmpty) {
+        _hasExistingAccount = true;
+        _hasExistingCity = true;
+        _hasExistingCountry = true;
+        identifiant.text = AccoumpteOneXBet;
+        city.text = city_robus;
+        country.text = street_robus;
+
+        // Afficher un message informatif
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Compte 1xBet trouvé: $AccoumpteOneXBet'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 3),
+            ),
+          );
+        });
+      } else {
+        _hasExistingAccount = false;
+        _hasExistingCity = true;
+        _hasExistingCountry = true;
+        // Pour les retraits, on peut laisser l'utilisateur entrer son ID
+        if (widget.title == 'Retrait 1XBET') {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Aucun compte 1xBet trouvé. Veuillez saisir votre ID manuellement.',
+                ),
+                backgroundColor: Colors.blue,
+                duration: Duration(seconds: 3),
+              ),
+            );
+          });
+        }
       }
     } catch (e, stack) {
       debugPrintStack(stackTrace: stack);
+      // En cas d'erreur, permettre la saisie manuelle
+      _hasExistingAccount = false;
+      _hasExistingAccount = false;
+      _hasExistingCity = false;
+      _hasExistingCountry = false;
     } finally {
       if (mounted) {
         setState(() {
@@ -145,6 +269,7 @@ class CreatedSubDistributorState extends State<Create1xbet> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final imageSend = '${CommonVariable.imgRoute}xbet.png';
+
     return Scaffold(
       appBar: const NavBar(back: true),
       body: Container(
@@ -258,25 +383,56 @@ class CreatedSubDistributorState extends State<Create1xbet> {
                 ),
               ),
 
-              Form(
-                key: _formKey,
-                child: Container(
-                  margin: const EdgeInsets.all(10),
-                  padding: const EdgeInsets.all(10),
+              // Afficher un indicateur de chargement
+              if (_isLoading)
+                Container(
+                  margin: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  child: _buildXbetForm(combineProvider),
+                  child: Column(
+                    children: [
+                      CircularProgressIndicator(color: AppColors.purpleColor),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Recherche de votre compte 1xBet...',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Form(
+                  key: _formKey,
+                  child: Container(
+                    margin: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.08),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: _buildXbetForm(combineProvider),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -290,13 +446,48 @@ class CreatedSubDistributorState extends State<Create1xbet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Indicateur visuel pour le compte existant
+          if (_hasExistingAccount)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.green.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.check_circle,
+                    color: Colors.green.shade600,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Compte 1xBet détecté et pré-rempli',
+                      style: TextStyle(
+                        color: Colors.green.shade800,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
           CustomTextField(
             controller: identifiant,
             keyboardType: TextInputType.text,
-            readOnly: AccoumpteOneXBet.isNotEmpty, // 🔒 verrouillé si existant
+            readOnly: _hasExistingAccount,
             label: widget.title == 'Retrait 1XBET'
                 ? 'ID du compte 1XBET'
                 : 'Identifiant du compte',
+            hintText: _hasExistingAccount
+                ? 'Compte chargé automatiquement'
+                : 'Entrez votre identifiant 1xBet',
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Le champs ne peut pas être vide!';
@@ -326,9 +517,9 @@ class CreatedSubDistributorState extends State<Create1xbet> {
             CustomTextField(
               controller: city,
               label: 'Ville',
-              isRequired: true,
               keyboardType: TextInputType.text,
-              // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              readOnly: _hasExistingCity,
+
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Le champs ne peut pas être vide!';
@@ -340,8 +531,9 @@ class CreatedSubDistributorState extends State<Create1xbet> {
             CustomTextField(
               controller: country,
               label: 'Rue',
-              isRequired: true,
               keyboardType: TextInputType.text,
+              readOnly: _hasExistingCountry,
+
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Le champs ne peut pas être vide!';
@@ -356,7 +548,6 @@ class CreatedSubDistributorState extends State<Create1xbet> {
               label: 'Code demande de retrait',
               isRequired: true,
               keyboardType: TextInputType.text,
-              // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Le champs ne peut pas être vide!';
@@ -373,51 +564,86 @@ class CreatedSubDistributorState extends State<Create1xbet> {
             keyboardType: Decimal().keyboardType,
             isRequired: true,
             onChanged: (value) {
+              _debounce?.cancel();
+
               if (value.isEmpty) {
-                setState(() => montantRecevoir.text = '');
+                setState(() {
+                  montantRecevoir.text = '';
+                  frais = 0.0;
+                  _isCalculating = false;
+                  _hasAmountError = false;
+                });
                 return;
               }
-              if (widget.title == 'Retrait 1XBET') {
-                searchDrawal();
-              } else {
-                search();
-              }
+
+              _debounce = Timer(const Duration(milliseconds: 500), () {
+                if (!mounted) return;
+
+                if (widget.title == 'Retrait 1XBET') {
+                  searchDrawal();
+                } else {
+                  search();
+                }
+              });
             },
+
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Le champs ne peut pas être vide!';
+              }
+              if (_hasAmountError) {
+                return _amountErrorText;
               }
               return null;
             },
           ),
           const SizedBox(height: 10),
 
-          CustomTextField(
-            controller: montantRecevoir,
-            label: 'Montant à recevoir',
-            readOnly: true,
-            keyboardType: Decimal().keyboardType,
-            onChanged: (value) => value.isEmpty
-                ? setState(() {
-                    montantRecevoir.text = '';
-                    frais = 0.0;
-                  })
-                : search(),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Le champs ne peut pas être vide!';
-              }
-              return null;
-            },
+          Stack(
+            children: [
+              CustomTextField(
+                controller: montantRecevoir,
+                label: 'Montant à recevoir',
+                readOnly: true,
+                keyboardType: Decimal().keyboardType,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Veuillez d\'abord saisir un montant';
+                  }
+                  if (_hasAmountError) {
+                    return _amountErrorText;
+                  }
+                  return null;
+                },
+              ),
+              if (_isCalculating)
+                Positioned(
+                  right: 16,
+                  top: 16,
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.purpleColor,
+                    ),
+                  ),
+                ),
+            ],
           ),
+
           const SizedBox(height: 10),
           _buildFeesDetails(combineProvider),
           const SizedBox(height: 24),
 
+          // Désactiver le bouton pendant le chargement
           CustomPaymentButton(
-            onPressed: _submit,
+            onPressed: (_isLoading || _isCalculating || _hasAmountError)
+                ? null
+                : _submit,
             label: 'Recharger maintenant',
             icon: Icons.payment,
+            isLoading: _isCalculating,
           ),
         ],
       ),
@@ -436,7 +662,9 @@ class CreatedSubDistributorState extends State<Create1xbet> {
         children: [
           FeeRow(
             label: "Frais d'operation : ",
-            value: '$frais ${combineProvider.currencie}',
+            value: widget.title == 'Retrait 1XBET'
+                ? '$frais1 ${combineProvider.currencie}'
+                : '$frais1 ${combineProvider.currencie}',
             icon: Icons.request_quote_outlined,
             iconColor: Colors.orange,
           ),

@@ -1,3 +1,5 @@
+// Mettez à jour votre fichier CustomTextField.dart
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:robus/constant.dart';
@@ -8,7 +10,9 @@ class CustomTextField extends StatelessWidget {
   final String label;
   final String prefix;
   final String sufix;
-  final String? hintText; // Ajouté
+  final String? hintText;
+  final Widget? prefixIcon; // Ajouté
+  final Widget? suffixIcon; // Optionnel pour plus de flexibilité
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final FormFieldValidator<String>? validator;
@@ -18,12 +22,12 @@ class CustomTextField extends StatelessWidget {
   final bool readOnly;
   final bool isRequired;
   final bool obscureText;
-  final bool showCounter; // Ajouté
-  final int? maxLength; // Ajouté
+  final bool showCounter; 
+  final int? maxLength; 
   final int? maxLines;
   final int? minLines;
-  final bool enableInteractiveSelection; // Ajouté
-  final TextCapitalization textCapitalization; // Ajouté
+  final bool enableInteractiveSelection; 
+  final TextCapitalization textCapitalization; 
 
   const CustomTextField({
     super.key,
@@ -32,6 +36,8 @@ class CustomTextField extends StatelessWidget {
     this.prefix = '',
     this.sufix = '',
     this.hintText,
+    this.prefixIcon, // Ajouté
+    this.suffixIcon, // Optionnel
     this.keyboardType,
     this.inputFormatters,
     this.validator,
@@ -82,6 +88,8 @@ class CustomTextField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: isRequired ? '$label *' : label,
         hintText: hintText,
+        prefixIcon: prefixIcon, // Utilisé ici
+        suffixIcon: suffixIcon, // Optionnel
         labelStyle: TextStyle(
           color: isRequired ? Colors.red.shade700 : Colors.grey[700],
           fontFamily: 'Roboto',
@@ -119,7 +127,10 @@ class CustomTextField extends StatelessWidget {
           vertical: 16,
         ),
         floatingLabelBehavior: FloatingLabelBehavior.auto,
-        errorMaxLines: 3, // Permet un message d'erreur plus long
+        errorMaxLines: 3,
+        // Ajuster le padding si on a une icône
+        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
       ),
       style: TextStyle(
         color: readOnly ? Colors.grey.shade700 : Colors.black87,
