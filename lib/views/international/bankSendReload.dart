@@ -645,8 +645,6 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
         _image1 = null;
       }
 
-      // Réinitialiser les champs spécifiques
-      phoneBenef.text = '';
       datePiece.text = '';
     });
   }

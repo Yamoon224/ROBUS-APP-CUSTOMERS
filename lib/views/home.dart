@@ -51,6 +51,7 @@ import 'package:robus/views/notification.dart';
 import 'package:robus/views/rechargement/operator.dart';
 import 'package:robus/views/international/operator.dart';
 import 'package:robus/views/reloadUv/operator.dart';
+import 'package:robus/views/reloadUv/send.dart';
 import 'package:robus/views/retrait/operator.dart';
 import 'package:robus/views/versement/operator.dart';
 import 'package:robus/widets/dashboard_isolate.dart';
@@ -765,7 +766,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   imagePath = '${CommonVariable.imgRoute}exchange.png';
                   break;
                 case "Achat UV":
-                  page = ReloadUvOperatorPage(items: _toList(v));
+                  page = SendOperatorPage(item: {"name": "Paystack"});
                   imagePath = '${CommonVariable.imgRoute}reload-uv.png';
                   break;
                 default:

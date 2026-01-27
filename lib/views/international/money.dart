@@ -743,8 +743,6 @@ class _SendMobileMoneyOperatorPageState
         _image1 = null;
       }
 
-      // Réinitialiser les champs spécifiques
-      numberCustomer.text = '';
       datePiece.text = '';
     });
   }

@@ -65,6 +65,44 @@ class DatabaseHelper extends ChangeNotifier {
     } catch (error) {}
   }
 
+ Future<Map<String, dynamic>> initiatePixelInnovPayment({
+    required double amount,
+    required String phone,
+    required String reference,
+    String? metadata,
+    String? callbackUrl,
+  }) async {
+    try {
+      String myUrl = "${apiUrl}pixelInnov/initialize";
+
+      final response = await http.post(
+        Uri.parse(myUrl),
+        headers: {...await getHeader(), 'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'amount': (amount).toInt(),
+          'phone': phone,
+          'reference': reference,
+          // 'metadata': metadata,
+          // if (callbackUrl != null) 'callback_url': callbackUrl,
+        }),
+      );
+
+      status = response.body.contains('errors');
+      var data = json.decode(response.body);
+      if (status) {
+        if (kDebugMode) {
+          print('data : ${data["error"]}');
+        }
+      } else {
+        // return data;
+        return data;
+      }
+
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
   // Dans DatabaseHelper class
   Future<Map<String, dynamic>> initiatePaystackPayment({
     required double amount,
@@ -894,7 +932,7 @@ class DatabaseHelper extends ChangeNotifier {
           ? "${apiUrl}user/search_transaction/$amount"
           : type == 'received_envoi'
           ? "${apiUrl}user/search_transaction_received/$amount"
-          : type == 'Robus'
+          : type == 'robus'
           ? "${apiUrl}user/search_transaction_robus_commission/$walletId/$amount"
           : type == 'received_robus'
           ? "${apiUrl}user/search_transaction_robus_commission_received/$walletId/$amount"

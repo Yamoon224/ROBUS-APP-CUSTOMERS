@@ -57,6 +57,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     });
 
     try {
+
       final data = await _databaseHelper.search(
         name == 'Robus' ? 'robus' : 'envoi',
         montantEnvoyer.text,
@@ -64,6 +65,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       );
       frais = double.parse('${data['data']['amount_pay']}');
       frais1 = double.parse('${data['data']['amount_send']}');
+
       if (!isReceived) {
         montantRecevoir.text = '${data['data']['amount_receive']}';
       } else {
