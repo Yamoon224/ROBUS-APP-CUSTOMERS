@@ -823,6 +823,7 @@ class DatabaseHelper extends ChangeNotifier {
     int providerId,
   ) async {
     try {
+      
       String myUrl = "${apiUrl}user/djamo/store/true";
       var request = http.MultipartRequest('POST', Uri.parse(myUrl));
       request.headers.addAll(await getHeader());
@@ -857,14 +858,14 @@ class DatabaseHelper extends ChangeNotifier {
   }
 
   sendPush(
-    String name,
     String number,
     String fullName,
     dynamic montantEnvoyer,
     int providerId,
   ) async {
     try {
-      String myUrl = "${apiUrl}user/push/store";
+
+      String myUrl = "${apiUrl}user/push/store/false";
       final response = await http.post(
         Uri.parse(myUrl),
         headers: await getHeader(),
@@ -888,6 +889,37 @@ class DatabaseHelper extends ChangeNotifier {
     } catch (error) {}
   }
 
+  sendTransfertDrawal(
+    String name,
+    String number,
+    dynamic montantEnvoyer,
+    int providerId,
+  ) async {
+    try {
+      String myUrl = "${apiUrl}user/transactions/drawal_mooney";
+      final prefs = await SharedPreferences.getInstance();
+      final response = await http.post(
+        Uri.parse(myUrl),
+        headers: await getHeader(),
+        body: {
+          "provider": '$providerId',
+          "amount": '$montantEnvoyer',
+          "phone": number
+        },
+      );
+
+      status = response.body.contains('errors');
+      var data = json.decode(response.body);
+      if (status) {
+        if (kDebugMode) {
+          print('data : ${data["error"]}');
+        }
+      } else {
+        return data;
+      }
+    } catch (error) {}
+  }
+  
   sendPushDrawal(
     String name,
     String number,
@@ -1465,7 +1497,7 @@ class DatabaseHelper extends ChangeNotifier {
 
   sendVirement(
     String phone,
-    int compte,
+    String compte,
     String firstname,
     String lastname,
     dynamic montantEnvoyer,
@@ -1483,7 +1515,7 @@ class DatabaseHelper extends ChangeNotifier {
           "firstname": firstname,
           "lastname": lastname,
           "phone": phone,
-          "number_compte": '$compte',
+          "number_compte": compte,
         },
       );
 

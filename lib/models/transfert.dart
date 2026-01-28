@@ -54,6 +54,7 @@ class TransfertModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
   TransfertModel({
     required this.id,
@@ -111,6 +112,7 @@ class TransfertModel {
     this.choiseType = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -147,6 +149,8 @@ class TransfertModel {
       userReceiverEnvoi: json['name_user_desti'] ?? '',
       userPhoneReceiverEnvoi: json['phone_user_desti'] ?? '',
       numberPhoneEnvoi: json['number_phone'] ?? '',
+      costs: json['frais'] ?? '',
+
       // Facture
       nameFacture: json['name'] ?? '',
       numberDecoderFacture: json['number_decoder'] ?? '',

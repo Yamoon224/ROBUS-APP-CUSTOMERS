@@ -51,6 +51,8 @@ class CommandModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
+  late String amountReceiver;
 
   CommandModel({
     required this.id,
@@ -66,6 +68,7 @@ class CommandModel {
     required this.emailCommand,
     required this.adressCommand,
     required this.reference,
+     this.amountReceiver = '',
     required this.status,
     required this.dateCreated,
     required this.dateTreatment,
@@ -105,6 +108,7 @@ class CommandModel {
     this.choiseType = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -119,6 +123,8 @@ class CommandModel {
       cardIdCommand: json['number_card'] ?? '',
       phoneCommand: json['phone'] ?? '',
       emailCommand: json['email'] ?? '',
+      amountReceiver: json['amount_received'] ?? '',
+      costs: json['frais'] ?? '',
       adressCommand: json['address'] ?? '',
       reference: json['ref_card'] ?? '',
       percent: json['percent_order_card'] ?? '',

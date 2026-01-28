@@ -1160,7 +1160,7 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
           CustomTextField(
             controller: numAccount,
             keyboardType: TextInputType.text,
-            label: 'Numero du compte du bénéficiaire',
+            label: 'Numero IBAN du bénéficiaire',
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Le champs ne peut pas être vide!';
@@ -1203,7 +1203,6 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
               hintText: pieceNumberHint,
               maxLength: pieceNumberMaxLength,
               onChanged: (value) => _search(value),
-              validator: _validatePieceNumber,
             ),
 
           const SizedBox(height: 10),

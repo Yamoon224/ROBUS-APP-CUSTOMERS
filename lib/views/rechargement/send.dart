@@ -911,7 +911,7 @@ Il doit contenir exactement 10 caractères.
 
           if (widget.item['name'] == 'Djamo') ...[
             CustomPaymentButton(
-              onPressed: _submitDjamo,
+              onPressed:  _submitDjamo,
               label: widget.item['name'] == 'Djamo'
                   ? 'Recharger Djamo'
                   : widget.item['name'] == 'Push'
@@ -927,7 +927,7 @@ Il doit contenir exactement 10 caractères.
 
           if (widget.item['name'] != 'Djamo') ...[
             CustomPaymentButton(
-              onPressed: providerName == 'Push' ? _submitPush : _submit,
+              onPressed: widget.item['name'] == 'Push' ? _submitPush : _submit,
               label: widget.item['name'] == 'Djamo'
                   ? 'Recharger Djamo'
                   : widget.item['name'] == 'Push'

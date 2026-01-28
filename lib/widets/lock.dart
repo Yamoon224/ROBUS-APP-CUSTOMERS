@@ -170,7 +170,7 @@ class _LockState extends State<Lock> {
     switch (widget.type) {
       case 'Envoi':
       case 'Transfert Money':
-        return '${widget.montantEnvoyer ?? widget.montantEnvoyerTransfert} ${combineProvider.currencie} à ${widget.name}';
+        return 'Transfert à ${widget.phoneTransfert ?? ""} montant  ${widget.montantEnvoyerTransfert} ${combineProvider.currencie}';
       case 'Facture':
       case 'Transfert Facture':
         return 'Facture ${widget.nameFacture} - ${widget.montantFacture} ${combineProvider.currencie}';
@@ -189,6 +189,14 @@ class _LockState extends State<Lock> {
         return 'Transfert Wave ${widget.montantCredit} ${combineProvider.currencie}';
       case '1XBET':
         return '${widget.type} 1XBET - ${widget.amountGame} ${combineProvider.currencie}';
+      case 'Mooney drawal' ||
+          'Push drawal' ||
+          'Djamo drawal' ||
+          'Tresort drawal':
+        return 'Retrait - ${widget.amountRetrait} ${combineProvider.currencie}';
+
+      // case '1XBET':
+      //   return '${widget.type} 1XBET - ${widget.amountGame} ${combineProvider.currencie}';
       default:
         return 'Transaction ${widget.type}';
     }
@@ -233,6 +241,7 @@ class _LockState extends State<Lock> {
       final code = json.decode(userData)['code'];
 
       if (code != pin) {
+        _pinController.clear();
         Toast().errorToast(context, 'Code PIN incorrect');
         return;
       }
@@ -279,6 +288,17 @@ class _LockState extends State<Lock> {
           );
           break;
 
+        case 'VersmentTwo':
+          data = await _databaseHelper.sendVirement(
+            widget.phoneVirement,
+            widget.numeroCompteVirement,
+            widget.firstnameVirement,
+            widget.lastnameVirement,
+            widget.montantVirement,
+            widget.providerVirementId,
+          );
+          break;
+
         case 'Credit':
           data = await _databaseHelper.sendCredit(
             widget.phoneCredit,
@@ -319,9 +339,9 @@ class _LockState extends State<Lock> {
             widget.providerCommander,
           );
           break;
+
         case 'Push':
           data = await _databaseHelper.sendPush(
-            widget.name,
             widget.phoneEnvoyer,
             widget.fullName,
             widget.montantEnvoyer,
@@ -347,6 +367,15 @@ class _LockState extends State<Lock> {
             widget.fullName,
             widget.rectoCommander,
             widget.montantEnvoyer,
+            widget.providerEnvoiId,
+          );
+          break;
+
+        case 'Mooney drawal':
+          data = await _databaseHelper.sendTransfertDrawal(
+            widget.name,
+            widget.phoneEnvoyer,
+            widget.amountRetrait,
             widget.providerEnvoiId,
           );
           break;
@@ -507,9 +536,12 @@ class _LockState extends State<Lock> {
       }
     } catch (error) {
       if (mounted) {
+        _pinController.clear();
+
         Toast().errorToast(context, 'Une erreur est survenue');
       }
     } finally {
+      _pinController.clear();
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -521,7 +553,7 @@ class _LockState extends State<Lock> {
     final size = MediaQuery.of(context).size;
     final theme = Theme.of(context);
     final combineProvider = Provider.of<CombineProvider>(context);
-   
+
     return Scaffold(
       appBar: const NavBar(back: true),
       body: SafeArea(
@@ -716,6 +748,8 @@ class _LockState extends State<Lock> {
                               if (_pinController.text.length == 4) {
                                 _submit(_pinController.text);
                               } else {
+                                _pinController.clear();
+
                                 Toast().errorToast(
                                   context,
                                   'Veuillez entrer un code PIN valide',

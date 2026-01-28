@@ -71,6 +71,7 @@ class BankSend {
   late String userName;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
 
 
@@ -147,6 +148,7 @@ class BankSend {
     this.userName = '',
     this.balance_before = '',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -169,6 +171,7 @@ class BankSend {
       userCountryDesti: json['country_desti'] ?? '',
       userSwit: json['swit_code'] ?? '',
       userName: json['name'] ?? '',
+      costs: json['frais'] ?? '',
       userPhoneSenderEnvoi: json['phone_user_send'] ?? '',
       amountReceiver: json['amount_received'] ?? '',
       imageCard: json['image'] ?? '',

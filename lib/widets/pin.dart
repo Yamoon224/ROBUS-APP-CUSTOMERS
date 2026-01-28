@@ -127,6 +127,7 @@ class _PinState extends State<Pin> {
     } catch (error) {
       _showErrorState('Erreur lors de la vérification');
       debugPrint('PIN Error: $error');
+        _pinController.clear();
     }
   }
 

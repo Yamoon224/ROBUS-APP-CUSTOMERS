@@ -51,6 +51,7 @@ class RechargeModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
   RechargeModel({
     required this.id,
@@ -105,6 +106,7 @@ class RechargeModel {
     this.choiseType = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -121,6 +123,7 @@ class RechargeModel {
       devise: json['devise'] ?? '',
       numCarteRechargement: json['num_carte'] ?? '',
       status: json['status'] ?? '',
+      costs: json['frais'] ?? '',
       choiseType: json['choose_transaction'] ?? 'Transfert',
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',

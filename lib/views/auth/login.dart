@@ -74,10 +74,6 @@ class _LoginPageState extends State<LoginPage> {
 
       // Vérifier les types de biométrie disponibles
       _availableBiometrics = await _localAuth.getAvailableBiometrics();
-
-      print('Biométrie supportée: $_supportsBiometrics');
-      print('Types disponibles: $_availableBiometrics');
-
       // Vérifier s'il existe des identifiants stockés
       _storedPhone = await _secureStorage.read(key: 'user_phone');
       _storedPin = await _secureStorage.read(key: 'user_pin');
@@ -293,6 +289,7 @@ class _LoginPageState extends State<LoginPage> {
           }
         }
       } else {
+         _phoneController.clear();
         Toast().errorToast(context, data['message']);
       }
     } catch (e) {

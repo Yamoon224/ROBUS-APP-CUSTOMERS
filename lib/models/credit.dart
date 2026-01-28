@@ -51,6 +51,7 @@ class CreditModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
   CreditModel({
     required this.id,
@@ -105,6 +106,7 @@ class CreditModel {
     this.choiseType = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -119,6 +121,7 @@ class CreditModel {
       reference: json['Reference'] ?? '',
       phoneCredit: json['phone'] ?? '',
       devise: json['devise'] ?? '',
+      costs: json['frais'] ?? '',
       status: json['status'] ?? '',
       choiseType: json['choose_transaction'] ?? 'Transfert',
       dateCreated: json['date_created'] ?? '',

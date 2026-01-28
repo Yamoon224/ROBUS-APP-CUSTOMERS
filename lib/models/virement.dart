@@ -51,6 +51,7 @@ class VirementModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
   VirementModel({
     required this.id,
@@ -105,6 +106,7 @@ class VirementModel {
     this.choiseType = '',
     this.balance_before = '',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -124,6 +126,7 @@ class VirementModel {
       numberCompteVersement: json['number_compte'] ?? '',
       devise: json['devise'] ?? '',
       status: json['status'] ?? '',
+      costs: json['frais'] ?? '',
       choiseType: json['choose_transaction'] ?? 'Tranfert',
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',

@@ -61,6 +61,7 @@ class DjamoModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
 
   DjamoModel({
@@ -126,6 +127,8 @@ class DjamoModel {
     this.phoneCredit = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
+
   });
 
   factory DjamoModel.fromJson(Map<String, dynamic> json) {
@@ -146,6 +149,7 @@ class DjamoModel {
       reference: json['Reference'] ?? '',
       description: json['description'] ?? '',
       percent: json['with_cost_percent'] ?? '',
+      costs: json['frais'] ?? '',
       numberDecoder: json['number_decoder'] ?? '',
       idInvoice: json['choose_transaction'] ?? '',
       choiseType: json['choose_transaction'] ?? '',

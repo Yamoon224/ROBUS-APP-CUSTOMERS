@@ -50,6 +50,7 @@ class CommissionModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
   CommissionModel({
     required this.id,
@@ -103,6 +104,7 @@ class CommissionModel {
     this.choiseType = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
 
   });
@@ -116,6 +118,8 @@ class CommissionModel {
       type: json['type'] ?? '',
       status: json['status'] ?? '',
       devise: json['devise'] ?? '',
+      costs: json['frais'] ?? '',
+
       choiseType: json['choose_transaction'] ?? 'Commission',
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',

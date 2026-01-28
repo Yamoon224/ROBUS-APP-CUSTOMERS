@@ -768,31 +768,6 @@ class _SendMobileMoneyOperatorPageState
     }
   }
 
-  String? _validatePieceNumber(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Ce champ est obligatoire';
-    }
-
-    final cleanValue = value.trim().toUpperCase();
-
-    // Validation spécifique selon le type de pièce
-    switch (selectedPieceTypeValue) {
-      case CommonVariable.cni:
-        if (cleanValue.length < 11 || cleanValue.length > 13) {
-          return 'La CNI doit contenir entre 11 et 13 caractères';
-        }
-
-        break;
-
-      case CommonVariable.passeport:
-        if (!RegExp(r'^[A-Z]{1,2}\d{6,7}$').hasMatch(cleanValue)) {
-          return 'Format: 1-2 lettres suivies de 6-7 chiffres (ex: AB123456)';
-        }
-        break;
-    }
-
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1203,6 +1178,20 @@ class _SendMobileMoneyOperatorPageState
               },
             ),
             const SizedBox(height: 12),
+
+            CustomTextField(
+              controller: nameReceiver,
+              keyboardType: TextInputType.text,
+              label: 'Nom et prénoms du bénéficiaire',
+              onChanged: (value) => _search(value),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Le champs ne peut pas être vide!';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
           ],
 
           if (widget.item['name'] == 'Remittance Money') ...[
@@ -1299,7 +1288,6 @@ class _SendMobileMoneyOperatorPageState
               hintText: pieceNumberHint,
               maxLength: pieceNumberMaxLength,
               onChanged: (value) => _search(value),
-              validator: _validatePieceNumber,
             ),
           const SizedBox(height: 12),
           if (widget.item['name'] != 'ROBUS' && selectedPieceTypeValue != null)

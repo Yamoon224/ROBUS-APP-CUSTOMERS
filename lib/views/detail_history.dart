@@ -128,7 +128,7 @@ Téléchargez Robus pour gérer vos finances facilement!
       case 'failed':
         return 'Échoué';
       case 'error':
-        return 'Erreur';
+        return 'Échoué';
       case 'abandoned':
         return 'Annulé';
       case 'cancelled':
@@ -301,9 +301,12 @@ Téléchargez Robus pour gérer vos finances facilement!
     final String prefix =
         isReceiverDepot ||
             widget.item.provider == "Paystack" ||
-            widget.item.provider == "Paystack"
+            widget.item.provider == "Paystack" ||
+             widget.item.status == "ERROR" ||
+             widget.item.status == "error" 
         ? '+'
         : '-';
+      
 
     String amountText;
     String subTitle;
@@ -351,6 +354,7 @@ Téléchargez Robus pour gérer vos finances facilement!
               ),
             ),
             const SizedBox(height: 8),
+
             Text(
               '$prefix $amountText',
               style: TextStyle(
@@ -415,7 +419,7 @@ Téléchargez Robus pour gérer vos finances facilement!
         if (isWithdraw) {
           title = 'Montant retiré';
         } else if (isIncoming) {
-          title = 'Montant reçu';
+          title = 'Montant envoyé';
         } else if (widget.item.provider == '1XBET' ||
             widget.item.provider == 'UV Wave') {
           title = widget.item.type;
@@ -535,6 +539,15 @@ Téléchargez Robus pour gérer vos finances facilement!
           ),
         );
       }
+
+      details.add(
+        _buildInfoCard(
+          title: 'Frais',
+          value: widget.item.costs.isNotEmpty ? widget.item.costs : "",
+          icon: Icons.account_balance_wallet,
+          iconColor: CommonVariable.color,
+        ),
+      );
     }
 
     if (!commissionTypes.contains(widget.item.type)) {
@@ -673,7 +686,7 @@ Téléchargez Robus pour gérer vos finances facilement!
           info,
           'Pays destinataire',
           widget.item.userCountryDesti,
-          Icons.public, // globe pour pays
+          Icons.public,
           iconColor: Colors.orange,
         );
       }

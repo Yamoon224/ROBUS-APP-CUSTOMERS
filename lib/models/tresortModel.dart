@@ -60,6 +60,7 @@ class TresortModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
   TresortModel({
     required this.id,
@@ -123,6 +124,7 @@ class TresortModel {
     this.choiseType = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -147,6 +149,7 @@ class TresortModel {
       idInvoice: json['choose_transaction'] ?? 'Transfert',
       choiseType: json['choose_transaction'] ?? 'Transfert',
       offer: json['offer'] ?? '',
+      costs: json['frais'] ?? '',
       numberContract: json['number_contract'] ?? '',
       numberPhoneEnvoi: json['phone'] ?? '',
       paiementChoixPhone: json['paiementChoix_phone'] ?? '',

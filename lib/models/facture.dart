@@ -19,6 +19,8 @@ class FactureModel {
   late String dateCreated;
   late String dateTreatment;
   late String solde;
+  late String amountReceiver;
+
   // Command
   late String cardIdCommand;
   late String phoneCommand;
@@ -53,6 +55,8 @@ class FactureModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
+
 
   FactureModel({
     required this.id,
@@ -70,6 +74,7 @@ class FactureModel {
     required this.numberPhoneFacture,
     required this.paiementChoixPhone,
     required this.factureChoixType,
+    this.amountReceiver = '',
     required this.devise,
     required this.status,
     required this.dateCreated,
@@ -109,6 +114,7 @@ class FactureModel {
     this.choiseType = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -122,6 +128,8 @@ class FactureModel {
       reference: json['Reference'] ?? '',
       description: json['description'] ?? '',
       percent: json['payment_cost_percent'] ?? '',
+      costs: json['frais'] ?? '',
+      amountReceiver: json['amount_received'] ?? '',
       numberDecoderFacture: json['number_decoder'] ?? '',
       idInvoiceFacture: json['id_invoice'] ?? '',
       offerFacture: json['offer'] ?? '',

@@ -60,6 +60,7 @@ class EnvoiModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
   EnvoiModel({
     required this.id,
@@ -123,6 +124,7 @@ class EnvoiModel {
     this.choiseType = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
 
   });
@@ -147,6 +149,7 @@ class EnvoiModel {
       numberDecoder: json['number_decoder'] ?? '',
       idInvoice: json['id_invoice'] ?? '',
       offer: json['offer'] ?? '',
+      costs: json['frais'] ?? '',
       choiseType: json['choose_transaction'] ?? 'Transfert',
       numberContract: json['number_contract'] ?? '',
       numberPhoneEnvoi: json['number_phone'] ?? '',

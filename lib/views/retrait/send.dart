@@ -228,15 +228,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  bool _isAmountInRange(String amount) {
-    try {
-      final amountValue = double.tryParse(amount.replaceAll(',', '.'));
-      if (amountValue == null) return false;
-      return amountValue >= 100000 && amountValue <= 2000000;
-    } catch (e) {
-      return false;
-    }
-  }
+
 
   Future<void> _search(String search) async {
     setState(() => walletId = search);
@@ -277,7 +269,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               montantEnvoyer: null,
               providerEnvoiId: null,
               nameFacture: null,
-              identifiantFacture: pieceTypeController.text,
+              identifiantFacture: null,
               montantFacture: null,
               offreFacture: null,
               typeChoixFacture: null,
@@ -293,7 +285,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               lastnameVirement: null,
               montantVirement: null,
               providerVirementId: null,
-              identifiantRechargement: pieceNumberController.text,
+              identifiantRechargement: null,
               montantRechargement: null,
               nomRechargement: null,
               providerRechargementId: null,
@@ -335,7 +327,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           providerEnvoiId: widget.item['id'],
           nameFacture: null,
           fullName: name.text,
-          identifiantFacture: pieceTypeController.text,
+          identifiantFacture: null,
           montantFacture: null,
           offreFacture: null,
           typeChoixFacture: null,
@@ -350,7 +342,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           lastnameVirement: null,
           montantVirement: null,
           providerVirementId: null,
-          identifiantRechargement: pieceNumberController.text,
+          identifiantRechargement: null,
           montantRechargement: null,
           nomRechargement: null,
           providerRechargementId: null,
@@ -389,7 +381,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           montantEnvoyer: montant.text,
           providerEnvoiId: widget.item['id'],
           nameFacture: null,
-          identifiantFacture: pieceTypeController.text,
+          identifiantFacture: null,
           montantFacture: null,
           offreFacture: null,
           typeChoixFacture: null,
@@ -405,7 +397,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           lastnameVirement: null,
           montantVirement: null,
           providerVirementId: null,
-          identifiantRechargement: pieceNumberController.text,
+          identifiantRechargement: null,
           montantRechargement: null,
           nomRechargement: null,
           providerRechargementId: null,
@@ -446,7 +438,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           montantEnvoyer: montant.text,
           providerEnvoiId: widget.item['id'],
           nameFacture: null,
-          identifiantFacture: pieceTypeController.text,
+          identifiantFacture: null,
           montantFacture: null,
           offreFacture: null,
           typeChoixFacture: null,
@@ -462,7 +454,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           lastnameVirement: null,
           montantVirement: null,
           providerVirementId: null,
-          identifiantRechargement: pieceNumberController.text,
+          identifiantRechargement: null,
           montantRechargement: null,
           nomRechargement: null,
           providerRechargementId: null,
@@ -497,7 +489,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           montantEnvoyer: montant.text,
           providerEnvoiId: widget.item['id'],
           nameFacture: null,
-          identifiantFacture: pieceTypeController.text,
+          identifiantFacture: null,
           montantFacture: null,
           offreFacture: null,
           typeChoixFacture: null,
@@ -513,7 +505,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           lastnameVirement: null,
           montantVirement: null,
           providerVirementId: null,
-          identifiantRechargement: pieceNumberController.text,
+          identifiantRechargement: null,
           montantRechargement: null,
           nomRechargement: null,
           providerRechargementId: null,
@@ -900,22 +892,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             const SizedBox(height: 12),
           ],
 
-          if (widget.item['id'] != 128) ...[
-            CustomTextField(
-              controller: name,
-              label: 'Nom & Prénom',
-              isRequired: true,
-              keyboardType: TextInputType.text,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Ce champ est obligatoire !';
-                }
-                return null;
-              },
-            ),
-
-            const SizedBox(height: 12),
-          ],
 
           // --- IMAGE QR (ID:142) ---
           if (widget.item['id'] == 142) ...[
@@ -945,7 +921,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                   });
                   return;
                 }
-                _showPieceFields = _isAmountInRange(value);
                 searchMoney();
               },
 
@@ -969,9 +944,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               inputFormatters: Decimal().inputFormatters,
               onEditingComplete: () {
                 if (montant.text.isNotEmpty) {
-                  setState(() {
-                    _showPieceFields = _isAmountInRange(montant.text);
-                  });
+                 
                   search(name: widget.item['name']);
                 }
               },
@@ -1002,9 +975,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               inputFormatters: Decimal().inputFormatters,
               onEditingComplete: () {
                 if (montant.text.isNotEmpty) {
-                  setState(() {
-                    _showPieceFields = _isAmountInRange(montant.text);
-                  });
+                 
                   search(name: widget.item['name']);
                 }
               },
@@ -1017,9 +988,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                   });
                   return;
                 }
-
-                _showPieceFields = _isAmountInRange(value);
-
                 if (widget.item['id'] == 142) {
                   searchForDjamo();
                 } else if (widget.item['id'] == 143) {
@@ -1027,9 +995,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                 } else if (widget.item['id'] == 144) {
                   searchForTresortMoney();
                 } else {
-                  setState(() {
-                    _showPieceFields = _isAmountInRange(value);
-                  });
+                 
                   search();
                 }
               },

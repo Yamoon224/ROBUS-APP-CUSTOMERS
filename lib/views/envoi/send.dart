@@ -652,13 +652,17 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           ),
           const SizedBox(height: 24),
 
-          if (widget.item['name'] == 'Tresort Money')
+          if (widget.item['name'] == 'Tresort Money') ... [
+             _buildFeesTresortDetails(combineProvider),
+              const SizedBox(height: 32),
+          ],
             // Détails des frais
-            _buildFeesTresortDetails(combineProvider),
 
-          _buildFeesDetails(combineProvider),
+          if (widget.item['name'] != 'Tresort Money') ... [
+                    _buildFeesDetails(combineProvider),
 
-          const SizedBox(height: 32),
+              const SizedBox(height: 32),
+          ],
 
           // Bouton de paiement
           CustomPaymentButton(

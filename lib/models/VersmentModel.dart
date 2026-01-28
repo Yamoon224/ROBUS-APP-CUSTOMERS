@@ -64,6 +64,7 @@ class VersmentModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
   VersmentModel({
     required this.id,
@@ -131,6 +132,7 @@ class VersmentModel {
     this.choiseType = '',
     this.balance_before = '',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -158,6 +160,7 @@ class VersmentModel {
       numberContract: json['guichet_code'] ?? '',
       numberPhoneEnvoi: json['phone'] ?? '',
       choiseType: json['choose_transaction'] ?? 'Transfert',
+      costs: json['frais'] ?? '',
 
       numberAccompte: json['num_accompte'] ?? '',
       bankCode: json['bank_code'] ?? '',

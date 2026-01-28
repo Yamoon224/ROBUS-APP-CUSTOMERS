@@ -60,6 +60,7 @@ class UvModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
+  late String costs;
 
   UvModel({
     required this.id,
@@ -123,6 +124,7 @@ class UvModel {
     this.choiseType = '',
     this.balance_before = '',
     this.amount_solde_before_drawal = '',
+    this.costs = ''
 
   });
 
@@ -146,6 +148,7 @@ class UvModel {
       numberDecoder: json['number_decoder'] ?? '',
       idInvoice: json['id_invoice'] ?? '',
       offer: json['offer'] ?? '',
+      costs: json['frais'] ?? '',
       choiseType: json['choose_transaction'] ?? 'Transfert',
       numberContract: json['number_contract'] ?? '',
       numberPhoneEnvoi: json['number_phone'] ?? '',

@@ -47,9 +47,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   bool _hasAmountError = false;
   String _amountErrorText = '';
   Timer? _debounce;
- bool _isPageReady = false;
+  bool _isPageReady = false;
   bool _isLoadingData = false;
-  
+
   Future<void> search({isReceived = false}) async {
     _debounce?.cancel();
     _isCalculating = false;
@@ -255,6 +255,79 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           bankCode: bank_code.text,
           guichetCode: guichet_code.text,
           numeberAuthers: num_authers.text,
+          identifiantFacture: null,
+          montantFacture: null,
+          offreFacture: null,
+          typeChoixFacture: null,
+          providerFactureId: null,
+          phoneTransfert: null,
+          montantEnvoyerTransfert: null,
+          countryTransfertId: null,
+          providerTransfertId: null,
+          phoneVirement: '$indicatif${numero.text}',
+          numeroCompteVirement: compte.text,
+          firstnameVirement: firstname.text,
+          lastnameVirement: lastname.text,
+          montantVirement: montantEnvoyer.text,
+          providerVirementId: widget.item['id'],
+          identifiantRechargement: null,
+          montantRechargement: null,
+          nomRechargement: null,
+          providerRechargementId: null,
+          numeroCommander: null,
+          emailCommander: null,
+          addressCommander: null,
+          rectoCommander: null,
+          versoCommander: null,
+          providerCommander: null,
+          phoneCredit: null,
+          montantCredit: null,
+          providerCreditId: null,
+          countryCommanderId: null,
+          countryCreditId: null,
+          countryEnvoyerId: null,
+          countryFactureId: null,
+          countryRechargementId: null,
+          countryVirementId: null,
+        ),
+      );
+    }
+  }
+
+  Future<void> _submitVersement() async {
+    if (_formKey.currentState!.validate()) {
+      if (montantEnvoyer.text.isEmpty || montantRecevoir.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Veuillez saisir un montant valide'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (_hasAmountError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_amountErrorText),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+      Helper.nextPage(
+        context,
+        Lock(
+          img: widget.item['image'] ?? '',
+          name: widget.item['name'],
+          type: 'VersmentTwo',
+          phoneEnvoyer: null,
+          montantEnvoyer: null,
+          providerEnvoiId: null,
+          nameFacture: null,
+          bankCode: null,
+          guichetCode: null,
+          numeberAuthers: null,
           identifiantFacture: null,
           montantFacture: null,
           offreFacture: null,
@@ -519,7 +592,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                         ),
                       ],
                     ),
-                    child: _buildVersementForm(combineProvider),
+                    child: widget.item['id'] != 11
+                        ? _buildVersementForm(combineProvider)
+                        : _buildVirementForm(combineProvider),
                   ),
                 ),
               ],
@@ -559,9 +634,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               maxLength: 12,
               keyboardType: TextInputType.text,
               inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                  RegExp(r'[A-Z0-9]'),
-                ), // Uniquement majuscules et chiffres
+                FilteringTextInputFormatter.allow(RegExp(r'[A-Z0-9]')),
                 LengthLimitingTextInputFormatter(12),
               ],
               isRequired: true,
@@ -868,6 +941,174 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                     widget.item['id'] == 120
                 ? _submitVersment
                 : _submit,
+            label: 'Recharger maintenant',
+            icon: Icons.payment,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVirementForm(CombineProvider combineProvider) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CustomTextField(
+            controller: compte,
+            label: 'N° du compte',
+            hintText: 'Ex: AB1234567890',
+            maxLength: 12,
+            keyboardType: TextInputType.text,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[A-Z0-9]')),
+              LengthLimitingTextInputFormatter(12),
+            ],
+            isRequired: true,
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Veuillez saisir le numéro de compte';
+              }
+
+              final cleanValue = value.replaceAll(' ', '').toUpperCase();
+
+              if (cleanValue.length != 12) {
+                return 'Le numéro de compte doit contenir exactement 12 caractères\n(actuellement: ${cleanValue.length})';
+              }
+
+              return null;
+            },
+            onChanged: (value) {
+              // Optionnel : formater en temps réel
+              if (value.length <= 12) {
+                setState(() {
+                  // Mettre à jour l'affichage si nécessaire
+                });
+              }
+            },
+          ),
+
+          const SizedBox(height: 15),
+
+          CustomTextField(
+            controller: firstname,
+            label: 'Nom',
+            keyboardType: TextInputType.text,
+            // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Le champs ne peut pas être vide!';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 15),
+
+          CustomTextField(
+            controller: lastname,
+            label: 'Prénom',
+            keyboardType: TextInputType.text,
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Le champs ne peut pas être vide!';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 15),
+
+          CustomTextField(
+            controller: numero,
+            label: 'Numéro de téléphone',
+            isRequired: true,
+            keyboardType: TextInputType.number,
+            prefix: '${combineProvider.user['indicative']} ',
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Le champs ne peut pas être vide!';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 15),
+
+          CustomTextField(
+            controller: montantEnvoyer,
+            label: 'Montant à envoyer ${combineProvider.currencie}',
+            keyboardType: Decimal().keyboardType,
+            isRequired: true,
+            onChanged: (value) {
+              _debounce?.cancel();
+
+              if (value.isEmpty) {
+                setState(() {
+                  montantRecevoir.text = '';
+                  frais = 0.0;
+                  _isCalculating = false;
+                  _hasAmountError = false;
+                });
+                return;
+              }
+
+              _debounce = Timer(const Duration(milliseconds: 500), () {
+                if (!mounted) return;
+                search();
+              });
+            },
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Le champs ne peut pas être vide!';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 10),
+
+          Stack(
+            children: [
+              CustomTextField(
+                controller: montantRecevoir,
+                label: 'Montant à recevoir',
+                readOnly: true,
+                keyboardType: Decimal().keyboardType,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Veuillez d\'abord saisir un montant';
+                  }
+                  if (_hasAmountError) {
+                    return _amountErrorText;
+                  }
+                  return null;
+                },
+              ),
+              if (_isCalculating)
+                Positioned(
+                  right: 16,
+                  top: 16,
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.purpleColor,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          _buildFeesDetails(combineProvider),
+
+          const SizedBox(height: 32),
+
+          CustomPaymentButton(
+            onPressed: _submitVersement,
             label: 'Recharger maintenant',
             icon: Icons.payment,
           ),

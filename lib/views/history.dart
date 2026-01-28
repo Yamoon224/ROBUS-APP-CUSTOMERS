@@ -195,7 +195,7 @@ class _HistoryPageState extends State<HistoryPage> {
       case 'failed':
         return 'Échoué';
       case 'error':
-        return 'Erreur';
+        return 'Échoué';
       case 'abandoned':
         return 'Annulé';
       case 'cancelled':
