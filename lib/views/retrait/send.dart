@@ -228,8 +228,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-
-
   Future<void> _search(String search) async {
     setState(() => walletId = search);
 
@@ -427,6 +425,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         Toast().errorToast(context, 'Veuillez ajouter les photos de la carte');
         return;
       }
+
       Helper.nextPage(
         context,
         Lock(
@@ -558,6 +557,13 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   @override
   void initState() {
     super.initState();
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+    final firstName = combineProvider.user['firstname'] ?? '';
+    final lastName = combineProvider.user['lastname'] ?? '';
+    name = TextEditingController(text: '$firstName $lastName'.trim());
     _initializePageData();
   }
 
@@ -871,6 +877,21 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               },
             ),
             const SizedBox(height: 12),
+            CustomTextField(
+              controller: name
+                ..text = widget.item['name'] == 'Robus' ? wallet : name.text,
+              readOnly: true,
+              label: 'Nom & Prénom',
+              isRequired: true,
+              keyboardType: TextInputType.text,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Ce champ est obligatoire !';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
           ],
 
           if (widget.item['id'] == 128) ...[
@@ -891,7 +912,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
             const SizedBox(height: 12),
           ],
-
 
           // --- IMAGE QR (ID:142) ---
           if (widget.item['id'] == 142) ...[
@@ -944,7 +964,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               inputFormatters: Decimal().inputFormatters,
               onEditingComplete: () {
                 if (montant.text.isNotEmpty) {
-                 
                   search(name: widget.item['name']);
                 }
               },
@@ -975,7 +994,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               inputFormatters: Decimal().inputFormatters,
               onEditingComplete: () {
                 if (montant.text.isNotEmpty) {
-                 
                   search(name: widget.item['name']);
                 }
               },
@@ -995,7 +1013,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                 } else if (widget.item['id'] == 144) {
                   searchForTresortMoney();
                 } else {
-                 
                   search();
                 }
               },

@@ -87,6 +87,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
+  bool get _isAmountMessage {
+    if (montantRecevoir.text.isEmpty) return true;
+
+    return double.tryParse(montantRecevoir.text.replaceAll(',', '.')) == null;
+  }
+
   Future<void> searchVersment({isReceived = false}) async {
     _debounce?.cancel();
     _isCalculating = false;
@@ -923,25 +929,28 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           ],
 
           CustomPaymentButton(
-            onPressed:
-                widget.item['id'] == 108 ||
-                    widget.item['id'] == 109 ||
-                    widget.item['id'] == 110 ||
-                    widget.item['id'] == 111 ||
-                    widget.item['id'] == 112 ||
-                    widget.item['id'] == 113 ||
-                    widget.item['id'] == 114 ||
-                    widget.item['id'] == 115 ||
-                    widget.item['id'] == 116 ||
-                    widget.item['id'] == 117 ||
-                    widget.item['id'] == 118 ||
-                    widget.item['id'] == 119 ||
-                    widget.item['id'] == 11 ||
-                    widget.item['id'] == 12 ||
-                    widget.item['id'] == 120
+            onPressed: (_isAmountMessage)
+                ? null
+                : widget.item['id'] == 108 ||
+                      widget.item['id'] == 109 ||
+                      widget.item['id'] == 110 ||
+                      widget.item['id'] == 111 ||
+                      widget.item['id'] == 112 ||
+                      widget.item['id'] == 113 ||
+                      widget.item['id'] == 114 ||
+                      widget.item['id'] == 115 ||
+                      widget.item['id'] == 116 ||
+                      widget.item['id'] == 117 ||
+                      widget.item['id'] == 118 ||
+                      widget.item['id'] == 119 ||
+                      widget.item['id'] == 11 ||
+                      widget.item['id'] == 12 ||
+                      widget.item['id'] == 120
                 ? _submitVersment
                 : _submit,
-            label: 'Recharger maintenant',
+            label: _isAmountMessage
+                ? 'Montant invalide'
+                : 'Recharger maintenant',
             icon: Icons.payment,
           ),
         ],

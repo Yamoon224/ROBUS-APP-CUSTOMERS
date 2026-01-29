@@ -66,7 +66,6 @@ class CreatedSubDistributorState extends State<Create1xbet> {
       );
 
       frais1 = double.parse('${data['data']['amount_pay']}');
-
       if (!isReceived) {
         montantRecevoir.text = '${data['data']['amount_receive']}';
       } else {
@@ -543,6 +542,96 @@ class CreatedSubDistributorState extends State<Create1xbet> {
                 ],
               ),
             ),
+          const SizedBox(width: 8),
+
+          Text(
+            '✅ Veuillez utiliser les informations suivantes :',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: Colors.green.shade700,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Ligne Ville
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '• ',
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade800),
+              ),
+              Expanded(
+                child: RichText(
+                  text: TextSpan(
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade800,
+                      height: 1.5,
+                    ),
+                    children: [
+                      const TextSpan(text: 'Ville : '),
+                      TextSpan(
+                        text: 'KAYA',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      ),
+                      const TextSpan(text: ' ('),
+                      TextSpan(
+                        text: 'Centre-Nord',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      ),
+                      const TextSpan(text: ')'),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          if (widget.title == 'Retrait 1XBET') ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '• ',
+                  style: TextStyle(fontSize: 14, color: Colors.grey.shade800),
+                ),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade800,
+                        height: 1.5,
+                      ),
+                      children: [
+                        const TextSpan(text: 'Rue : '),
+                        TextSpan(
+                          text: 'Bar Namende 2',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: 20),
+
+          ],
+
+          // Ligne Rue
 
           CustomTextField(
             controller: identifiant,
@@ -580,33 +669,33 @@ class CreatedSubDistributorState extends State<Create1xbet> {
           ],
 
           if (widget.title == 'Retrait 1XBET') ...[
-            CustomTextField(
-              controller: city,
-              label: 'Ville',
-              keyboardType: TextInputType.text,
-              readOnly: _hasExistingCity,
+            // CustomTextField(
+            //   controller: city,
+            //   label: 'Ville',
+            //   keyboardType: TextInputType.text,
+            //   readOnly: _hasExistingCity,
 
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide!';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 10),
-            CustomTextField(
-              controller: country,
-              label: 'Rue',
-              keyboardType: TextInputType.text,
-              readOnly: _hasExistingCountry,
+            //   validator: (value) {
+            //     if (value == null || value.isEmpty) {
+            //       return 'Le champs ne peut pas être vide!';
+            //     }
+            //     return null;
+            //   },
+            // ),
+            // const SizedBox(height: 10),
+            // CustomTextField(
+            //   controller: country,
+            //   label: 'Rue',
+            //   keyboardType: TextInputType.text,
+            //   readOnly: _hasExistingCountry,
 
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide!';
-                }
-                return null;
-              },
-            ),
+            //   validator: (value) {
+            //     if (value == null || value.isEmpty) {
+            //       return 'Le champs ne peut pas être vide!';
+            //     }
+            //     return null;
+            //   },
+            // ),
             const SizedBox(height: 10),
 
             CustomTextField(
@@ -699,7 +788,9 @@ class CreatedSubDistributorState extends State<Create1xbet> {
           ),
 
           const SizedBox(height: 10),
+
           _buildFeesDetails(combineProvider),
+
           const SizedBox(height: 24),
 
           // Désactiver le bouton pendant le chargement
@@ -729,7 +820,7 @@ class CreatedSubDistributorState extends State<Create1xbet> {
           FeeRow(
             label: "Frais d'operation : ",
             value: widget.title == 'Retrait 1XBET'
-                ? '$frais1 ${combineProvider.currencie}'
+                ? '$frais ${combineProvider.currencie}'
                 : '$frais1 ${combineProvider.currencie}',
             icon: Icons.request_quote_outlined,
             iconColor: Colors.orange,

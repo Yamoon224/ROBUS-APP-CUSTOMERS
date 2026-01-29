@@ -199,7 +199,7 @@ class _VersementOperatorPageState extends State<VersementOperatorPage> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              '✅ L\'operation est soumise a une verification au niveau de la banque et sera validée dans un delai de 24 à 48 heures.',
+                              '✅ L\'opération peut-être soumise à une vérification au niveau de la banque et être validée dans un délai de 24 Heures Maximum',
                               style: TextStyle(
                                 fontSize: 14,
                                 color: Colors.grey.shade800,
@@ -207,25 +207,7 @@ class _VersementOperatorPageState extends State<VersementOperatorPage> {
                               ),
                             ),
                             const SizedBox(height: 8),
-
-                             Text(
-                              '✅ Assurez-vous que les informations saisies sont correctes avant de proceder au paiement.',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.grey.shade800,
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-
-                             Text(
-                              'NB: Pour toutes les banques sauf ECOBANK',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.grey.shade800,
-                                height: 1.4,
-                              ),
-                            ),
+                           
                           ],
                         ),
                       ),

@@ -168,12 +168,17 @@ class _LockState extends State<Lock> {
     );
 
     switch (widget.type) {
+      case 'Envoi' || 'Tresort':
+        return 'Transfert à ${widget.phoneEnvoyer ?? ""} le montant  ${widget.montantEnvoyer} ${combineProvider.currencie}';
+      case 'Tresort versement' || 'VersementTwo' || 'VersmentTwo':
+        return 'Versement bancaire à ${widget.numeroCompteVirement ?? ""} le montant  ${widget.montantVirement} ${combineProvider.currencie}';
       case 'Envoi':
+        return 'Transfert à ${widget.phoneEnvoyer ?? ""} le montant  ${widget.montantEnvoyer} ${combineProvider.currencie}';
       case 'Transfert Money':
         return 'Transfert à ${widget.phoneTransfert ?? ""} montant  ${widget.montantEnvoyerTransfert} ${combineProvider.currencie}';
       case 'Facture':
       case 'Transfert Facture':
-        return 'Facture ${widget.nameFacture} - ${widget.montantFacture} ${combineProvider.currencie}';
+        return 'Facture ${widget.nameFacture ?? widget.identifiantFacture} - ${widget.montantFacture} ${combineProvider.currencie}';
       case 'Versement':
       case 'Transfert Versement':
         return 'Versement de ${widget.montantVirement} ${combineProvider.currencie}';
@@ -189,14 +194,17 @@ class _LockState extends State<Lock> {
         return 'Transfert Wave ${widget.montantCredit} ${combineProvider.currencie}';
       case '1XBET':
         return '${widget.type} 1XBET - ${widget.amountGame} ${combineProvider.currencie}';
+
+      case 'Bank send':
+        return 'Bank send sur IBAN ${widget.numeroCompteVirement} montant de  ${widget.montantEnvoyer} ${combineProvider.currencie}';
+
       case 'Mooney drawal' ||
           'Push drawal' ||
           'Djamo drawal' ||
           'Tresort drawal':
-        return 'Retrait - ${widget.amountRetrait} ${combineProvider.currencie}';
-
-      // case '1XBET':
-      //   return '${widget.type} 1XBET - ${widget.amountGame} ${combineProvider.currencie}';
+        return 'Retrait - ${widget.amountRetrait ?? widget.montantEnvoyer} ${combineProvider.currencie} sur le numero ${widget.phoneEnvoyer}';
+      case 'Retrait 1XBET' || 'Dépôt 1XBET':
+        return '${widget.type} 1XBET - ${widget.amountGame} ${combineProvider.currencie}';
       default:
         return 'Transaction ${widget.type}';
     }

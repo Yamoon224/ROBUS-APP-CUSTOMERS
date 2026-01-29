@@ -31,7 +31,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
-  final TextEditingController _amountToReceiveController = TextEditingController();
+  final TextEditingController _amountToReceiveController =
+      TextEditingController();
 
   // Variables pour les calculs
   double _fees = 0.0;
@@ -40,12 +41,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   bool _isCalculating = false;
   String _paiementSend = '';
   String _paymentMethodInfo = '';
-  
+
   // Variables pour Paystack
   String? _transactionReference;
   bool _isProcessingPayment = false;
   Timer? _debounceTimer;
-  
+
   late CombineProvider _combineProvider;
 
   @override
@@ -74,14 +75,14 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   void _onAmountChanged() {
     // Annuler le timer précédent
     _debounceTimer?.cancel();
-    
+
     if (_amountController.text.isEmpty) {
       _resetAmounts();
       return;
     }
 
     final amount = double.tryParse(_amountController.text) ?? 0;
-    
+
     if (amount <= 0) {
       _resetAmounts();
       return;
@@ -133,31 +134,39 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> _calculatePaystackAmounts(double amount) async {
-    try {
-      final data = await _databaseHelper.search(
-        'reload_uv',
-        _amountController.text,
-      );
+Future<void> _calculatePaystackAmounts(double amount) async {
+  try {
 
-      if (mounted) {
-        setState(() {
-          _fees = data['data']['amount_pay'] ?? 0;
-          _paiementSend = data['data']['amount_receive']?.toString() ?? '';
-          _amountToReceive = data['data']['amount_send'] ?? "";
-          _paymentMethodInfo = _paiementSend;
-          _isCalculating = false;
-        });
-      }
-    } catch (e) {
-      // Fallback aux frais par défaut de Paystack
-      _calculateDefaultPaystackFees(amount);
-    }
+    final res = await _databaseHelper.search(
+      'reload_uv',
+      _amountController.text,
+    );
+
+    final data = res['data'];
+
+    if (!mounted) return;
+
+    setState(() {
+      // Frais (number)
+      _fees = (data['amount_pay'] as num).toDouble();
+
+      // Montant à recevoir (number)
+      _amountToReceive = (data['amount_send'] as num).toDouble();
+
+      // Message informatif (string)
+      _paymentMethodInfo = data['amount_receive']?.toString() ?? '';
+
+      _isCalculating = false;
+    });
+  } catch (e) {
+    debugPrint('Erreur Paystack: $e');
+    _calculateDefaultPaystackFees(amount);
   }
+}
 
   void _calculateDefaultPaystackFees(double amount) {
     double fees = 0;
-    
+
     // Frais Paystack officiels
     if (amount >= 1000) {
       fees = amount * 0.015;
@@ -186,9 +195,13 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
       if (mounted) {
         setState(() {
-          _fees = double.tryParse(data['data']['amount_pay']?.toString() ?? '0') ?? 0;
+          _fees =
+              double.tryParse(data['data']['amount_pay']?.toString() ?? '0') ??
+              0;
           _paiementSend = data['data']['amount_receive']?.toString() ?? '';
-          _amountToReceive = double.tryParse(data['data']['amount_send']?.toString() ?? '0') ?? 0;
+          _amountToReceive =
+              double.tryParse(data['data']['amount_send']?.toString() ?? '0') ??
+              0;
           _paymentMethodInfo = 'Paiement par Mobile Money uniquement';
           _isCalculating = false;
         });
@@ -247,10 +260,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                   const SizedBox(width: 8),
                   Text(
                     'Calcul en cours...',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade600,
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                   ),
                 ],
               ),
@@ -317,7 +327,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     );
   }
 
-  Widget _buildFeeRow(String label, String value, IconData icon, {bool isHighlighted = false}) {
+  Widget _buildFeeRow(
+    String label,
+    String value,
+    IconData icon, {
+    bool isHighlighted = false,
+  }) {
     return Container(
       decoration: isHighlighted
           ? BoxDecoration(
@@ -340,7 +355,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               label,
               style: TextStyle(
                 fontSize: 14,
-                color: isHighlighted ? Colors.green.shade800 : Colors.grey.shade700,
+                color: isHighlighted
+                    ? Colors.green.shade800
+                    : Colors.grey.shade700,
               ),
             ),
           ),
@@ -502,7 +519,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-
   Future<String> _generateTransactionReference() async {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final random = _generateRandomString(8).toUpperCase();
@@ -620,11 +636,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                     Icons.money,
                   ),
                   const SizedBox(height: 8),
-                  _buildInfoRow(
-                    'Frais:',
-                    '${_fees} FCFA',
-                    Icons.money_off,
-                  ),
+                  _buildInfoRow('Frais:', '${_fees} FCFA', Icons.money_off),
                   const SizedBox(height: 8),
                   _buildInfoRow(
                     'Montant à recevoir:',
@@ -675,7 +687,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         false;
   }
 
-  Widget _buildInfoRow(String label, String value, IconData icon, {bool isHighlighted = false}) {
+  Widget _buildInfoRow(
+    String label,
+    String value,
+    IconData icon, {
+    bool isHighlighted = false,
+  }) {
     return Container(
       decoration: isHighlighted
           ? BoxDecoration(
@@ -703,8 +720,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     );
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -727,7 +742,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           child: Column(
             children: [
               const Solde(),
-              
+
               // En-tête
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -755,7 +770,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primary.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
@@ -768,7 +785,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                            
                               const SizedBox(height: 2),
                               Text(
                                 'Achat UV',
@@ -843,7 +859,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withOpacity(0.8),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -855,9 +873,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                             ],
                             decoration: InputDecoration(
                               hintText: 'Ex: 10000',
-                              hintStyle: TextStyle(
-                                color: Colors.grey.shade500,
-                              ),
+                              hintStyle: TextStyle(color: Colors.grey.shade500),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(
@@ -895,7 +911,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                                         height: 16,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Theme.of(context).colorScheme.primary,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.primary,
                                         ),
                                       ),
                                     )
@@ -942,7 +960,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                                 _isProcessingPayment
                                     ? 'Initialisation du paiement...'
                                     : 'Traitement en cours...',
-                                style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
                               ),
                             ],
                           ),

@@ -71,8 +71,8 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
 
       if (data['success'] == true) {
         
-        frais = double.tryParse(data['data']['amount_pay']?.toString() ?? '0') ?? 0.0;
-        frais1 = double.tryParse(data['data']['amount_send']?.toString() ?? '0') ?? 0.0;
+        frais = data['data']['amount_pay'] ?? 0.0;
+        frais1 = data['data']['amount_send'] ?? 0.0;
         
         if (!isReceived) {
           // Calcul du montant à recevoir : montant envoyé - frais

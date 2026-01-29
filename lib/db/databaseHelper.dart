@@ -865,7 +865,7 @@ class DatabaseHelper extends ChangeNotifier {
   ) async {
     try {
 
-      String myUrl = "${apiUrl}user/push/store/false";
+      String myUrl = "${apiUrl}user/push/store";
       final response = await http.post(
         Uri.parse(myUrl),
         headers: await getHeader(),
@@ -928,6 +928,11 @@ class DatabaseHelper extends ChangeNotifier {
     int providerId,
   ) async {
     try {
+
+      print(number);
+      print(fullName);
+      print(montantEnvoyer);
+      print(providerId);
       String myUrl = "${apiUrl}user/push/store/true";
       final response = await http.post(
         Uri.parse(myUrl),
@@ -1033,7 +1038,7 @@ class DatabaseHelper extends ChangeNotifier {
           : type == 'received_wave'
           ? '${apiUrl}user/search_wave_received/$amount'
           : type == '1xbet'
-          ? '${apiUrl}user/search_onexbet/$amount/false'
+          ? '${apiUrl}user/search_onexbet/$amount'
           : type == 'received_1xbet'
           ? '${apiUrl}user/search_onexbet_received/$amount'
           : type == '1xbetDrawal'

@@ -79,6 +79,7 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
   bool showVersoField = false;
   String wallet = '';
   String message = '';
+  bool _isButtonDisabled = false;
 
   _search(String search) async {
     final data = await _databaseHelper.searchUserInternational(search);
@@ -108,16 +109,16 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
       country: cid.toString(),
     );
 
-    // 🔴 CAS ERREUR (min / max / autre)
     if (data['success'] == false) {
       setState(() {
         frais = 0.0;
         frais1 = 0.0;
+        _isButtonDisabled = true;
       });
 
-      // Si le message d'erreur est le même que le précédent, ne pas afficher
       if (_lastErrorMessage != data['message']) {
         _lastErrorMessage = data['message'];
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(data['message']), backgroundColor: Colors.red),
         );
@@ -133,7 +134,7 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
     setState(() {
       frais = double.parse('${responseData['amount_pay']}');
       frais1 = frais;
-
+      _isButtonDisabled = false;
       if (!isReceived) {
         montantRecevoir.text = '${responseData['amount_receive']}';
       } else {
@@ -1293,8 +1294,10 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
           const SizedBox(height: 32),
 
           CustomPaymentButton(
-            onPressed: _submit,
-            label: 'Recharger maintenant',
+            onPressed: _isButtonDisabled ? null : _submit,
+            label: _isButtonDisabled
+                ? 'Montant invalide'
+                : 'Recharger maintenant',
             icon: Icons.payment,
           ),
         ],
