@@ -613,157 +613,126 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
   // Formulaire pour les versements
   Widget _buildVersementForm(CombineProvider combineProvider) {
+
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (widget.item['id'] == 108 ||
-              widget.item['id'] == 109 ||
-              widget.item['id'] == 110 ||
-              widget.item['id'] == 111 ||
-              widget.item['id'] == 112 ||
-              widget.item['id'] == 113 ||
-              widget.item['id'] == 114 ||
-              widget.item['id'] == 115 ||
-              widget.item['id'] == 116 ||
-              widget.item['id'] == 117 ||
-              widget.item['id'] == 118 ||
-              widget.item['id'] == 119 ||
-              widget.item['id'] == 11 ||
-              widget.item['id'] == 12 ||
-              widget.item['id'] == 120) ...[
-            CustomTextField(
-              controller: compte,
-              label: 'N° du compte',
-              hintText: 'Ex: AB1234567890',
-              maxLength: 12,
-              keyboardType: TextInputType.text,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[A-Z0-9]')),
-                LengthLimitingTextInputFormatter(12),
-              ],
-              isRequired: true,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Veuillez saisir le numéro de compte';
-                }
+          CustomTextField(
+            controller: compte,
+            label: 'N° du compte',
+            hintText: 'Ex: AB1234567890',
+            maxLength: 12,
+            keyboardType: TextInputType.text,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[A-Z0-9]')),
+              LengthLimitingTextInputFormatter(12),
+            ],
+            isRequired: true,
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Veuillez saisir le numéro de compte';
+              }
 
-                final cleanValue = value.replaceAll(' ', '').toUpperCase();
+              final cleanValue = value.replaceAll(' ', '').toUpperCase();
 
-                if (cleanValue.length != 12) {
-                  return 'Le numéro de compte doit contenir exactement 12 caractères\n(actuellement: ${cleanValue.length})';
-                }
+              if (cleanValue.length != 12) {
+                return 'Le numéro de compte doit contenir exactement 12 caractères\n(actuellement: ${cleanValue.length})';
+              }
 
-                return null;
-              },
-              onChanged: (value) {
-                // Optionnel : formater en temps réel
-                if (value.length <= 12) {
-                  setState(() {
-                    // Mettre à jour l'affichage si nécessaire
-                  });
-                }
-              },
-            ),
-            const SizedBox(height: 10),
-            CustomTextField(
-              controller: bank_code,
-              label: 'Code banque',
-              hintText: 'Ex: CI30001',
-              maxLength: 5,
-              showCounter: true,
-              keyboardType: TextInputType.text,
-              isRequired: true,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Le code banque est obligatoire';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 10),
+              return null;
+            },
+            onChanged: (value) {
+              // Optionnel : formater en temps réel
+              if (value.length <= 12) {
+                setState(() {
+                  // Mettre à jour l'affichage si nécessaire
+                });
+              }
+            },
+          ),
+          const SizedBox(height: 10),
+          CustomTextField(
+            controller: bank_code,
+            label: 'Code banque',
+            hintText: 'Ex: CI30001',
+            maxLength: 5,
+            showCounter: true,
+            keyboardType: TextInputType.text,
+            isRequired: true,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Le code banque est obligatoire';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 10),
 
-            CustomTextField(
-              controller: guichet_code,
-              label: 'Code Guichet',
-              hintText: 'Ex: 30001 (5 chiffres)',
-              maxLength: 5,
-              showCounter: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(5),
-              ],
-              isRequired: true,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Le code Guichet est obligatoire';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 10),
-            CustomTextField(
-              controller: num_authers, // Renommez pour plus de clarté
-              label: 'Clé RIB',
-              hintText: 'Ex: 01, 25, 89 (2 chiffres)',
-              maxLength: 2,
-              showCounter: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(2), // Corrigé: 2 au lieu de 5
-              ],
-              isRequired: true,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'La clé RIB est obligatoire';
-                }
+          CustomTextField(
+            controller: guichet_code,
+            label: 'Code Guichet',
+            hintText: 'Ex: 30001 (5 chiffres)',
+            maxLength: 5,
+            showCounter: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(5),
+            ],
+            isRequired: true,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Le code Guichet est obligatoire';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 10),
+          CustomTextField(
+            controller: num_authers, // Renommez pour plus de clarté
+            label: 'Clé RIB',
+            hintText: 'Ex: 01, 25, 89 (2 chiffres)',
+            maxLength: 2,
+            showCounter: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(2), // Corrigé: 2 au lieu de 5
+            ],
+            isRequired: true,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'La clé RIB est obligatoire';
+              }
 
-                final cleanValue = value.trim();
+              final cleanValue = value.trim();
 
-                // La clé RIB doit être entre 1 et 2 chiffres, et être un nombre valide
-                if (cleanValue.isEmpty || cleanValue.length > 2) {
-                  return 'La clé RIB doit contenir 1 ou 2 chiffres';
+              // La clé RIB doit être entre 1 et 2 chiffres, et être un nombre valide
+              if (cleanValue.isEmpty || cleanValue.length > 2) {
+                return 'La clé RIB doit contenir 1 ou 2 chiffres';
+              }
+
+              // Vérifier que c'est un nombre entre 1 et 97 (clé RIB valide)
+              try {
+                final keyValue = int.parse(cleanValue);
+                if (keyValue < 1 || keyValue > 97) {
+                  return 'La clé RIB doit être comprise entre 01 et 97';
                 }
+              } catch (e) {
+                return 'La clé RIB doit être un nombre valide';
+              }
 
-                // Vérifier que c'est un nombre entre 1 et 97 (clé RIB valide)
-                try {
-                  final keyValue = int.parse(cleanValue);
-                  if (keyValue < 1 || keyValue > 97) {
-                    return 'La clé RIB doit être comprise entre 01 et 97';
-                  }
-                } catch (e) {
-                  return 'La clé RIB doit être un nombre valide';
-                }
-
-                return null;
-              },
-              onChanged: (value) {
-                // Formatage automatique : ajouter un 0 devant si un seul chiffre
-                if (value.length == 1 && value != '0') {
-                  final intValue = int.tryParse(value);
-                  if (intValue != null && intValue < 10) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      num_authers.value = num_authers.value.copyWith(
-                        text: '0$value',
-                        selection: TextSelection.collapsed(offset: 2),
-                      );
-                    });
-                  }
-                }
-              },
-            ),
-          ],
-
+              return null;
+            },
+          ),
           const SizedBox(height: 10),
 
           CustomTextField(
             controller: firstname,
             label: 'Nom & Prénom',
             keyboardType: TextInputType.text,
-            // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Le champs ne peut pas être vide!';
@@ -771,38 +740,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
               return null;
             },
           ),
-          const SizedBox(height: 10),
-
-          if (widget.item['id'] != 108 &&
-              widget.item['id'] != 109 &&
-              widget.item['id'] != 110 &&
-              widget.item['id'] != 111 &&
-              widget.item['id'] != 112 &&
-              widget.item['id'] != 113 &&
-              widget.item['id'] != 114 &&
-              widget.item['id'] != 115 &&
-              widget.item['id'] != 116 &&
-              widget.item['id'] != 117 &&
-              widget.item['id'] != 118 &&
-              widget.item['id'] != 119 &&
-              widget.item['id'] != 11 &&
-              widget.item['id'] != 12 &&
-              widget.item['id'] != 120) ...[
-            CustomTextField(
-              controller: numero,
-              label: 'Numéro de téléphone',
-              isRequired: true,
-              keyboardType: TextInputType.number,
-              prefix: '${combineProvider.user['indicative']} ',
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide!';
-                }
-                return null;
-              },
-            ),
-          ],
 
           const SizedBox(height: 10),
 
@@ -826,25 +763,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
               _debounce = Timer(const Duration(milliseconds: 500), () {
                 if (!mounted) return;
-                if (widget.item['id'] == 108 ||
-                    widget.item['id'] == 109 ||
-                    widget.item['id'] == 110 ||
-                    widget.item['id'] == 111 ||
-                    widget.item['id'] == 112 ||
-                    widget.item['id'] == 113 ||
-                    widget.item['id'] == 114 ||
-                    widget.item['id'] == 115 ||
-                    widget.item['id'] == 116 ||
-                    widget.item['id'] == 117 ||
-                    widget.item['id'] == 118 ||
-                    widget.item['id'] == 119 ||
-                    widget.item['id'] == 11 ||
-                    widget.item['id'] == 12 ||
-                    widget.item['id'] == 120) {
-                  searchVersment();
-                } else {
-                  search();
-                }
+                searchVersment();
               });
             },
             validator: (value) {
@@ -890,68 +809,17 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           ),
           const SizedBox(height: 24),
 
-          if (widget.item['id'] != 108 &&
-              widget.item['id'] != 109 &&
-              widget.item['id'] != 110 &&
-              widget.item['id'] != 111 &&
-              widget.item['id'] != 112 &&
-              widget.item['id'] != 113 &&
-              widget.item['id'] != 114 &&
-              widget.item['id'] != 115 &&
-              widget.item['id'] != 116 &&
-              widget.item['id'] != 117 &&
-              widget.item['id'] != 118 &&
-              widget.item['id'] != 119 &&
-              widget.item['id'] != 11 &&
-              widget.item['id'] != 12 &&
-              widget.item['id'] != 120) ...[
-            _buildFeesDetails(combineProvider),
-            const SizedBox(height: 32),
-          ],
+          _buildFeesVersmentDetails(combineProvider),
 
-          if (widget.item['id'] == 108 ||
-              widget.item['id'] == 109 ||
-              widget.item['id'] == 110 ||
-              widget.item['id'] == 111 ||
-              widget.item['id'] == 112 ||
-              widget.item['id'] == 113 ||
-              widget.item['id'] == 114 ||
-              widget.item['id'] == 115 ||
-              widget.item['id'] == 116 ||
-              widget.item['id'] == 117 ||
-              widget.item['id'] == 118 ||
-              widget.item['id'] == 11 ||
-              widget.item['id'] == 12 ||
-              widget.item['id'] == 119 ||
-              widget.item['id'] == 120) ...[
-            _buildFeesVersmentDetails(combineProvider),
-            const SizedBox(height: 32),
-          ],
+          const SizedBox(height: 24),
 
           CustomPaymentButton(
-            onPressed: (_isAmountMessage)
-                ? null
-                : widget.item['id'] == 108 ||
-                      widget.item['id'] == 109 ||
-                      widget.item['id'] == 110 ||
-                      widget.item['id'] == 111 ||
-                      widget.item['id'] == 112 ||
-                      widget.item['id'] == 113 ||
-                      widget.item['id'] == 114 ||
-                      widget.item['id'] == 115 ||
-                      widget.item['id'] == 116 ||
-                      widget.item['id'] == 117 ||
-                      widget.item['id'] == 118 ||
-                      widget.item['id'] == 119 ||
-                      widget.item['id'] == 11 ||
-                      widget.item['id'] == 12 ||
-                      widget.item['id'] == 120
-                ? _submitVersment
-                : _submit,
+            onPressed: (_isAmountMessage) ? null : _submitVersment,
             label: _isAmountMessage
                 ? 'Montant invalide'
                 : 'Recharger maintenant',
             icon: Icons.payment,
+            isLoading: _isAmountMessage ? true : false,
           ),
         ],
       ),
@@ -991,9 +859,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
             onChanged: (value) {
               // Optionnel : formater en temps réel
               if (value.length <= 12) {
-                setState(() {
-                  // Mettre à jour l'affichage si nécessaire
-                });
+                setState(() {});
               }
             },
           ),

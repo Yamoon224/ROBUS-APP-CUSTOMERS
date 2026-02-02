@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
+import 'package:robus/models/VersmentModel.dart';
 import 'package:robus/models/credit.dart';
 import 'package:robus/models/envoi.dart';
 import 'package:robus/models/facture.dart';
@@ -15,6 +16,7 @@ import 'package:robus/models/rechargement.dart';
 import 'package:robus/models/transfert.dart';
 import 'package:robus/models/uv.dart';
 import 'package:robus/models/virement.dart';
+import 'package:robus/models/wallet_phone_choose.dart';
 import 'package:robus/providers/combine.dart';
 import 'package:robus/views/auth/login.dart';
 import 'package:robus/widets/pin.dart';
@@ -65,7 +67,7 @@ class DatabaseHelper extends ChangeNotifier {
     } catch (error) {}
   }
 
- Future<Map<String, dynamic>> initiatePixelInnovPayment({
+  Future<Map<String, dynamic>> initiatePixelInnovPayment({
     required double amount,
     required String phone,
     required String reference,
@@ -103,6 +105,7 @@ class DatabaseHelper extends ChangeNotifier {
       return {'status': false, 'message': e.toString()};
     }
   }
+
   // Dans DatabaseHelper class
   Future<Map<String, dynamic>> initiatePaystackPayment({
     required double amount,
@@ -823,7 +826,6 @@ class DatabaseHelper extends ChangeNotifier {
     int providerId,
   ) async {
     try {
-      
       String myUrl = "${apiUrl}user/djamo/store/true";
       var request = http.MultipartRequest('POST', Uri.parse(myUrl));
       request.headers.addAll(await getHeader());
@@ -864,7 +866,6 @@ class DatabaseHelper extends ChangeNotifier {
     int providerId,
   ) async {
     try {
-
       String myUrl = "${apiUrl}user/push/store";
       final response = await http.post(
         Uri.parse(myUrl),
@@ -894,6 +895,7 @@ class DatabaseHelper extends ChangeNotifier {
     String number,
     dynamic montantEnvoyer,
     int providerId,
+    String addressCommander,
   ) async {
     try {
       String myUrl = "${apiUrl}user/transactions/drawal_mooney";
@@ -904,7 +906,8 @@ class DatabaseHelper extends ChangeNotifier {
         body: {
           "provider": '$providerId',
           "amount": '$montantEnvoyer',
-          "phone": number
+          "reference": addressCommander,
+          "phone": number,
         },
       );
 
@@ -919,7 +922,7 @@ class DatabaseHelper extends ChangeNotifier {
       }
     } catch (error) {}
   }
-  
+
   sendPushDrawal(
     String name,
     String number,
@@ -928,7 +931,6 @@ class DatabaseHelper extends ChangeNotifier {
     int providerId,
   ) async {
     try {
-
       print(number);
       print(fullName);
       print(montantEnvoyer);
@@ -985,18 +987,14 @@ class DatabaseHelper extends ChangeNotifier {
           ? "${apiUrl}user/search_reload/$amount"
           : type == 'reload_uv'
           ? "${apiUrl}user/search_reload/$amount"
-          
           : type == 'reload_share_uv'
           ? "${apiUrl}user/search_share_reload/$amount"
           : type == 'reload_share_uv'
           ? "${apiUrl}user/search_share_reload/$amount"
-
           : type == 'xbet_drawal_transaction'
           ? "${apiUrl}user/search_first_onexbet/$amount/true"
-
           : type == 'xbet_depot_transaction'
           ? "${apiUrl}user/search_first_onexbet/$amount/false"
-
           : type == 'versement'
           ? "${apiUrl}user/search_virement/$amount"
           : type == 'received_versement'
@@ -2167,311 +2165,960 @@ class DatabaseHelper extends ChangeNotifier {
   }
 
   // PUSHER
-  pusher(BuildContext context, userWalletId) async {
+  Future<void> pusher(BuildContext context, userWalletId) async {
     PusherChannelsFlutter pusher = PusherChannelsFlutter.getInstance();
     final prefs = await SharedPreferences.getInstance();
     final history = Provider.of<CombineProvider>(context, listen: false);
 
     try {
+      // Configuration améliorée
       await pusher.init(
-        apiKey: pusherAppKey,
-        cluster: pusherAppCluster,
+        apiKey: '1b59c82b6a43f178073f', // Votre clé
+        cluster: 'eu',
+        authEndpoint: 'https://robus.home.ci/api/broadcasting/auth',
         authParams: {
           'headers': {
             'Accept': 'application/json',
+            'Content-Type': 'application/json',
             'Authorization':
-                'Bearer ${json.decode(prefs.getString('userData')!)['token']}',
+                'Bearer ${json.decode(prefs.getString('subDistributorData')!)['token']}',
           },
         },
-        onConnectionStateChange: (dynamic currentState, dynamic previousState) {
-          // print("Connection: $currentState");
-        },
+        onConnectionStateChange: (currentState, previousState) {},
         onError: (String message, int? code, dynamic e) {
-          // print("onError: $message code: $code exception: $e");
+          debugPrint('❌ Pusher Error: $message (code: $code)');
         },
-        onSubscriptionSucceeded: (String channelName, dynamic data) {
-          // print("onSubscriptionSucceeded: $channelName data: $data");
-        },
+        onSubscriptionSucceeded: (String channelName, dynamic data) {},
         onEvent: (event) {
-          // print("Event received: $event");
-          final data = json.decode(event.data);
-          if (data['userId'] == history.user['id']) {
-            if (event.channelName == 'wallet-transfers-created' ||
-                event.channelName == 'updated_transfers') {
-              history.addInverseHistoryItem(
-                EnvoiModel(
-                  id: data['id'] ?? 0,
-                  provider: data['provider'] ?? '',
-                  name: data['name'] ?? '',
-                  type: data['type'] ?? '',
-                  walletReceiverEnvoi: data['num_wallet'] ?? '',
-                  description: data['description'] ?? '',
-                  percent: data['payment_cost_percent'] ?? '0.0',
-                  amount: data['amount'] ?? '0',
-                  userSenderEnvoi: data['name_user_send'] ?? '',
-                  userPhoneSenderEnvoi: data['phone_user_send'] ?? '',
-                  amountReceiver: data['amount_received'] ?? '0',
-                  amountDrawal: data['amount_solde_drawal'] ?? '0',
-                  userReceiverEnvoi: data['name_user_desti'] ?? '',
-                  userPhoneReceiverEnvoi: data['phone_user_desti'] ?? '',
-                  reference: data['Reference'] ?? '',
-                  numberDecoder: data['number_decoder'] ?? '',
-                  idInvoice: data['id_invoice'] ?? '',
-                  offer: data['offer'] ?? '',
-                  numberContract: data['number_contract'] ?? '',
-                  numberPhoneEnvoi: data['number_phone'] ?? '',
-                  paiementChoixPhone: data['paiementChoix_phone'] ?? '',
-                  factureChoixType: data['factureChoix_type'] ?? '',
-                  devise: data['devise'] ?? '',
-                  status: data['status'] ?? '',
-                  dateCreated: data['date_created'] ?? '',
-                  dateTreatment: data['date_treatment'] ?? '',
-                  solde: data['solde_account'] ?? '',
-                ),
-              );
-            } else if (event.channelName == 'wallet-inter-created' ||
-                event.channelName == 'updated_inter') {
-              history.addInverseHistoryItem(
-                TransfertModel(
-                  id: data['id'] ?? 0,
-                  provider: data['provider'] ?? '',
-                  type: data['type'] ?? '',
-                  description: data['description'] ?? '',
-                  percent: data['inter_cost_percent'] ?? '0.0',
-                  amount: data['amount'] ?? '0',
-                  userSenderTransfert: data['name_user_send'] ?? '',
-                  userPhoneSenderTransfert: data['phone_user_send'] ?? '',
-                  countrySenderTransfert: data['country_send'] ?? '',
-                  amountReceiver: data['amount_received'] ?? '0',
-                  amountDrawal: data['amount_solde_drawal'] ?? '0',
-                  userReceiverTransfert: data['name_user_desti'] ?? '',
-                  userPhoneReceiverTransfert: data['phone_user_desti'] ?? '',
-                  walletReceiverTransfert: data['num_wallet'] ?? '',
-                  countryReceiverTransfert: data['country_desti'] ?? '',
-                  reference: data['Reference'] ?? '',
-                  numberCompte: data['number_compte'] ?? '',
-                  phone: data['phone'] ?? '',
-                  devise: data['devise'] ?? '',
-                  status: data['status'] ?? '',
-                  dateCreated: data['date_created'] ?? '',
-                  dateTreatment: data['date_treatment'] ?? '',
-                  solde: data['solde_account'] ?? '',
-                  // Envoi
-                  walletReceiverEnvoi: data['num_wallet'] ?? '',
-                  userSenderEnvoi: data['name_user_send'] ?? '',
-                  userPhoneSenderEnvoi: data['phone_user_send'] ?? '',
-                  userReceiverEnvoi: data['name_user_desti'] ?? '',
-                  userPhoneReceiverEnvoi: data['phone_user_desti'] ?? '',
-                  numberPhoneEnvoi: data['number_phone'] ?? '',
-                  // Facture
-                  nameFacture: data['name'] ?? '',
-                  numberDecoderFacture: data['number_decoder'] ?? '',
-                  idInvoiceFacture: data['id_invoice'] ?? '',
-                  offerFacture: data['offer'] ?? '',
-                  numberContractFacture: data['number_contract'] ?? '',
-                  numberPhoneFacture: data['number_phone'] ?? '',
-                  // Versement
-                  clientFullnameVersement: data['client'] != null
-                      ? '${data['client']['firstname']} ${data['client']['lastname']}'
-                      : '',
-                  clientPhoneVersement: data['client'] != null
-                      ? data['client']['phone']
-                      : '',
-                  numberCompteVersement: data['number_compte'] ?? '',
-                  // Rechargement
-                  nameRechargement: data['name'] ?? '',
-                  numCarteRechargement: data['num_carte'] ?? '',
-                  // Credit
-                  phoneCredit: data['phone'] ?? '',
-                ),
-              );
-            } else if (event.channelName == 'updated_phone') {
-              history.addInverseHistoryItem(
-                CreditModel(
-                  id: data['id'] ?? 0,
-                  provider: data['provider'] ?? '',
-                  type: data['type'] ?? '',
-                  description: data['description'] ?? '',
-                  percent: data['phone_cost_percent'] ?? '0.0',
-                  amount: data['amount'] ?? '0',
-                  reference: data['Reference'] ?? '',
-                  phoneCredit: data['phone'] ?? '',
-                  devise: data['devise'] ?? '',
-                  status: data['status'] ?? '',
-                  dateCreated: data['date_created'] ?? '',
-                  dateTreatment: data['date_treatment'] ?? '',
-                  solde: data['solde_account'] ?? '',
-                ),
-              );
-            } else if (event.channelName == 'updated_card') {
-              history.addInverseHistoryItem(
-                RechargeModel(
-                  id: data['id'] ?? 0,
-                  provider: data['provider'] ?? '',
-                  nameRechargement: data['name'] ?? '',
-                  type: data['type'] ?? '',
-                  description: data['description'] ?? '',
-                  percent: data['deposit_cost_percent'] ?? '0.0',
-                  amount: data['amount'] ?? '0',
-                  reference: data['Reference'] ?? '',
-                  devise: data['devise'] ?? '',
-                  numCarteRechargement: data['num_carte'] ?? '',
-                  status: data['status'] ?? '',
-                  dateCreated: data['date_created'] ?? '',
-                  dateTreatment: data['date_treatment'] ?? '',
-                  solde: data['solde_account'] ?? '',
-                ),
-              );
-            }
-            // A REVOIR
-            else if (event.channelName == 'card-bank-created' ||
-                event.channelName == 'updated_order_card') {
-              history.addInverseHistoryItem(
-                CommandModel(
-                  id: data['id'],
-                  provider: data['provider'] ?? '',
-                  providerCommand: data['provider'] ?? '',
-                  description: 'Demande de commande de carte',
-                  type: data['type'] ?? '',
-                  percent: data['percent_order_card'] ?? '0.0',
-                  amount: data['amount'] ?? '0',
-                  devise: data['devise'] ?? '',
-                  cardIdCommand: data['number_card'] ?? '',
-                  phoneCommand: data['phone'] ?? '',
-                  emailCommand: data['email'] ?? '',
-                  adressCommand: data['address'] ?? '',
-                  reference: data['ref_card'] ?? '',
-                  status: data['status'] ?? '',
-                  dateCreated: data['date_created'] ?? '',
-                  dateTreatment: data['date_treatment'] ?? '',
-                  solde: data['solde_account'] ?? '',
-                ),
-              );
-            } else if (event.channelName == 'updated_bank') {
-              history.addInverseHistoryItem(
-                VirementModel(
-                  id: data['id'] ?? 0,
-                  provider: data['provider'] ?? '',
-                  type: data['type'] ?? '',
-                  clientFullnameVersement: data['client']['firstname'] != null
-                      ? '${data['client']['firstname']} ${data['client']['lastname']}'
-                      : '',
-                  clientPhoneVersement: data['client']['phone'] ?? '',
-                  description: data['description'] ?? '',
-                  percent: data['bank_cost_percent'] ?? '0.0',
-                  amount: data['amount'] ?? '0',
-                  reference: data['Reference'] ?? '',
-                  numberCompteVersement: data['numberCompte'] ?? '',
-                  devise: data['devise'] ?? '',
-                  status: data['status'] ?? '',
-                  dateCreated: data['date_created'] ?? '',
-                  dateTreatment: data['date_treatment'] ?? '',
-                  solde: data['solde_account'] ?? '',
-                ),
-              );
-            }
-            // A REVOIR
-            else if (event.channelName == 'wallet-reload-created') {
-              history.addInverseHistoryItem(
-                UvModel(
-                  id: data['id'] ?? 0,
-                  provider: data['provider'] ?? '',
-                  name: data['name'] ?? '',
-                  type: data['type'] ?? '',
-                  walletReceiverEnvoi: data['num_wallet'] ?? '',
-                  description: data['description'] ?? '',
-                  percent: data['payment_cost_percent'] ?? '0.0',
-                  amount: data['amount'] ?? '0',
-                  userSenderEnvoi: data['name_user_send'] ?? '',
-                  userPhoneSenderEnvoi: data['phone_user_send'] ?? '',
-                  amountReceiver: data['amount_received'] ?? '0',
-                  amountDrawal: data['amount_solde_drawal'] ?? '0',
-                  userReceiverEnvoi: data['name_user_desti'] ?? '',
-                  userPhoneReceiverEnvoi: data['phone_user_desti'] ?? '',
-                  reference: data['Reference'] ?? '',
-                  numberDecoder: data['number_decoder'] ?? '',
-                  idInvoice: data['id_invoice'] ?? '',
-                  offer: data['offer'] ?? '',
-                  numberContract: data['number_contract'] ?? '',
-                  numberPhoneEnvoi: data['number_phone'] ?? '',
-                  paiementChoixPhone: data['paiementChoix_phone'] ?? '',
-                  factureChoixType: data['factureChoix_type'] ?? '',
-                  devise: data['devise'] ?? '',
-                  status: data['status'] ?? '',
-                  dateCreated: data['date_created'] ?? '',
-                  dateTreatment: data['date_treatment'] ?? '',
-                  solde: data['solde_account'] ?? '',
-                ),
-              );
-            } else if (event.channelName == 'updated_paiement') {
-              history.addInverseHistoryItem(
-                FactureModel(
-                  id: data['id'] ?? 0,
-                  provider: data['provider'] ?? '',
-                  nameFacture: data['name'] ?? '',
-                  type: data['type'] ?? '',
-                  description: data['description'] ?? '',
-                  percent: data['payment_cost_percent'] ?? '0.0',
-                  amount: data['amount'] ?? '0',
-                  reference: data['Reference'] ?? '',
-                  numberDecoderFacture: data['number_decoder'] ?? '',
-                  idInvoiceFacture: data['id_invoice'] ?? '',
-                  offerFacture: data['offer'] ?? '',
-                  numberContractFacture: data['number_contract'] ?? '',
-                  numberPhoneFacture: data['number_phone'] ?? '',
-                  paiementChoixPhone: data['paiementChoix_phone'] ?? '',
-                  factureChoixType: data['factureChoix_type'] ?? '',
-                  devise: data['devise'] ?? '',
-                  status: data['status'] ?? '',
-                  dateCreated: data['date_created'] ?? '',
-                  dateTreatment: data['date_treatment'] ?? '',
-                  solde: data['solde_account'] ?? '',
-                ),
-              );
-            } else if (event.channelName == 'user-single') {
-              history.notifications.clear();
-              data['notifications']['data'].forEach((element) {
-                history.addNotifiation(
-                  NotificationModel(
-                    id: element['id'] ?? '',
-                    data: element['data'] ?? {},
-                    readAt: element['read_at'] ?? '',
-                    createdAt: element['created_at'] ?? '',
-                  ),
-                );
-              });
-            }
-            history.changeSolde(
-              int.parse(history.solde) - int.parse(data['amount'] ?? 0),
-            );
-          }
+          _handlePusherEvent(event, history);
         },
-        onSubscriptionError: (String message, dynamic e) {
-          // print("onSubscriptionError: $message Exception: $e");
-        },
-        onDecryptionFailure: (String event, String reason) {
-          // print("onDecryptionFailure: $event reason: $reason");
-        },
-        onMemberAdded: (String channelName, PusherMember member) {
-          // print("onMemberAdded: $channelName member: $member");
-        },
-        onMemberRemoved: (String channelName, PusherMember member) {
-          // print("onMemberRemoved: $channelName member: $member");
-        },
+        onSubscriptionError: (String message, dynamic e) {},
+        onDecryptionFailure: (String event, String reason) {},
       );
-      await pusher.subscribe(channelName: 'wallet-transfers-created');
-      await pusher.subscribe(channelName: 'wallet-inter-created');
-      await pusher.subscribe(channelName: 'wallet-reload-created');
-      await pusher.subscribe(channelName: 'updated_transfers');
-      await pusher.subscribe(channelName: 'updated_inter');
-      await pusher.subscribe(channelName: 'updated_phone');
-      await pusher.subscribe(channelName: 'updated_card');
-      await pusher.subscribe(channelName: 'card-bank-created');
-      await pusher.subscribe(channelName: 'updated_order_card');
-      await pusher.subscribe(channelName: 'updated_bank');
-      await pusher.subscribe(channelName: 'updated_paiement');
-      await pusher.subscribe(channelName: 'user-single');
+
+      // S'abonner à TOUS vos canaux
+      final channels = [
+        // Canaux "choose"
+        'wallet-phone-choose-created',
+        'wallet-bank-choose-created',
+        'wallet-transfers-choose-created',
+        'wallet-paiement-choose-created',
+        'wallet-card-choose-created',
+        'wallet-inter-choose-created',
+        'wallet-xbet-choose-created',
+        'wallet-versement-choose-created',
+        'wallet-tresort-choose-created',
+        'wallet-push-choose-created',
+        'wallet-drawal-choose-created',
+        'wallet-djamo-choose-created',
+
+        // Canaux de création
+        'wallet-phone-created',
+        'wallet-bank-created',
+        'wallet-xbet-created',
+        'wallet-versement-created',
+        'wallet-tresort-created',
+        'wallet-push-created',
+        'wallet-djamo-created',
+        'wallet-paiement-created',
+        'wallet-transfers-created',
+        'wallet-inter-created',
+        'wallet-card-created',
+        'wallet-reload-created',
+
+        // Canaux de mise à jour
+        'updated_phone',
+        'updated_bank',
+        'updated_paiement',
+        'updated_transfers',
+        'updated_inter',
+        'updated_card',
+        'updated_order_card',
+
+        // Autres
+        'user-single',
+        'card-bank-created',
+        'phone-credit-created',
+      ];
+
+      // S'abonner progressivement
+      for (final channel in channels) {
+        try {
+          await pusher.subscribe(channelName: channel);
+          await Future.delayed(Duration(milliseconds: 50));
+        } catch (e) {
+          debugPrint('⚠️ Erreur canal $channel: $e');
+        }
+      }
+
       await pusher.connect();
-    } catch (error) {}
+    } catch (error) {
+      debugPrint('❌ Erreur Pusher: $error');
+    }
   }
+
+  void _handlePusherEvent(PusherEvent event, CombineProvider history) {
+    try {
+      // ⚠️ FILTRER LES ÉVÉNEMENTS SYSTEME DE PUSHER
+      if (event.eventName.startsWith('pusher:')) {
+        return;
+      }
+
+      Map<String, dynamic> data = {};
+
+      // Gestion flexible des données
+      if (event.data == null) {
+        debugPrint('⚠️ Données vides reçues');
+        return;
+      } else if (event.data is String) {
+        try {
+          data = json.decode(event.data) as Map<String, dynamic>;
+        } catch (e) {
+          debugPrint('❌ Erreur décodage JSON: $e');
+          return;
+        }
+      } else if (event.data is Map) {
+        final Map<dynamic, dynamic> rawMap =
+            event.data as Map<dynamic, dynamic>;
+
+        // Vérifier si la Map est vide (cas des événements système)
+        if (rawMap.isEmpty) {
+          debugPrint('⚠️ Map vide reçue, événement probablement système');
+          return;
+        }
+
+        data = rawMap.map<String, dynamic>(
+          (key, value) => MapEntry(key.toString(), value),
+        );
+      } else {
+        return;
+      }
+
+      // Vérifier si les données contiennent un userId
+      if (!data.containsKey('userId') || data['userId'] == null) {
+        return;
+      }
+
+      // Vérifier l'utilisateur
+      final eventUserId = data['userId']?.toString();
+      final currentUserId = history.user?['id']?.toString();
+
+      if (eventUserId != currentUserId) {
+        return;
+      }
+
+      // Traiter selon le canal
+      switch (event.channelName) {
+        case 'updated_phone':
+          if (event.eventName == 'update_wallet_phone') {
+            _processUpdatedPhone(data, history);
+          }
+          break;
+
+        case 'wallet-phone-choose-created':
+          if (event.eventName == 'Created_wallet_phone_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'user-single':
+          _processUserSingle(data, history);
+          break;
+
+        case 'wallet-phone-created':
+          _updateBalanceFromEvent(data, history);
+          break;
+
+        case 'wallet-bank-created':
+          _updateBalanceFromEvent(data, history);
+          break;
+
+        case 'updated_bank':
+          if (event.eventName == 'update_wallet_bank') {
+            _processUpdatedBank(data, history);
+          }
+          break;
+
+        case 'updated_paiement':
+          if (event.eventName == 'update_wallet_paiement') {
+            _processUpdatedPaiement(data, history);
+          }
+          break;
+
+        case 'updated_transfers':
+          if (event.eventName == 'update_wallet_transfers') {
+            _processUpdatedTransfers(data, history);
+          }
+          break;
+
+        case 'updated_inter':
+          if (event.eventName == 'update_wallet_inter') {
+            _processUpdatedInter(data, history);
+          }
+          break;
+
+        case 'updated_card':
+          if (event.eventName == 'update_wallet_card') {
+            _processUpdatedCard(data, history);
+          }
+          break;
+
+        // Canaux "choose"
+        case 'wallet-bank-choose-created':
+          if (event.eventName == 'Created_wallet_bank_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-transfers-choose-created':
+          if (event.eventName == 'Created_wallet_transfers_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-paiement-choose-created':
+          if (event.eventName == 'Created_wallet_paiement_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-card-choose-created':
+          if (event.eventName == 'Created_wallet_card_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-inter-choose-created':
+          if (event.eventName == 'Created_wallet_inter_choose') {
+            _processWalletInterChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-xbet-choose-created':
+          if (event.eventName == 'Created_wallet_xbet_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-drawal-choose-created':
+          if (event.eventName == 'Created_wallet_drawal_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+
+        case 'wallet-versement-choose-created':
+          if (event.eventName == 'Created_wallet_versement_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-tresort-choose-created':
+          if (event.eventName == 'Created_wallet_tresort_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-push-choose-created':
+          if (event.eventName == 'Created_wallet_push_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-djamo-choose-created':
+          if (event.eventName == 'Created_wallet_djamo_choose') {
+            _processWalletPhoneChooseCreated(data, history);
+          }
+          break;
+
+        case 'wallet-paiement-created':
+          if (event.eventName == 'Created_wallet_paiement') {
+            _processWalletPaiementCreated(data, history);
+          }
+          break;
+
+        case 'wallet-transfers-created':
+          if (event.eventName == 'Created_wallet_transfers') {
+            _processWalletTransfersCreated(data, history);
+          }
+          break;
+
+        case 'wallet-inter-created':
+          if (event.eventName == 'Created_wallet_inter') {
+            _processWalletInterCreated(data, history);
+          }
+          break;
+
+        case 'wallet-card-created':
+          if (event.eventName == 'Created_wallet_card') {
+            _processWalletCardCreated(data, history);
+          }
+          break;
+
+        case 'wallet-xbet-created':
+          if (event.eventName == 'Created_wallet_xbet') {
+            _processWalletXbetCreated(data, history);
+          }
+          break;
+
+        case 'wallet-versement-created':
+          if (event.eventName == 'Created_wallet_versement') {
+            _processWalletVersementCreated(data, history);
+          }
+          break;
+
+        case 'wallet-tresort-created':
+          if (event.eventName == 'Created_wallet_tresort') {
+            _processWalletTresortCreated(data, history);
+          }
+          break;
+
+        case 'wallet-push-created':
+          if (event.eventName == 'Created_wallet_push') {
+            _processWalletPushCreated(data, history);
+          }
+          break;
+
+        case 'wallet-djamo-created':
+          if (event.eventName == 'Created_wallet_djamo') {
+            _processWalletDjamoCreated(data, history);
+          }
+          break;
+
+        // Autres canaux
+        case 'card-bank-created':
+          if (event.eventName == 'Created_card_bank') {
+            _processCardBankCreated(data, history);
+          }
+          break;
+
+        case 'phone-credit-created':
+          if (event.eventName == 'Created_phone_credit') {
+            _processPhoneCreditCreated(data, history);
+          }
+          break;
+
+        default:
+          debugPrint(
+            '🔔 Canal non traité: ${event.channelName} - ${event.eventName}',
+          );
+          // Pour les canaux non explicitement traités, mettre à jour le solde si possible
+          // if (_canUpdateBalanceFromEvent(data)) {
+          //   _updateBalanceFromEvent(data, history);
+          // }
+          _updateBalanceFromEvent(data, history);
+          break;
+      }
+    } catch (e, stackTrace) {
+      debugPrint('❌ Erreur traitement événement: $e');
+      debugPrint('📝 Stack trace: $stackTrace');
+    }
+  }
+
+  void _processWalletPhoneChooseCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(WalletPhoneChooseModel.fromJson(data));
+  }
+
+  void _processUserSingle(Map<String, dynamic> data, CombineProvider history) {
+    history.notifications.clear();
+    if (data['notifications'] != null &&
+        data['notifications']['data'] != null) {
+      for (final element in data['notifications']['data']) {
+        history.addNotifiation(
+          NotificationModel(
+            id: element['id'] ?? '',
+            data: element['data'] ?? {},
+            readAt: element['read_at'] ?? '',
+            createdAt: element['created_at'] ?? '',
+          ),
+        );
+      }
+      debugPrint(
+        '🔔 Notifications mises à jour: ${data['notifications']['data'].length}',
+      );
+    }
+  }
+
+  void _updateBalanceFromEvent(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    try {
+      if (data['amount'] != null) {
+        final currentSolde = int.tryParse(history.solde.toString()) ?? 0;
+        final amount = int.tryParse(data['amount'].toString()) ?? 0;
+        final newSolde = currentSolde - amount;
+
+        if (newSolde >= 0) {
+          history.changeSolde(newSolde);
+        } else {}
+      }
+    } catch (e) {
+      debugPrint('❌ Erreur calcul solde: $e');
+    }
+  }
+
+  void _processUpdatedCard(Map<String, dynamic> data, CombineProvider history) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processUpdatedTransfers(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      TransfertModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['inter_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        userSenderTransfert: data['name_user_send'] ?? '',
+        userPhoneSenderTransfert: data['phone_user_send'] ?? '',
+        countrySenderTransfert: data['country_send'] ?? '',
+        amountReceiver: data['amount_received'] ?? '0',
+        amountDrawal: data['amount_solde_drawal'] ?? '0',
+        userReceiverTransfert: data['name_user_desti'] ?? '',
+        userPhoneReceiverTransfert: data['phone_user_desti'] ?? '',
+        walletReceiverTransfert: data['num_wallet'] ?? '',
+        countryReceiverTransfert: data['country_desti'] ?? '',
+        reference: data['Reference'] ?? '',
+        numberCompte: data['number_compte'] ?? '',
+        phone: data['phone'] ?? '',
+        devise: data['devise'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+        // Envoi
+        walletReceiverEnvoi: data['num_wallet'] ?? '',
+        userSenderEnvoi: data['name_user_send'] ?? '',
+        userPhoneSenderEnvoi: data['phone_user_send'] ?? '',
+        userReceiverEnvoi: data['name_user_desti'] ?? '',
+        userPhoneReceiverEnvoi: data['phone_user_desti'] ?? '',
+        numberPhoneEnvoi: data['number_phone'] ?? '',
+        // Facture
+        nameFacture: data['name'] ?? '',
+        numberDecoderFacture: data['number_decoder'] ?? '',
+        idInvoiceFacture: data['id_invoice'] ?? '',
+        offerFacture: data['offer'] ?? '',
+        numberContractFacture: data['number_contract'] ?? '',
+        numberPhoneFacture: data['number_phone'] ?? '',
+        // Versement
+        clientFullnameVersement: data['client'] != null
+            ? '${data['client']['firstname']} ${data['client']['lastname']}'
+            : '',
+        clientPhoneVersement: data['client'] != null
+            ? data['client']['phone']
+            : '',
+        numberCompteVersement: data['number_compte'] ?? '',
+        // Rechargement
+        nameRechargement: data['name'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        // Credit
+        phoneCredit: data['phone'] ?? '',
+      ),
+    );
+  }
+
+  void _processUpdatedPhone(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      CreditModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['phone_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        phoneCredit: data['phone'] ?? '',
+        devise: data['devise'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processUpdatedBank(Map<String, dynamic> data, CombineProvider history) {
+    history.addInverseHistoryItem(
+      VirementModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['phone_cost_percent'] ?? '0.0',
+        clientPhoneVersement: data['client']['phone'] ?? '',
+        amount: data['amount'] ?? '0',
+        clientFullnameVersement: data['client']['firstname'] != null
+            ? '${data['client']['firstname']} ${data['client']['lastname']}'
+            : '',
+        reference: data['Reference'] ?? '',
+        numberCompteVersement: data['number_compte'] ?? '',
+        phoneCredit: data['phone'] ?? '',
+        devise: data['devise'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processUpdatedPaiement(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      FactureModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameFacture: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['payment_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        numberDecoderFacture: data['number_decoder'] ?? '',
+        idInvoiceFacture: data['id_invoice'] ?? '',
+        offerFacture: data['offer'] ?? '',
+        numberContractFacture: data['number_contract'] ?? '',
+        numberPhoneFacture: data['number_phone'] ?? '',
+        paiementChoixPhone: data['paiementChoix_phone'] ?? '',
+        factureChoixType: data['factureChoix_type'] ?? '',
+        devise: data['devise'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processUpdatedInter(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      TransfertModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['inter_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        userSenderTransfert: data['name_user_send'] ?? '',
+        userPhoneSenderTransfert: data['phone_user_send'] ?? '',
+        countrySenderTransfert: data['country_send'] ?? '',
+        amountReceiver: data['amount_received'] ?? '0',
+        amountDrawal: data['amount_solde_drawal'] ?? '0',
+        userReceiverTransfert: data['name_user_desti'] ?? '',
+        userPhoneReceiverTransfert: data['phone_user_desti'] ?? '',
+        walletReceiverTransfert: data['num_wallet'] ?? '',
+        countryReceiverTransfert: data['country_desti'] ?? '',
+        reference: data['Reference'] ?? '',
+        numberCompte: data['number_compte'] ?? '',
+        phone: data['phone'] ?? '',
+        devise: data['devise'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+        // Envoi
+        walletReceiverEnvoi: data['num_wallet'] ?? '',
+        userSenderEnvoi: data['name_user_send'] ?? '',
+        userPhoneSenderEnvoi: data['phone_user_send'] ?? '',
+        userReceiverEnvoi: data['name_user_desti'] ?? '',
+        userPhoneReceiverEnvoi: data['phone_user_desti'] ?? '',
+        numberPhoneEnvoi: data['number_phone'] ?? '',
+        // Facture
+        nameFacture: data['name'] ?? '',
+        numberDecoderFacture: data['number_decoder'] ?? '',
+        idInvoiceFacture: data['id_invoice'] ?? '',
+        offerFacture: data['offer'] ?? '',
+        numberContractFacture: data['number_contract'] ?? '',
+        numberPhoneFacture: data['number_phone'] ?? '',
+        // Versement
+        clientFullnameVersement: data['client'] != null
+            ? '${data['client']['firstname']} ${data['client']['lastname']}'
+            : '',
+        clientPhoneVersement: data['client'] != null
+            ? data['client']['phone']
+            : '',
+        numberCompteVersement: data['number_compte'] ?? '',
+        // Rechargement
+        nameRechargement: data['name'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        // Credit
+        phoneCredit: data['phone'] ?? '',
+      ),
+    );
+  }
+
+  void _processPhoneCreditCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+
+  void _processCardBankCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      CommandModel(
+        id: data['id'],
+        providerCommand: data['provider'] ?? '',
+        description: 'Demande de commande de carte',
+        type: data['type'] ?? '',
+        percent: data['percent_order_card'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        devise: data['devise'] ?? '',
+        cardIdCommand: data['number_card'] ?? '',
+        phoneCommand: data['phone'] ?? '',
+        emailCommand: data['email'] ?? '',
+        adressCommand: data['address'] ?? '',
+        reference: data['ref_card'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processWalletDjamoCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processWalletPushCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processWalletTresortCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processWalletVersementCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processWalletXbetCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processWalletCardCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processWalletInterCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      TransfertModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['inter_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        userSenderTransfert: data['name_user_send'] ?? '',
+        userPhoneSenderTransfert: data['phone_user_send'] ?? '',
+        countrySenderTransfert: data['country_send'] ?? '',
+        amountReceiver: data['amount_received'] ?? '0',
+        amountDrawal: data['amount_solde_drawal'] ?? '0',
+        userReceiverTransfert: data['name_user_desti'] ?? '',
+        userPhoneReceiverTransfert: data['phone_user_desti'] ?? '',
+        walletReceiverTransfert: data['num_wallet'] ?? '',
+        countryReceiverTransfert: data['country_desti'] ?? '',
+        reference: data['Reference'] ?? '',
+        numberCompte: data['number_compte'] ?? '',
+        phone: data['phone'] ?? '',
+        devise: data['devise'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+        // Envoi
+        walletReceiverEnvoi: data['num_wallet'] ?? '',
+        userSenderEnvoi: data['name_user_send'] ?? '',
+        userPhoneSenderEnvoi: data['phone_user_send'] ?? '',
+        userReceiverEnvoi: data['name_user_desti'] ?? '',
+        userPhoneReceiverEnvoi: data['phone_user_desti'] ?? '',
+        numberPhoneEnvoi: data['number_phone'] ?? '',
+        // Facture
+        nameFacture: data['name'] ?? '',
+        numberDecoderFacture: data['number_decoder'] ?? '',
+        idInvoiceFacture: data['id_invoice'] ?? '',
+        offerFacture: data['offer'] ?? '',
+        numberContractFacture: data['number_contract'] ?? '',
+        numberPhoneFacture: data['number_phone'] ?? '',
+        // Versement
+        clientFullnameVersement: data['client'] != null
+            ? '${data['client']['firstname']} ${data['client']['lastname']}'
+            : '',
+        clientPhoneVersement: data['client'] != null
+            ? data['client']['phone']
+            : '',
+        numberCompteVersement: data['number_compte'] ?? '',
+        // Rechargement
+        nameRechargement: data['name'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        // Credit
+        phoneCredit: data['phone'] ?? '',
+      ),
+    );
+  }
+
+  void _processWalletTransfersCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      EnvoiModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        name: data['name'] ?? '',
+        type: data['type'] ?? '',
+        walletReceiverEnvoi: data['num_wallet'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['payment_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        userSenderEnvoi: data['name_user_send'] ?? '',
+        userPhoneSenderEnvoi: data['phone_user_send'] ?? '',
+        amountReceiver: data['amount_received'] ?? '0',
+        amountDrawal: data['amount_solde_drawal'] ?? '0',
+        userReceiverEnvoi: data['name_user_desti'] ?? '',
+        userPhoneReceiverEnvoi: data['phone_user_desti'] ?? '',
+        reference: data['Reference'] ?? '',
+        numberDecoder: data['number_decoder'] ?? '',
+        idInvoice: data['id_invoice'] ?? '',
+        offer: data['offer'] ?? '',
+        numberContract: data['number_contract'] ?? '',
+        numberPhoneEnvoi: data['number_phone'] ?? '',
+        paiementChoixPhone: data['paiementChoix_phone'] ?? '',
+        factureChoixType: data['factureChoix_type'] ?? '',
+        devise: data['devise'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+  void _processWalletPaiementCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
+
+  void _processWalletInterChooseCreated(
+    Map<String, dynamic> data,
+    CombineProvider history,
+  ) {
+    history.addInverseHistoryItem(
+      RechargeModel(
+        id: data['id'] ?? 0,
+        provider: data['provider'] ?? '',
+        nameRechargement: data['name'] ?? '',
+        type: data['type'] ?? '',
+        description: data['description'] ?? '',
+        percent: data['deposit_cost_percent'] ?? '0.0',
+        amount: data['amount'] ?? '0',
+        reference: data['Reference'] ?? '',
+        devise: data['devise'] ?? '',
+        numCarteRechargement: data['num_carte'] ?? '',
+        status: data['status'] ?? '',
+        dateCreated: data['date_created'] ?? '',
+        dateTreatment: data['date_treatment'] ?? '',
+        solde: data['solde_account'] ?? '',
+      ),
+    );
+  }
+
 }

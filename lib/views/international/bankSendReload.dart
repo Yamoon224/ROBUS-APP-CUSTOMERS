@@ -1299,6 +1299,7 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
                 ? 'Montant invalide'
                 : 'Recharger maintenant',
             icon: Icons.payment,
+            isLoading: _isButtonDisabled ? true : false,
           ),
         ],
       ),

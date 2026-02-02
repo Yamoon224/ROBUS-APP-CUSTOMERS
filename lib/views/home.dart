@@ -1,5 +1,6 @@
 // ignore_for_file: use_build_context_synchronously, curly_braces_in_flow_control_structures, prefer_typing_uninitialized_variables, avoid_function_literals_in_foreach_calls, prefer_interpolation_to_compose_strings, import_of_legacy_library_into_null_safe, unused_local_variable
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:badges/badges.dart' as badges;
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -33,6 +34,7 @@ import 'package:robus/models/uv.dart';
 import 'package:robus/models/virement.dart';
 import 'package:robus/providers/combine.dart';
 import 'package:robus/services/combine_service.dart';
+import 'package:robus/services/pusher_manager.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/1xbet/operator.dart';
 import 'package:robus/views/auth/login.dart';
@@ -68,6 +70,7 @@ import '../models/tresortModel.dart';
 import '../models/game.dart';
 import '../models/notification.dart';
 import 'user/profile.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 // 🔹 Déclaration du typedef en top-level, avant toute classe
 typedef HistoryParser = dynamic Function(dynamic);
@@ -80,12 +83,32 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
+class _HomePageState extends State<HomePage>
+    with
+        TickerProviderStateMixin,
+        WidgetsBindingObserver,
+        AutomaticKeepAliveClientMixin {
   // 🔑 Clés anti-doublons
+  @override
+  bool get wantKeepAlive => true;
+
   final Set<String> _dashboardKeys = {};
   final Set<String> _historyKeys = {};
   final PageController _pageController = PageController(viewportFraction: 0.9);
   int _currentIndex = 0;
+
+  final PusherManager _pusherManager = PusherManager();
+  late StreamSubscription _pusherEventSubscription;
+  late StreamSubscription _connectionStateSubscription;
+  late StreamSubscription _connectionLogSubscription;
+  bool _isPusherConnected = false;
+  bool _isPusherConnecting = false;
+  List<String> _connectionLogs = [];
+  Timer? _autoReconnectTimer;
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  OverlayEntry? _notificationOverlay;
+  bool _isShowingNotification = false;
+  Timer? _notificationTimer;
   // 🔄 Mappers
   final Map<String, HistoryParser> _historyMappers = {
     "Rechargement d'UV": (e) => UvModel.fromJson(e),
@@ -118,7 +141,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     return sentences.take(maxSentences).join(' ') + '...';
   }
 
-
   String _formatDate(String dateString) {
     try {
       final date = DateTime.parse(dateString);
@@ -135,6 +157,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       return dateString;
     }
   }
+
   // Widget pour chaque carte d'information
   Widget _buildInfoCard(
     BuildContext context,
@@ -471,7 +494,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     });
   }
 
-  Future<void> pusher() async {
+  pusher() async {
     final combineProvider = Provider.of<CombineProvider>(
       context,
       listen: false,
@@ -946,7 +969,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
   }
 
- void _buildInfoCardsFromNotifications() {
+  void _buildInfoCardsFromNotifications() {
     final combineProvider = Provider.of<CombineProvider>(
       context,
       listen: false,
@@ -954,7 +977,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
     setState(() {
       _infoCards = combineProvider.notificationMessages.map((notif) {
-   
         return {
           'id': notif.id,
           'title': notif.data['title'] ?? '',
@@ -1032,9 +1054,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.loaderOverlay.show();
     });
+
+    _initializePusher();
 
     // PagingController déclenchera getHistories automatiquement
     _pagingController.addPageRequestListener(getHistories);
@@ -1054,6 +1080,679 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             context.loaderOverlay.hide();
           }
         });
+  }
+
+  Future<void> _initializePusher() async {
+    try {
+      await _pusherManager.initialize(context);
+
+      // Écouter les événements
+      _pusherEventSubscription = _pusherManager.eventStream.listen(
+        _handlePusherEvent,
+      );
+
+      // Écouter l'état de connexion
+      _connectionStateSubscription = _pusherManager.connectionStateStream
+          .listen((connected) {
+            setState(() {
+              _isPusherConnected = connected;
+            });
+          });
+
+      // Connecter
+      await _pusherManager.connect();
+
+      _startAutoReconnectTimer();
+    } catch (e) {
+      debugPrint('❌ Erreur initialisation Pusher: $e');
+      _schedulePusherReconnect();
+    }
+  }
+
+  void _startAutoReconnectTimer() {
+    // Reconnexion automatique toutes les 5 minutes si déconnecté
+    _autoReconnectTimer = Timer.periodic(const Duration(minutes: 5), (timer) {
+      if (!_isPusherConnected && !_isPusherConnecting) {
+        debugPrint('🔄 Reconnexion automatique périodique...');
+        _pusherManager.connect().catchError((e) {
+          debugPrint('❌ Reconnexion automatique échouée: $e');
+        });
+      }
+    });
+  }
+
+  void _schedulePusherReconnect() {
+    Future.delayed(const Duration(seconds: 10), () {
+      if (!_isPusherConnected) {
+        debugPrint('🔄 Reconnexion programmée...');
+        _pusherManager.connect().catchError((e) {
+          debugPrint('❌ Reconnexion échouée: $e');
+          _schedulePusherReconnect();
+        });
+      }
+    });
+  }
+
+  void _handlePusherEvent(Map<String, dynamic> event) {
+   
+    final channel = event['channel'];
+    dynamic rawData = event['data'];
+
+    Map<String, dynamic> data = {};
+
+    // 🔥 CORRECTION IMPORTANTE : Gérer les données String
+    if (rawData is String) {
+      try {
+        if (rawData.isNotEmpty) {
+          data = json.decode(rawData) as Map<String, dynamic>;
+        } else {
+          return;
+        }
+      } catch (e) {
+        return;
+      }
+    } else if (rawData is Map) {
+      data = Map<String, dynamic>.from(rawData as Map);
+    } else if (rawData == null) {
+      return;
+    } else {
+      return;
+    }
+
+    // Rafraîchir l'historique
+    _refreshHistoryInRealTime();
+
+    // Vérifier si c'est un événement système
+    if (channel.startsWith('pusher:')) {
+      return;
+    }
+
+    // Traiter la notification
+    if (_shouldShowNotification(channel)) {
+      _processPusherNotification(channel, data);
+    }
+  }
+
+ void _processPusherNotification(String channel, Map<String, dynamic> data) {
+    final userId = data['userId']?.toString();
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+
+    // Vérifier que c'est pour l'utilisateur courant
+    if (userId != combineProvider.user?['id']?.toString()) {
+      debugPrint('⚠️ Événement pour un autre utilisateur: $userId');
+      return;
+    }
+
+    // Construire la notification
+    final notification = {
+      'id':
+          data['id']?.toString() ?? '${DateTime.now().millisecondsSinceEpoch}',
+      'title': _getNotificationTitle(channel),
+      'message': _getNotificationMessage(channel, data),
+      'image': '',
+      'createdAt': DateTime.now().toIso8601String(),
+      'type': 'pusher',
+      'data': data,
+    };
+
+    debugPrint('🔔 Notification créée: ${notification['title']}');
+
+    // Afficher la notification
+    _showTopNotification(
+      notification['title'] as String,
+      notification['message'] as String,
+      notification,
+    );
+
+    // Ajouter aux cartes d'information
+    setState(() {
+      _infoCards.insert(0, notification);
+      if (_infoCards.length > 5) {
+        _infoCards = _infoCards.take(5).toList();
+      }
+      _homeNotifications++;
+    });
+  }
+
+    Future<void> _playNotificationSound() async {
+    // Vibrations différentes selon l'importance
+    HapticFeedback.heavyImpact();
+
+    // Petite pause
+    await Future.delayed(const Duration(milliseconds: 100));
+
+    // Vibration légère supplémentaire
+
+    HapticFeedback.lightImpact();
+  }
+
+  String _getNotificationMessage(String channel, Map<String, dynamic> data) {
+    final amount = data['amount']?.toString() ?? '';
+    final status = data['status']?.toString() ?? '';
+    final provider = data['provider']?.toString() ?? '';
+    final phone = data['phone']?.toString() ?? '';
+    final devise = data['devise']?.toString() ?? 'FCFA';
+
+    // Messages pour les événements "updated_"
+    if (channel.contains('updated_phone')) {
+      if (status == 'SUCCESS') {
+        return '✅ Recharge de $amount $devise sur $phone ($provider) réussie';
+      } else if (status == 'PENDING') {
+        return '🔄 Recharge de $amount $devise sur $phone en cours de traitement';
+      } else {
+        return '❌ Recharge de $amount $devise sur $phone échouée';
+      }
+    }
+
+    if (channel.contains('updated_bank')) {
+      if (status == 'SUCCESS') {
+        return '✅ Transfert bancaire de $amount $devise réussi';
+      } else if (status == 'PENDING') {
+        return '🔄 Transfert bancaire de $amount $devise en cours';
+      } else {
+        return '❌ Transfert bancaire de $amount $devise échoué';
+      }
+    }
+
+    if (channel.contains('updated_paiement')) {
+      if (status == 'SUCCESS') {
+        return '✅ Paiement de facture de $amount $devise réussi';
+      } else if (status == 'PENDING') {
+        return '🔄 Paiement de facture de $amount $devise en cours';
+      } else {
+        return '❌ Paiement de facture de $amount $devise échoué';
+      }
+    }
+
+    // Messages pour les événements "choose"
+    if (channel.contains('choose')) {
+      final choiseType = data['choiseType']?.toString() ?? '';
+      final updatedBy = data['updated_by']?.toString() ?? '';
+
+      if (channel.contains('phone')) {
+        return '📱 Nouveau choix de recharge téléphonique ($choiseType)';
+      } else if (channel.contains('bank')) {
+        return '🏦 Nouveau choix de transfert bancaire ($choiseType)';
+      } else if (channel.contains('transfers')) {
+        return '🔄 Nouveau choix de transfert national ($choiseType)';
+      } else if (channel.contains('paiement')) {
+        return '💳 Nouveau choix de paiement ($choiseType)';
+      } else if (channel.contains('card')) {
+        return '💳 Nouveau choix de carte ($choiseType)';
+      } else if (channel.contains('inter')) {
+        return '🌍 Nouveau choix transfert international ($choiseType)';
+      } else if (channel.contains('xbet')) {
+        return '🎰 Nouveau choix 1xBet ($choiseType)';
+      } else if (channel.contains('versement')) {
+        return '💰 Nouveau choix versement ($choiseType)';
+      } else if (channel.contains('tresort')) {
+        return '💸 Nouveau choix Tresort Money ($choiseType)';
+      } else if (channel.contains('push')) {
+        return '📲 Nouveau choix Push ($choiseType)';
+      } else if (channel.contains('djamo')) {
+        return '📱 Nouveau choix Djamo ($choiseType)';
+      } else if (channel.contains('drawal')) {
+        return 'Veuillez confirmer l\'operation du retrait  ($choiseType)';
+      }
+    }
+
+    // Messages pour les événements de création
+    if (channel.contains('created') && !channel.contains('choose')) {
+      if (channel.contains('phone')) {
+        return '📱 Nouvelle demande de recharge téléphonique de $amount $devise';
+      } else if (channel.contains('bank')) {
+        return '🏦 Nouvelle demande de transfert bancaire de $amount $devise';
+      } else if (channel.contains('paiement')) {
+        return '💳 Nouvelle demande de paiement de $amount $devise';
+      } else if (channel.contains('transfers')) {
+        return '🔄 Nouvelle demande de transfert de $amount $devise';
+      } else if (channel.contains('inter')) {
+        return '🌍 Nouvelle demande transfert international de $amount $devise';
+      } else if (channel.contains('card')) {
+        return '💳 Nouvelle demande rechargement carte de $amount $devise';
+      } else if (channel.contains('xbet')) {
+        return '🎰 Nouvelle demande 1xBet de $amount $devise';
+      } else if (channel.contains('versement')) {
+        return '💰 Nouvelle demande versement de $amount $devise';
+      } else if (channel.contains('tresort')) {
+        return '💸 Nouvelle demande Tresort Money de $amount $devise';
+      } else if (channel.contains('push')) {
+        return '📲 Nouvelle demande Push de $amount $devise';
+      } else if (channel.contains('djamo')) {
+        return '📱 Nouvelle demande Djamo de $amount $devise';
+      }
+    }
+
+    // Message par défaut
+    if (amount.isNotEmpty) {
+      return '📋 Opération de $amount $devise - Statut: $status';
+    }
+
+    return 'Une nouvelle opération a été effectuée';
+  }
+
+
+  void _showTopNotification(
+    String title,
+    String message,
+    Map<String, dynamic>? data,
+  ) {
+    _hideTopNotification();
+
+    // Effets sonores et haptiques
+    _playNotificationSound();
+
+    // Créer l'overlay avec SafeArea
+    _notificationOverlay = OverlayEntry(
+      builder: (context) {
+        return Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+            margin: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top + 8,
+              left: 16,
+              right: 16,
+            ),
+            child: _buildTopNotificationCard(title, message, data),
+          ),
+        );
+      },
+    );
+
+    Overlay.of(context).insert(_notificationOverlay!);
+
+    setState(() {
+      _isShowingNotification = true;
+    });
+
+    // Animation d'entrée
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      setState(() {});
+    });
+
+    _notificationTimer = Timer(
+      const Duration(seconds: 5),
+      _hideTopNotification,
+    );
+  }
+
+  Widget _buildTopNotificationCard(
+    String title,
+    String message,
+    Map<String, dynamic>? data,
+  ) {
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.green.shade700, Colors.green.shade600],
+          ),
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 15,
+              spreadRadius: 2,
+              offset: const Offset(0, 4),
+            ),
+          ],
+          border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
+        ),
+        child: InkWell(
+          onTap: () {
+            _hideTopNotification();
+            _onItemTapped(1);
+          },
+          borderRadius: BorderRadius.circular(15),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                // Icône de notification animée
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Animation de pulsation
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 1000),
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.white.withOpacity(0.8),
+                            blurRadius: 8,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.notifications_active,
+                          color: Colors.green,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(width: 15),
+
+                // Contenu de la notification
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Titre
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+
+                      const SizedBox(height: 4),
+
+                      // Message
+                      Text(
+                        message,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.9),
+                          fontSize: 14,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+
+                      // Date (optionnel)
+                      if (data != null && data['createdAt'] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            _formatDate(data['createdAt']),
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.7),
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+
+                // Bouton fermer
+                IconButton(
+                  onPressed: _hideTopNotification,
+                  icon: const Icon(Icons.close, color: Colors.white, size: 20),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _hideTopNotification() {
+    _notificationTimer?.cancel();
+    _notificationTimer = null;
+
+    if (_notificationOverlay != null) {
+      _notificationOverlay!.remove();
+      _notificationOverlay = null;
+    }
+
+    setState(() {
+      _isShowingNotification = false;
+    });
+  }
+
+  void _refreshHistoryInRealTime() {
+    _pagingController.refresh();
+    setState(() {
+      _historyNotifications++;
+    });
+  }
+
+  String _getNotificationTitle(String channel) {
+    // Canaux de mise à jour
+    if (channel.contains('updated_phone')) {
+      return 'Recharge téléphonique';
+    } else if (channel.contains('updated_bank')) {
+      return 'Transfert bancaire';
+    } else if (channel.contains('updated_paiement')) {
+      return 'Paiement facture';
+    } else if (channel.contains('updated_transfers')) {
+      return 'Transfert national';
+    } else if (channel.contains('updated_inter')) {
+      return 'Transfert international';
+    } else if (channel.contains('updated_card')) {
+      return 'Rechargement carte';
+    }
+    // Canaux "choose"
+    else if (channel.contains('wallet-phone-choose-created')) {
+      return 'Choix recharge téléphonique';
+    } else if (channel.contains('wallet-bank-choose-created')) {
+      return 'Choix transfert bancaire';
+    } else if (channel.contains('wallet-transfers-choose-created')) {
+      return 'Choix transfert national';
+    } else if (channel.contains('wallet-paiement-choose-created')) {
+      return 'Choix paiement facture';
+    } else if (channel.contains('wallet-card-choose-created')) {
+      return 'Choix rechargement carte';
+    } else if (channel.contains('wallet-inter-choose-created')) {
+      return 'Choix transfert international';
+    } else if (channel.contains('wallet-xbet-choose-created')) {
+      return 'Choix 1xBet';
+    } else if (channel.contains('wallet-versement-choose-created')) {
+      return 'Choix versement';
+    } else if (channel.contains('wallet-tresort-choose-created')) {
+      return 'Choix Tresort Money';
+    } else if (channel.contains('wallet-push-choose-created')) {
+      return 'Choix Push';
+    } else if (channel.contains('wallet-djamo-choose-created')) {
+      return 'Choix Djamo';
+    }
+    // Canaux de création
+    else if (channel.contains('wallet-phone-created')) {
+      return 'Nouvelle recharge téléphonique';
+    } else if (channel.contains('wallet-bank-created')) {
+      return 'Nouveau transfert bancaire';
+    } else if (channel.contains('wallet-paiement-created')) {
+      return 'Nouveau paiement facture';
+    } else if (channel.contains('wallet-transfers-created')) {
+      return 'Nouveau transfert national';
+    } else if (channel.contains('wallet-inter-created')) {
+      return 'Nouveau transfert international';
+    } else if (channel.contains('wallet-card-created')) {
+      return 'Nouveau rechargement carte';
+    } else if (channel.contains('wallet-xbet-created')) {
+      return 'Nouvelle opération 1xBet';
+    } else if (channel.contains('wallet-versement-created')) {
+      return 'Nouveau versement';
+    } else if (channel.contains('wallet-tresort-created')) {
+      return 'Nouvelle opération Tresort Money';
+    } else if (channel.contains('wallet-push-created')) {
+      return 'Nouvelle opération Push';
+    } else if (channel.contains('wallet-djamo-created')) {
+      return 'Nouvelle opération Djamo';
+    }
+    // Autres canaux
+    else if (channel.contains('user-single')) {
+      return 'Mise à jour utilisateur';
+    } else if (channel.contains('card-bank-created')) {
+      return 'Nouvelle carte bancaire';
+    } else if (channel.contains('phone-credit-created')) {
+      return 'Nouveau crédit téléphonique';
+    }
+
+    return 'Notification';
+  }
+
+
+  bool _shouldShowNotification(String channel) {
+    // Liste des canaux qui doivent afficher une notification
+    final importantChannels = [
+      // Canaux "choose"
+      'wallet-phone-choose-created',
+      'wallet-bank-choose-created',
+      'wallet-transfers-choose-created',
+      'wallet-paiement-choose-created',
+      'wallet-card-choose-created',
+      'wallet-inter-choose-created',
+      'wallet-xbet-choose-created',
+      'wallet-versement-choose-created',
+      'wallet-tresort-choose-created',
+      'wallet-push-choose-created',
+      'wallet-djamo-choose-created',
+
+      // Canaux de création
+      'wallet-phone-created',
+      'wallet-bank-created',
+      'wallet-xbet-created',
+      'wallet-versement-created',
+      'wallet-tresort-created',
+      'wallet-push-created',
+      'wallet-djamo-created',
+      'wallet-paiement-created',
+      'wallet-transfers-created',
+      'wallet-inter-created',
+      'wallet-card-created',
+
+      // Canaux de mise à jour
+      'updated_phone',
+      'updated_bank',
+      'updated_paiement',
+      'updated_transfers',
+      'updated_inter',
+      'updated_card',
+
+      // Autres canaux
+      'user-single',
+      'card-bank-created',
+      'phone-credit-created',
+    ];
+    for (final importantChannel in importantChannels) {
+      if (channel.contains(importantChannel)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  void _showRealTimeNotification(String channel, Map<String, dynamic> data) {
+    final scaffold = ScaffoldMessenger.of(context);
+
+    String title = 'Nouvelle transaction';
+    String message = 'Une nouvelle transaction a été effectuée';
+
+    // Personnaliser selon le type de transaction
+    if (channel.contains('transfer')) {
+      title = 'Nouveau transfert';
+      message = '${data['amount'] ?? ''} ${data['devise'] ?? 'FCFA'}';
+    } else if (channel.contains('phone')) {
+      title = 'Recharge téléphonique';
+      message = '${data['amount'] ?? ''} ${data['devise'] ?? 'FCFA'}';
+    }
+
+    scaffold.showSnackBar(
+      SnackBar(
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(message, style: const TextStyle(color: Colors.white70)),
+          ],
+        ),
+        backgroundColor: Colors.green.shade700,
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        action: SnackBarAction(
+          label: 'Voir',
+          textColor: Colors.white,
+          onPressed: () {
+            _onItemTapped(1);
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+
+    // Gérer la connexion Pusher selon l'état de l'app
+    switch (state) {
+      case AppLifecycleState.resumed:
+        if (!_isPusherConnected) {
+          _pusherManager.connect();
+        }
+        break;
+      case AppLifecycleState.paused:
+      case AppLifecycleState.inactive:
+        _pusherManager.disconnect();
+        break;
+      case AppLifecycleState.detached:
+        // Ne rien faire
+        break;
+      case AppLifecycleState.hidden:
+        // Pour les versions récentes de Flutter
+        _pusherManager.disconnect();
+        break;
+    }
+  }
+
+
+  @override
+  void dispose() {
+      _hideTopNotification();
+    _audioPlayer.dispose();
+    _autoReconnectTimer?.cancel();
+    _pusherEventSubscription.cancel();
+    _connectionStateSubscription.cancel();
+    _connectionLogSubscription.cancel();
+    _pusherManager.disconnect();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

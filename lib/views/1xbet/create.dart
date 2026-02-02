@@ -542,61 +542,65 @@ class CreatedSubDistributorState extends State<Create1xbet> {
                 ],
               ),
             ),
-          const SizedBox(width: 8),
 
-          Text(
-            '✅ Veuillez utiliser les informations suivantes :',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: Colors.green.shade700,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 16),
-          // Ligne Ville
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '• ',
-                style: TextStyle(fontSize: 14, color: Colors.grey.shade800),
-              ),
-              Expanded(
-                child: RichText(
-                  text: TextSpan(
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey.shade800,
-                      height: 1.5,
-                    ),
-                    children: [
-                      const TextSpan(text: 'Ville : '),
-                      TextSpan(
-                        text: 'KAYA',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                      const TextSpan(text: ' ('),
-                      TextSpan(
-                        text: 'Centre-Nord',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                      const TextSpan(text: ')'),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
           const SizedBox(height: 8),
 
           if (widget.title == 'Retrait 1XBET') ...[
+            const SizedBox(width: 8),
+
+            Text(
+              '✅ Veuillez utiliser les informations suivantes :',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Colors.green.shade700,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Ligne Ville
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '• ',
+                  style: TextStyle(fontSize: 14, color: Colors.grey.shade800),
+                ),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade800,
+                        height: 1.5,
+                      ),
+                      children: [
+                        const TextSpan(text: 'Ville : '),
+                        TextSpan(
+                          text: 'KAYA',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                        const TextSpan(text: ' ('),
+                        TextSpan(
+                          text: 'Centre-Nord',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                        const TextSpan(text: ')'),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -627,12 +631,10 @@ class CreatedSubDistributorState extends State<Create1xbet> {
                 ),
               ],
             ),
-          const SizedBox(height: 20),
-
+            const SizedBox(height: 20),
           ],
 
           // Ligne Rue
-
           CustomTextField(
             controller: identifiant,
             keyboardType: TextInputType.text,
@@ -669,33 +671,6 @@ class CreatedSubDistributorState extends State<Create1xbet> {
           ],
 
           if (widget.title == 'Retrait 1XBET') ...[
-            // CustomTextField(
-            //   controller: city,
-            //   label: 'Ville',
-            //   keyboardType: TextInputType.text,
-            //   readOnly: _hasExistingCity,
-
-            //   validator: (value) {
-            //     if (value == null || value.isEmpty) {
-            //       return 'Le champs ne peut pas être vide!';
-            //     }
-            //     return null;
-            //   },
-            // ),
-            // const SizedBox(height: 10),
-            // CustomTextField(
-            //   controller: country,
-            //   label: 'Rue',
-            //   keyboardType: TextInputType.text,
-            //   readOnly: _hasExistingCountry,
-
-            //   validator: (value) {
-            //     if (value == null || value.isEmpty) {
-            //       return 'Le champs ne peut pas être vide!';
-            //     }
-            //     return null;
-            //   },
-            // ),
             const SizedBox(height: 10),
 
             CustomTextField(

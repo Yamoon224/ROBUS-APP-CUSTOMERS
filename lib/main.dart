@@ -15,6 +15,8 @@ import 'package:robus/constant.dart';
 // Database & Providers
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/providers/combine.dart';
+import 'package:robus/services/app_state_manager.dart';
+import 'package:robus/services/pusher_service.dart';
 import 'package:robus/settings/theme_provider.dart';
 
 // Vues
@@ -31,16 +33,14 @@ import 'package:robus/views/user/update.dart';
 // Widgets
 import 'package:robus/widets/pin.dart';
 import 'package:robus/widets/splash.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Configuration initiale
-  _initializeApp();
-}
-
-void _initializeApp() {
-  // Orientation portrait uniquement
+  final prefs = await SharedPreferences.getInstance();
+  await PusherService().initialize();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
@@ -56,7 +56,7 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider.value(value: DatabaseHelper()),
         ChangeNotifierProvider.value(value: CombineProvider()),
-         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => AppStateManager()),
       ],
       child: Consumer<DatabaseHelper>(
         builder: (ctx, auth, _) => ConnectivityAppWrapper(app: _buildApp()),

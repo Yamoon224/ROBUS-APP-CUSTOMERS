@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_typing_uninitialized_variables, unrelated_type_equality_checks, curly_braces_in_flow_control_structures
 import 'package:flutter/foundation.dart';
+import 'package:robus/models/credit.dart';
 import 'package:robus/models/provider_menu_item.dart';
 
 class CombineProvider extends ChangeNotifier {
@@ -42,12 +43,12 @@ class CombineProvider extends ChangeNotifier {
     }
   }
 
-  addHistoryItem(data) {
+  void addHistoryItem(data) {
     historyItems.add(data);
     notifyListeners();
   }
 
-  addInverseHistoryItem(data) {
+  void addInverseHistoryItem(data) {
     final index = historyItems.indexWhere(
       (element) => element.provider == data.provider && element.id == data.id,
     );
@@ -61,71 +62,99 @@ class CombineProvider extends ChangeNotifier {
     }
   }
 
-  addProvider(data) {
+  void addProvider(data) {
     providerItems.add(data);
     notifyListeners();
   }
 
-    void setProviders(List<ProviderMenuItem> items) {
+  void setProviders(List<ProviderMenuItem> items) {
     _providers
       ..clear()
       ..addAll(items);
     notifyListeners();
   }
 
-
-  addOfferItem(data) {
+  void addOfferItem(data) {
     offers.add(data);
     notifyListeners();
   }
 
-  userData(data) {
+  void userData(data) {
     user = data;
     notifyListeners();
   }
 
-  userKYC(data) {
+  void userKYC(data) {
     kyc = data;
     notifyListeners();
   }
 
-  changeSolde(data) {
+  void changeSolde(data) {
     solde = data;
     notifyListeners();
   }
 
- changeWalletId(data) {
+ void handlePusherEvent(Map<String, dynamic> event) {
+    final channel = event['channel'];
+    final data = event['data'];
+    
+    if (channel == 'wallet-phone-created' || channel == 'phone-credit-created') {
+      _handlePhoneCreditEvent(data);
+    }
+    // ... autres canaux
+    
+    notifyListeners();
+  }
+  
+  void _handlePhoneCreditEvent(Map<String, dynamic> data) {
+    try {
+      final userId = data['userId']?.toString();
+      final currentUserId = user['id']?.toString();
+      
+      if (userId == currentUserId) {
+        final credit = CreditModel.fromJson(data);
+        addInverseHistoryItem(credit);
+        
+        // Mettre à jour le solde
+        if (data['solde_account'] != null) {
+          changeSolde(int.tryParse(data['solde_account'].toString()) ?? 0);
+        }
+      }
+    } catch (e) {
+      debugPrint('Erreur traitement événement: $e');
+    }
+  }
+  void changeWalletId(data) {
     wallet_id = data;
     notifyListeners();
   }
 
-  changeQrCode(data) {
+  void changeQrCode(data) {
     qrCode = data;
     notifyListeners();
   }
 
-  changeWallet(data) {
+  void changeWallet(data) {
     wallet = data;
     notifyListeners();
   }
 
-  changeCurrencie(data) {
+  void changeCurrencie(data) {
     currencie = data;
     notifyListeners();
   }
 
-  addNotifiation(data) {
+  void addNotifiation(data) {
     notifications.add(data);
     notifyListeners();
   }
 
-    void addNotifiationMessage(data) {
+  void addNotifiationMessage(data) {
     notificationMessages.add(data);
     notifyListeners();
   }
 
-
-  modifyNotification(data) {
+  void modifyNotification(data) {
     int index = notifications.indexWhere(
       (element) => element.id == data['data']['id'],
     );
@@ -133,37 +162,37 @@ class CombineProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  addFaqs(data) {
+  void addFaqs(data) {
     faqs = data;
     notifyListeners();
   }
 
-  changeTransactionDay(data) {
+  void changeTransactionDay(data) {
     transactionDay = data;
     notifyListeners();
   }
 
-  changeTransactionError(data) {
+  void changeTransactionError(data) {
     transactionError = data;
     notifyListeners();
   }
 
-  changeTransactionSuccess(data) {
+  void changeTransactionSuccess(data) {
     transactionSuccess = data;
     notifyListeners();
   }
 
-  changeTransactionMonth(data) {
+  void changeTransactionMonth(data) {
     transactionMonth = data;
     notifyListeners();
   }
 
-  changeTransactionCommission(data) {
+  void changeTransactionCommission(data) {
     commission = data;
     notifyListeners();
   }
 
-  changeReceiver(data) {
+  void changeReceiver(data) {
     receiverName = data;
     notifyListeners();
   }
@@ -174,7 +203,7 @@ class CombineProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  isOpenDay(data) {
+  void isOpenDay(data) {
     isOpen = data['success'];
     isOpenMessage = data['message'];
     notifyListeners();
