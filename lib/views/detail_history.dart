@@ -121,20 +121,23 @@ Téléchargez Robus pour gérer vos finances facilement!
 
   String translateStatus(String? status) {
     if (status == null) return 'Inconnu';
-
     switch (status.toLowerCase()) {
       case 'success':
         return 'Réussi';
       case 'failed':
         return 'Échoué';
       case 'error':
-        return 'Échoué';
+        return 'Erreur';
       case 'abandoned':
         return 'Annulé';
       case 'cancelled':
         return 'Annulé';
       case 'pending':
         return 'En attente';
+      case 'PROCESSING':
+        return 'En cours';
+      case 'processing':
+        return 'En cours';
       default:
         return 'Inconnu';
     }
@@ -212,6 +215,19 @@ Téléchargez Robus pour gérer vos finances facilement!
       );
     }
 
+    if (widget.item.status == 'PROCESSING' ||
+        widget.item.status == 'processing') {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.blue.withOpacity(0.1),
+          border: Border.all(color: Colors.blue, width: 2),
+        ),
+        child: Icon(Icons.schedule, color: Colors.blue, size: size * 0.6),
+      );
+    }
     return Container(
       width: size,
       height: size,
@@ -301,12 +317,11 @@ Téléchargez Robus pour gérer vos finances facilement!
     final String prefix =
         isReceiverDepot ||
             widget.item.provider == "Paystack" ||
-            widget.item.provider == "Paystack" ||
-             widget.item.status == "ERROR" ||
-             widget.item.status == "error" 
+            widget.item.provider == "Pixel Innov" ||
+            widget.item.status == "ERROR" ||
+            widget.item.status == "error"
         ? '+'
         : '-';
-      
 
     String amountText;
     String subTitle;
@@ -540,14 +555,17 @@ Téléchargez Robus pour gérer vos finances facilement!
         );
       }
 
-      details.add(
-        _buildInfoCard(
-          title: 'Frais',
-          value: widget.item.costs.isNotEmpty ? widget.item.costs : "",
-          icon: Icons.account_balance_wallet,
-          iconColor: CommonVariable.color,
-        ),
-      );
+      if (widget.item.provider != "Paystack" ||
+          widget.item.provider != "Pixel Innov") {
+          details.add(
+            _buildInfoCard(
+              title: 'Frais',
+              value: widget.item.costs.isNotEmpty ? widget.item.costs : "",
+              icon: Icons.account_balance_wallet,
+              iconColor: CommonVariable.color,
+            ),
+          );
+      }
     }
 
     if (!commissionTypes.contains(widget.item.type)) {
@@ -899,6 +917,18 @@ Téléchargez Robus pour gérer vos finances facilement!
       );
     }
 
+    if (widget.item.provider == "Paystack" ||
+        widget.item.provider == "Pixel Innov") {
+      metadata.add(
+        _buildInfoCard(
+          title: 'Référence',
+          value: widget.item.reference,
+          icon: Icons.tag,
+          iconColor: Colors.blue,
+        ),
+      );
+    }
+
     if (widget.item.status != null && widget.item.status != '') {
       Color statusColor;
       IconData statusIcon;
@@ -913,7 +943,7 @@ Téléchargez Robus pour gérer vos finances facilement!
           statusColor = Colors.red;
           statusIcon = Icons.error;
           break;
-        case 'PENDING':
+        case 'PENDING' || 'PROCESSING':
           statusColor = Colors.orange;
           statusIcon = Icons.schedule;
           break;

@@ -2173,7 +2173,7 @@ class DatabaseHelper extends ChangeNotifier {
     try {
       // Configuration améliorée
       await pusher.init(
-        apiKey: '1b59c82b6a43f178073f', // Votre clé
+        apiKey: '1b59c82b6a43f178073f', 
         cluster: 'eu',
         authEndpoint: 'https://robus.home.ci/api/broadcasting/auth',
         authParams: {
@@ -2181,7 +2181,7 @@ class DatabaseHelper extends ChangeNotifier {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
             'Authorization':
-                'Bearer ${json.decode(prefs.getString('subDistributorData')!)['token']}',
+                'Bearer ${json.decode(prefs.getString('userData')!)['token']}',
           },
         },
         onConnectionStateChange: (currentState, previousState) {},
@@ -2268,13 +2268,11 @@ class DatabaseHelper extends ChangeNotifier {
 
       // Gestion flexible des données
       if (event.data == null) {
-        debugPrint('⚠️ Données vides reçues');
         return;
       } else if (event.data is String) {
         try {
           data = json.decode(event.data) as Map<String, dynamic>;
         } catch (e) {
-          debugPrint('❌ Erreur décodage JSON: $e');
           return;
         }
       } else if (event.data is Map) {
@@ -2283,7 +2281,6 @@ class DatabaseHelper extends ChangeNotifier {
 
         // Vérifier si la Map est vide (cas des événements système)
         if (rawMap.isEmpty) {
-          debugPrint('⚠️ Map vide reçue, événement probablement système');
           return;
         }
 
@@ -2312,6 +2309,8 @@ class DatabaseHelper extends ChangeNotifier {
         case 'updated_phone':
           if (event.eventName == 'update_wallet_phone') {
             _processUpdatedPhone(data, history);
+            _updateBalanceFromEvent(data, history);
+
           }
           break;
 
@@ -2431,6 +2430,7 @@ class DatabaseHelper extends ChangeNotifier {
           }
           break;
 
+
         case 'wallet-paiement-created':
           if (event.eventName == 'Created_wallet_paiement') {
             _processWalletPaiementCreated(data, history);
@@ -2503,9 +2503,6 @@ class DatabaseHelper extends ChangeNotifier {
             '🔔 Canal non traité: ${event.channelName} - ${event.eventName}',
           );
           // Pour les canaux non explicitement traités, mettre à jour le solde si possible
-          // if (_canUpdateBalanceFromEvent(data)) {
-          //   _updateBalanceFromEvent(data, history);
-          // }
           _updateBalanceFromEvent(data, history);
           break;
       }
@@ -2519,6 +2516,7 @@ class DatabaseHelper extends ChangeNotifier {
     Map<String, dynamic> data,
     CombineProvider history,
   ) {
+     
     history.addInverseHistoryItem(WalletPhoneChooseModel.fromJson(data));
   }
 
@@ -2547,9 +2545,12 @@ class DatabaseHelper extends ChangeNotifier {
     CombineProvider history,
   ) {
     try {
-      if (data['amount'] != null) {
+
+
+
+      if (data['amount_wallet'] != null) {
         final currentSolde = int.tryParse(history.solde.toString()) ?? 0;
-        final amount = int.tryParse(data['amount'].toString()) ?? 0;
+        final amount = int.tryParse(data['amount_wallet'].toString()) ?? 0;
         final newSolde = currentSolde - amount;
 
         if (newSolde >= 0) {
@@ -2663,6 +2664,7 @@ class DatabaseHelper extends ChangeNotifier {
         solde: data['solde_account'] ?? '',
       ),
     );
+
   }
 
   void _processUpdatedBank(Map<String, dynamic> data, CombineProvider history) {

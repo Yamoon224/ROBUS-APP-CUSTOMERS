@@ -195,13 +195,17 @@ class _HistoryPageState extends State<HistoryPage> {
       case 'failed':
         return 'Échoué';
       case 'error':
-        return 'Échoué';
+        return 'Erreur';
       case 'abandoned':
         return 'Annulé';
       case 'cancelled':
         return 'Annulé';
       case 'pending':
         return 'En attente';
+      case 'PROCESSING':
+        return 'En cours';
+      case 'processing':
+        return 'En cours';
       default:
         return 'Inconnu';
     }
@@ -378,6 +382,9 @@ class _HistoryPageState extends State<HistoryPage> {
       case 'PENDING':
       case 'EN ATTENTE':
         return const Color(0xFFF59E0B);
+      case 'EN COURS':
+      case 'EN COURS DE TRAITEMENT':
+        return const Color(0xFF3B82F6);
       case 'FAILED':
       case 'CANCELLED':
       case 'ECHEC':
@@ -673,7 +680,7 @@ class _HistoryPageState extends State<HistoryPage> {
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: () => item.status == 'PENDING'
+          onTap: () => item.status == 'PENDING' || item.status == 'PROCESSING'
               ? Helper.nextPage(
                   context,
                   StatusDetail(

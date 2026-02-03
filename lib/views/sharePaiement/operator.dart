@@ -44,7 +44,6 @@ class _SharePaiementOperatorPageState extends State<SharePaiementOperatorPage> {
   bool _isProcessingPayment = false;
   String _paymentLink = '';
   bool _linkGenerated = false;
-  String _searchQuery = '';
 
   @override
   void initState() {
@@ -194,7 +193,7 @@ Téléchargez Robus pour gérer vos finances facilement!
           'user_id': _combineProvider.user['id'].toString(),
           'wallet_id': _combineProvider.wallet.toString(),
         },
-        callbackUrl: '${path}payment/callback',
+        callbackUrl: '${path}/payment/callback',
       );
 
       if (paystackResult['status'] == true) {

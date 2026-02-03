@@ -314,7 +314,7 @@ class HistoryHelper {
     // Convertir en string propre
     final String status = statusValue?.toString().toUpperCase() ?? '';
 
-    if (status == 'PENDING') {
+    if (status == 'PENDING' || status == 'PROCESSING') {
       return StatusInfo(
         'En cours',
         Colors.orange.shade600,
@@ -583,6 +583,7 @@ class HistoryHelper {
       'PENDING': 0,
       'SUCCESS': 0,
       'ERROR': 0,
+      'PROCESSING': 0,
       'CANCELLED': 0,
       'TOTAL': transactions.length,
     };

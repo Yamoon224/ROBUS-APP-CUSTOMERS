@@ -35,9 +35,9 @@ class PusherService {
 
   // Canaux de votre Laravel
   final List<String> _channels = [
-    'wallet-phone-created',     // Votre événement
-    'phone-credit-created',     // Alternative
-    'test-channel',             // Pour le debug
+    'wallet-phone-created',   
+    'phone-credit-created',    
+    'test-channel',           
   ];
 
   Future<void> initialize() async {

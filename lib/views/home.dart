@@ -10,13 +10,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:loader_overlay/loader_overlay.dart';
-import 'package:marquee/marquee.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/config.dart';
-import 'package:robus/config/provider_config.dart';
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/helpers/historiqueHelpers.dart';
 import 'package:robus/helpers/history_widgets.dart';
@@ -27,8 +24,6 @@ import 'package:robus/models/command.dart';
 import 'package:robus/models/djamoModel.dart';
 import 'package:robus/models/envoi.dart';
 import 'package:robus/models/facture.dart';
-import 'package:robus/models/provider_menu_item.dart';
-import 'package:robus/models/rechargement.dart';
 import 'package:robus/models/transfert.dart';
 import 'package:robus/models/uv.dart';
 import 'package:robus/models/virement.dart';
@@ -38,7 +33,6 @@ import 'package:robus/services/pusher_manager.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/1xbet/operator.dart';
 import 'package:robus/views/auth/login.dart';
-import 'package:robus/views/commission.dart';
 import 'package:robus/views/convertisseur.dart';
 import 'package:robus/views/credit/operator.dart';
 import 'package:robus/views/detail_history.dart';
@@ -52,16 +46,13 @@ import 'package:robus/views/locationSds.dart';
 import 'package:robus/views/notification.dart';
 import 'package:robus/views/rechargement/operator.dart';
 import 'package:robus/views/international/operator.dart';
-import 'package:robus/views/reloadUv/operator.dart';
 import 'package:robus/views/reloadUv/send.dart';
 import 'package:robus/views/retrait/operator.dart';
 import 'package:robus/views/versement/operator.dart';
-import 'package:robus/widets/dashboard_isolate.dart';
 import 'package:robus/widets/solde.dart';
 import 'package:robus/widets/status.dart';
 import 'package:robus/widets/toast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../constant.dart';
 import '../models/commission.dart';
@@ -92,7 +83,6 @@ class _HomePageState extends State<HomePage>
   @override
   bool get wantKeepAlive => true;
 
-  final Set<String> _dashboardKeys = {};
   final Set<String> _historyKeys = {};
   final PageController _pageController = PageController(viewportFraction: 0.9);
   int _currentIndex = 0;
@@ -103,7 +93,6 @@ class _HomePageState extends State<HomePage>
   late StreamSubscription _connectionLogSubscription;
   bool _isPusherConnected = false;
   bool _isPusherConnecting = false;
-  List<String> _connectionLogs = [];
   Timer? _autoReconnectTimer;
   final AudioPlayer _audioPlayer = AudioPlayer();
   OverlayEntry? _notificationOverlay;
@@ -130,7 +119,159 @@ class _HomePageState extends State<HomePage>
     "Achat UV": (e) => SameModel.fromJson(e),
   };
 
-  // New messages
+  final DatabaseHelper _databaseHelper = DatabaseHelper();
+  final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey =
+      GlobalKey<RefreshIndicatorState>();
+  final combineService = CombineService();
+  int _selectedIndex = 0;
+  bool _isRefreshing = false;
+  static const int _pageSize = 5;
+  String _historyKey(dynamic item) =>
+      '${item.type}_${item.id}_${item.dateCreated}';
+  final Set<String> _loadedKeys = {};
+  final PagingController<int, dynamic> _pagingController = PagingController(
+    firstPageKey: 0,
+  );
+  final TextEditingController search = TextEditingController();
+  int page = 1;
+  Set<int> _currentPageIds = {};
+  List<dynamic> _currentPageItems = [];
+
+  /// Parsing DateTime robuste (String ou DateTime)
+  DateTime _parseDate(dynamic value) {
+    if (value is DateTime) return value;
+    return DateTime.tryParse(value?.toString() ?? '') ?? DateTime(1970);
+  }
+
+  List widgetAt = [
+    const HistoryPage(),
+    const HistoryPage(),
+    const ProfilePage(),
+  ];
+  List menuItem = [];
+  List historiqueItems = [];
+  List historiquePaginateItems = [];
+  int _homeNotifications = 3;
+  int _historyNotifications = 0;
+  int _profileNotifications = 1;
+  int quit = 0;
+
+  final List<Widget> _pages = const [HomePage(), HistoryPage(), ProfilePage()];
+  Widget _buildNavItem({
+    required int index,
+    required IconData icon,
+    required IconData activeIcon,
+    required String label,
+    int notificationCount = 0,
+  }) {
+    final bool isSelected = _selectedIndex == index;
+    final Color activeColor = CommonVariable.color;
+    final Color inactiveColor = AppColors.iconGray;
+
+    Widget baseIcon = Icon(
+      isSelected ? activeIcon : icon,
+      size: isSelected ? 24 : 22,
+      color: isSelected ? activeColor : inactiveColor,
+    );
+
+    Widget iconWidget = (notificationCount > 0 && !isSelected)
+        ? badges.Badge(
+            position: badges.BadgePosition.topEnd(top: -6, end: -6),
+            badgeStyle: badges.BadgeStyle(
+              badgeColor: Colors.red,
+              padding: const EdgeInsets.all(4),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            badgeAnimation: const badges.BadgeAnimation.scale(),
+            badgeContent: Text(
+              notificationCount.toString(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            child: baseIcon,
+          )
+        : baseIcon;
+
+    return GestureDetector(
+      onTap: () {
+        if (notificationCount > 0) _resetNotificationCount(index);
+        _onItemTapped(index);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? activeColor.withOpacity(0.1) : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          gradient: isSelected
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    activeColor.withOpacity(0.15),
+                    activeColor.withOpacity(0.05),
+                  ],
+                )
+              : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            iconWidget,
+            const SizedBox(height: 2),
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isSelected ? 12 : 11,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  color: isSelected ? activeColor : inactiveColor,
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              width: isSelected ? 6 : 0,
+              height: isSelected ? 6 : 0,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: activeColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _resetNotificationCount(int index) {
+    setState(() {
+      switch (index) {
+        case 0:
+          _homeNotifications = 0;
+          break;
+        case 1:
+          _historyNotifications = 0;
+          break;
+        case 2:
+          _profileNotifications = 0;
+          break;
+      }
+    });
+  }
+
+  pusher() async {
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+    await _databaseHelper.pusher(context, combineProvider.wallet);
+  }
+
   List<Map<String, dynamic>> _infoCards = [];
 
   String truncateBySentences(String text, {int maxSentences = 2}) {
@@ -158,7 +299,6 @@ class _HomePageState extends State<HomePage>
     }
   }
 
-  // Widget pour chaque carte d'information
   Widget _buildInfoCard(
     BuildContext context,
     Map<String, dynamic> card,
@@ -171,6 +311,7 @@ class _HomePageState extends State<HomePage>
     final isUnread = card['read_at'] == null;
     final title = card['title'] ?? card['title'] ?? 'Notification';
     final message = card['message'] ?? card['description'] ?? '';
+
     return GestureDetector(
       onTap: () => Helper.nextPage(context, const NotificationPage()),
       child: Container(
@@ -346,162 +487,6 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  final DatabaseHelper _databaseHelper = DatabaseHelper();
-  final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey =
-      GlobalKey<RefreshIndicatorState>();
-  final combineService = CombineService();
-  int _selectedIndex = 0;
-  bool _isRefreshing = false;
-  final bool _isExtended = false;
-  static const int _pageSize = 10;
-  String _historyKey(dynamic item) =>
-      '${item.type}_${item.id}_${item.dateCreated}';
-  final Set<String> _loadedKeys = {};
-  final PagingController<int, dynamic> _pagingController = PagingController(
-    firstPageKey: 0,
-  );
-  final TextEditingController search = TextEditingController();
-  int page = 1;
-  final Set<int> _loadedTransactionIds = {};
-  final Set<int> _currentPageIds = {};
-  final List<dynamic> _currentPageItems = [];
-
-  /// Parsing DateTime robuste (String ou DateTime)
-  DateTime _parseDate(dynamic value) {
-    if (value is DateTime) return value;
-    return DateTime.tryParse(value?.toString() ?? '') ?? DateTime(1970);
-  }
-
-  List widgetAt = [
-    const HistoryPage(),
-    const HistoryPage(),
-    const ProfilePage(),
-  ];
-  List menuItem = [];
-  List historiqueItems = [];
-  List historiquePaginateItems = [];
-  int _homeNotifications = 3;
-  int _historyNotifications = 0;
-  int _profileNotifications = 1;
-  int quit = 0;
-
-  final List<Widget> _pages = const [HomePage(), HistoryPage(), ProfilePage()];
-
-  Widget _buildNavItem({
-    required int index,
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-    int notificationCount = 0,
-  }) {
-    final bool isSelected = _selectedIndex == index;
-    final Color activeColor = CommonVariable.color;
-    final Color inactiveColor = AppColors.iconGray;
-
-    Widget baseIcon = Icon(
-      isSelected ? activeIcon : icon,
-      size: isSelected ? 24 : 22,
-      color: isSelected ? activeColor : inactiveColor,
-    );
-
-    Widget iconWidget = (notificationCount > 0 && !isSelected)
-        ? badges.Badge(
-            position: badges.BadgePosition.topEnd(top: -6, end: -6),
-            badgeStyle: badges.BadgeStyle(
-              badgeColor: Colors.red,
-              padding: const EdgeInsets.all(4),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            badgeAnimation: const badges.BadgeAnimation.scale(),
-            badgeContent: Text(
-              notificationCount.toString(),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            child: baseIcon,
-          )
-        : baseIcon;
-
-    return GestureDetector(
-      onTap: () {
-        if (notificationCount > 0) _resetNotificationCount(index);
-        _onItemTapped(index);
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? activeColor.withOpacity(0.1) : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          gradient: isSelected
-              ? LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    activeColor.withOpacity(0.15),
-                    activeColor.withOpacity(0.05),
-                  ],
-                )
-              : null,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            iconWidget,
-            const SizedBox(height: 2),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: isSelected ? 12 : 11,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? activeColor : inactiveColor,
-                ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              width: isSelected ? 6 : 0,
-              height: isSelected ? 6 : 0,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: activeColor,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _resetNotificationCount(int index) {
-    setState(() {
-      switch (index) {
-        case 0:
-          _homeNotifications = 0;
-          break;
-        case 1:
-          _historyNotifications = 0;
-          break;
-        case 2:
-          _profileNotifications = 0;
-          break;
-      }
-    });
-  }
-
-  pusher() async {
-    final combineProvider = Provider.of<CombineProvider>(
-      context,
-      listen: false,
-    );
-    await _databaseHelper.pusher(context, combineProvider.wallet);
-  }
-
   Widget _buildServiceItem({
     required BuildContext context,
     required int index,
@@ -574,7 +559,7 @@ class _HomePageState extends State<HomePage>
               overflow: TextOverflow.ellipsis,
             ),
 
-            // Badge "Nouveau"
+            // Badge "Nouveau"+
             if (_isNewService(item['title']))
               Container(
                 margin: EdgeInsets.only(top: gridWidth * 0.025),
@@ -635,10 +620,74 @@ class _HomePageState extends State<HomePage>
     return colors[index % colors.length];
   }
 
+  _logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    prefs.clear();
+    Helper.nextPage(context, const LoginPage());
+  }
+
+  _onItemTapped(int index) {
+    setState(() => _selectedIndex = index);
+  }
+
+  Widget _buildNavItemWrapper(Widget child) {
+    return Expanded(child: child);
+  }
+
+  copyToClipboard(data) async {
+    await Clipboard.setData(ClipboardData(text: data)).then(
+      (value) => Toast().successToast(context, 'Copier dans le presse papier'),
+    );
+  }
+
+  convert(String date) {
+    final convert = DateTime.parse(date);
+    var mois;
+    if (date.substring(5, 7) == '01')
+      mois = 'janvier';
+    else if (date.substring(5, 7) == '02')
+      mois = 'février';
+    else if (date.substring(5, 7) == '03')
+      mois = 'mars';
+    else if (date.substring(5, 7) == '04')
+      mois = 'avril';
+    else if (date.substring(5, 7) == '05')
+      mois = 'mai';
+    else if (date.substring(5, 7) == '06')
+      mois = 'juin';
+    else if (date.substring(5, 7) == '07')
+      mois = 'juillet';
+    else if (date.substring(5, 7) == '08')
+      mois = 'août';
+    else if (date.substring(5, 7) == '09')
+      mois = 'septembre';
+    else if (date.substring(5, 7) == '10')
+      mois = 'octobre';
+    else if (date.substring(5, 7) == '11')
+      mois = 'novembre';
+    else if (date.substring(5, 7) == '12')
+      mois = 'décembre';
+    return formatDate(convert, [dd, ' ', mois, ' ', yyyy, ' à ', HH, ':', nn]);
+  }
+
+  _launchUrl() async {
+    await launchUrl(Uri(scheme: 'tel', path: robusPhone));
+  }
+
+  close() {
+    setState(() => quit += 1);
+    if (quit == 1) {
+      Toast().infoToast(context, 'Appuyer encore pour quitter');
+      Timer(const Duration(seconds: 2), () => setState(() => quit = 0));
+    } else
+      exit(0);
+  }
+
   Future<void> getHistories(int pageKey) async {
     try {
       final List<dynamic> fetchedItems = [];
 
+      // Réinitialiser les clés uniquement si c'est la première page
       if (pageKey == 0) {
         _historyKeys.clear();
       }
@@ -677,7 +726,7 @@ class _HomePageState extends State<HomePage>
           final item = entry.value(e);
 
           // 🔹 Filtrer uniquement les historiques PENDING
-          if (item.status != 'PENDING') continue;
+          if (item.status != 'PENDING' && item.status != 'PROCESSING') continue;
 
           final key = _historyKey(item);
 
@@ -735,85 +784,6 @@ class _HomePageState extends State<HomePage>
     }
   }
 
-  Future<void> getProvider() async {
-    try {
-      final data = await _databaseHelper.getProvider();
-
-      setState(() {
-        final combineProvider = Provider.of<CombineProvider>(
-          context,
-          listen: false,
-        );
-        combineProvider.providerItems.clear();
-        menuItem.clear();
-
-        data.forEach((k, v) {
-          if (k != "Achat d'UV") {
-            try {
-              Widget? page;
-              String imagePath = '';
-
-              switch (k) {
-                case "Transfert national":
-                  page = _createEnvoiOperatorPage(v);
-                  imagePath = '${CommonVariable.imgRoute}share.png';
-                  break;
-                case "Factures":
-                  page = FactureOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}paid.png';
-                  break;
-                case "Transfert international":
-                  page = TransfertOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}transfert.png';
-                  break;
-                case "Versement bancaire":
-                  page = VersementOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}virement-bancaire.png';
-                  break;
-                case "Rechargement de carte":
-                case "Commande de carte":
-                case "Rechargement & commande de carte":
-                  page = RechargementOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}credit-card.png';
-                  break;
-                case "Crédit téléphonique":
-                  page = CreditOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}phone-call.png';
-                  break;
-                case "Retrait":
-                  page = DrawalOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}retrait.png';
-                  break;
-                case "Xbets":
-                  page = GameOperatorPage();
-                  imagePath = '${CommonVariable.imgRoute}exchange.png';
-                  break;
-                case "Achat UV":
-                  page = SendOperatorPage(item: {"name": "Paystack"});
-                  imagePath = '${CommonVariable.imgRoute}reload-uv.png';
-                  break;
-                default:
-                  debugPrint('Catégorie inconnue: $k');
-              }
-
-              if (page != null) {
-                menuItem.add({'title': k, 'image': imagePath, 'link': page});
-              }
-            } catch (e) {
-              debugPrint('Erreur traitement catégorie $k: $e');
-            }
-          }
-        });
-      });
-    } catch (e) {
-      debugPrint('Erreur dans getProvider: $e');
-    } finally {
-      if (_isRefreshing) {
-        setState(() => _isRefreshing = false);
-      }
-    }
-  }
-
   Widget _createEnvoiOperatorPage(dynamic data) {
     if (data is Map<String, List<dynamic>>) {
       return EnvoiOperatorPage(items: data);
@@ -851,12 +821,6 @@ class _HomePageState extends State<HomePage>
     } else {
       return [data];
     }
-  }
-
-  Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    prefs.clear();
-    Helper.nextPage(context, const LoginPage());
   }
 
   Future _refreshList() async {
@@ -938,6 +902,8 @@ class _HomePageState extends State<HomePage>
         combineService.getOffers(context),
         combineService.getNotifications(context),
         combineService.getNotificationMessages(context),
+        combineService.getBlackCommission(context),
+        combineService.getTransactionJournalier(context),
         combineService.getKYCFile(context),
       ], eagerError: false);
 
@@ -961,9 +927,7 @@ class _HomePageState extends State<HomePage>
         });
       });
 
-      // 🔹 Charger les fournisseurs
       await getProvider();
-      await Future.wait<void>([pusher(), faqs()], eagerError: false);
     } catch (e) {
       debugPrint('Erreur lors du chargement en arrière-plan: $e');
     }
@@ -988,67 +952,83 @@ class _HomePageState extends State<HomePage>
     });
   }
 
-  void _onItemTapped(int index) {
-    setState(() => _selectedIndex = index);
-  }
+  getProvider() async {
+    try {
+      final data = await _databaseHelper.getProvider();
 
-  Widget _buildNavItemWrapper(Widget child) {
-    return Expanded(child: child);
-  }
+      setState(() {
+        final combineProvider = Provider.of<CombineProvider>(
+          context,
+          listen: false,
+        );
+        combineProvider.providerItems.clear();
+        menuItem.clear();
 
-  Future<void> copyToClipboard(data) async {
-    await Clipboard.setData(ClipboardData(text: data)).then(
-      (value) => Toast().successToast(context, 'Copier dans le presse papier'),
-    );
-  }
+        data.forEach((k, v) {
+          if (k != "Achat d'UV") {
+            try {
+              Widget? page;
+              String imagePath = '';
 
-  String convert(String date) {
-    final convert = DateTime.parse(date);
-    var mois;
-    if (date.substring(5, 7) == '01')
-      mois = 'janvier';
-    else if (date.substring(5, 7) == '02')
-      mois = 'février';
-    else if (date.substring(5, 7) == '03')
-      mois = 'mars';
-    else if (date.substring(5, 7) == '04')
-      mois = 'avril';
-    else if (date.substring(5, 7) == '05')
-      mois = 'mai';
-    else if (date.substring(5, 7) == '06')
-      mois = 'juin';
-    else if (date.substring(5, 7) == '07')
-      mois = 'juillet';
-    else if (date.substring(5, 7) == '08')
-      mois = 'août';
-    else if (date.substring(5, 7) == '09')
-      mois = 'septembre';
-    else if (date.substring(5, 7) == '10')
-      mois = 'octobre';
-    else if (date.substring(5, 7) == '11')
-      mois = 'novembre';
-    else if (date.substring(5, 7) == '12')
-      mois = 'décembre';
-    return formatDate(convert, [dd, ' ', mois, ' ', yyyy, ' à ', HH, ':', nn]);
-  }
+              switch (k) {
+                case "Transfert national":
+                  page = _createEnvoiOperatorPage(v);
+                  imagePath = '${CommonVariable.imgRoute}share.png';
+                  break;
+                case "Factures":
+                  page = FactureOperatorPage(items: _toList(v));
+                  imagePath = '${CommonVariable.imgRoute}paid.png';
+                  break;
+                case "Transfert international":
+                  page = TransfertOperatorPage(items: _toList(v));
+                  imagePath = '${CommonVariable.imgRoute}transfert.png';
+                  break;
+                case "Versement bancaire":
+                  page = VersementOperatorPage(items: _toList(v));
+                  imagePath = '${CommonVariable.imgRoute}virement-bancaire.png';
+                  break;
+                case "Rechargement de carte":
+                case "Commande de carte":
+                case "Rechargement & commande de carte":
+                  page = RechargementOperatorPage(items: _toList(v));
+                  imagePath = '${CommonVariable.imgRoute}credit-card.png';
+                  break;
+                case "Crédit téléphonique":
+                  page = CreditOperatorPage(items: _toList(v));
+                  imagePath = '${CommonVariable.imgRoute}phone-call.png';
+                  break;
+                case "Retrait":
+                  page = DrawalOperatorPage(items: _toList(v));
+                  imagePath = '${CommonVariable.imgRoute}retrait.png';
+                  break;
+                case "Xbets":
+                  page = GameOperatorPage();
+                  imagePath = '${CommonVariable.imgRoute}exchange.png';
+                  break;
+                case "Achat UV":
+                  page = SendOperatorPage(item: {"name": "Paystack"});
+                  imagePath = '${CommonVariable.imgRoute}reload-uv.png';
+                  break;
+                default:
+                  debugPrint('Catégorie inconnue: $k');
+              }
 
-  Future<void> faqs() async {
-    List data = await _databaseHelper.faqs();
-    final faqs = Provider.of<CombineProvider>(context, listen: false);
-    faqs.addFaqs(data);
-  }
-
-  Future<void> _launchUrl() async {
-    await launchUrl(Uri(scheme: 'tel', path: robusPhone));
-  }
-
-  void close() {
-    setState(() => quit += 1);
-    if (quit == 1) {
-      Toast().infoToast(context, 'Appuyer encore pour quitter');
-      Timer(const Duration(seconds: 2), () => setState(() => quit = 0));
-    } else
-      exit(0);
+              if (page != null) {
+                menuItem.add({'title': k, 'image': imagePath, 'link': page});
+              }
+            } catch (e) {
+              debugPrint('Erreur traitement catégorie $k: $e');
+            }
+          }
+        });
+      });
+    } catch (e) {
+      debugPrint('Erreur dans getProvider: $e');
+    } finally {
+      if (_isRefreshing) {
+        setState(() => _isRefreshing = false);
+      }
+    }
   }
 
   @override
@@ -1062,12 +1042,10 @@ class _HomePageState extends State<HomePage>
 
     _initializePusher();
 
-    // PagingController déclenchera getHistories automatiquement
     _pagingController.addPageRequestListener(getHistories);
 
     _loadInitialData()
         .then((_) {
-          // Cacher le loader quand les données critiques sont prêtes
           if (context.loaderOverlay.visible) {
             context.loaderOverlay.hide();
           }
@@ -1134,7 +1112,6 @@ class _HomePageState extends State<HomePage>
   }
 
   void _handlePusherEvent(Map<String, dynamic> event) {
-   
     final channel = event['channel'];
     dynamic rawData = event['data'];
 
@@ -1162,6 +1139,7 @@ class _HomePageState extends State<HomePage>
     // Rafraîchir l'historique
     _refreshHistoryInRealTime();
 
+    _updateBalanceFromPusherEvent(channel, data);
     // Vérifier si c'est un événement système
     if (channel.startsWith('pusher:')) {
       return;
@@ -1173,7 +1151,67 @@ class _HomePageState extends State<HomePage>
     }
   }
 
- void _processPusherNotification(String channel, Map<String, dynamic> data) {
+  bool _shouldShowNotification(String channel) {
+    // Liste des canaux qui doivent afficher une notification
+    final importantChannels = [
+      // Canaux "choose"
+      'wallet-phone-choose-created',
+      'wallet-bank-choose-created',
+      'wallet-transfers-choose-created',
+      'wallet-paiement-choose-created',
+      'wallet-card-choose-created',
+      'wallet-inter-choose-created',
+      'wallet-xbet-choose-created',
+      'wallet-versement-choose-created',
+      'wallet-tresort-choose-created',
+      'wallet-push-choose-created',
+      'wallet-djamo-choose-created',
+      'wallet-drawal-choose-created',
+
+      // Canaux de création
+      'wallet-phone-created',
+      'wallet-bank-created',
+      'wallet-xbet-created',
+      'wallet-versement-created',
+      'wallet-tresort-created',
+      'wallet-push-created',
+      'wallet-djamo-created',
+      'wallet-paiement-created',
+      'wallet-transfers-created',
+      'wallet-inter-created',
+      'wallet-card-created',
+
+      // Canaux de mise à jour
+      'updated_phone',
+      'updated_bank',
+      'updated_paiement',
+      'updated_transfers',
+      'updated_inter',
+      'updated_card',
+      'updated_djamo'
+          'update_wallet_djamo'
+          'updated_push'
+          'update_wallet_push'
+          'updated_tresort'
+          'update_wallet_tresort'
+          'updated_versment'
+          'update_wallet_versment',
+
+      // Autres canaux
+      'user-single',
+      'card-bank-created',
+      'phone-credit-created',
+    ];
+    for (final importantChannel in importantChannels) {
+      if (channel.contains(importantChannel)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  void _processPusherNotification(String channel, Map<String, dynamic> data) {
     final userId = data['userId']?.toString();
     final combineProvider = Provider.of<CombineProvider>(
       context,
@@ -1182,7 +1220,6 @@ class _HomePageState extends State<HomePage>
 
     // Vérifier que c'est pour l'utilisateur courant
     if (userId != combineProvider.user?['id']?.toString()) {
-      debugPrint('⚠️ Événement pour un autre utilisateur: $userId');
       return;
     }
 
@@ -1197,8 +1234,6 @@ class _HomePageState extends State<HomePage>
       'type': 'pusher',
       'data': data,
     };
-
-    debugPrint('🔔 Notification créée: ${notification['title']}');
 
     // Afficher la notification
     _showTopNotification(
@@ -1217,7 +1252,395 @@ class _HomePageState extends State<HomePage>
     });
   }
 
-    Future<void> _playNotificationSound() async {
+  void _updateBalanceFromPusherEvent(
+    String channel,
+    Map<String, dynamic> data,
+  ) {
+    final combineProvider = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    );
+
+    try {
+      if (data.containsKey('amount_wallet')) {
+        final newBalance = data['amount_wallet'];
+        final status = data['status']?.toString() ?? '';
+        final transactionId = data['id'] ?? 'N/A';
+
+        // Récupérer solde actuel pour comparaison
+        final currentBalance = combineProvider.solde?.toString() ?? '0';
+        // 🔥 PAS DE CALCUL, DIRECTEMENT amount_wallet
+        final newBalanceStr = newBalance.toString();
+
+        // Mettre à jour seulement si différent
+        if (newBalanceStr != currentBalance) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            try {
+              combineProvider.changeSolde(newBalanceStr);
+
+              if (mounted) {
+                setState(() {});
+              }
+            } catch (e) {
+              debugPrint('❌ Erreur changeSolde: $e');
+            }
+          });
+        } else {
+          debugPrint('⚠️ Même solde ($newBalanceStr), pas de mise à jour');
+        }
+      } else {
+        debugPrint('❌ Pas de amount_wallet dans les données');
+      }
+    } catch (e) {
+      debugPrint('❌ Erreur mise à jour solde: $e');
+    }
+  }
+
+  String _getNotificationTitle(String channel) {
+    // 🔥 Version améliorée avec emojis et titres plus précis
+    const Map<String, String> titleMap = {
+      // Canaux de mise à jour (updated_)
+      'updated_phone': '📱 Recharge téléphonique',
+      'updated_bank': '🏦 Transfert bancaire',
+      'updated_paiement': '💳 Paiement de facture',
+      'updated_transfers': '🔄 Transfert national',
+      'updated_inter': '🌍 Transfert international',
+      'updated_card': '💳 Rechargement de carte',
+
+      'updated_push': '💳 Rechargement de carte Push',
+      'updated_tresort': '💳 Rechargement de Tresort Money',
+      'updated_versment': '💳 Rechargement de Virement bancaire',
+      'updated_djamo': '💳 Rechargement de carte Djamo',
+      'updated_xbet': '💳 Transaction 1Xbet',
+
+      'wallet-phone-choose-created': 'Opérateur en traitement',
+      'wallet-bank-choose-created': 'Banque en traitement',
+      'wallet-transfers-choose-created': 'Réseau en traitement',
+      'wallet-paiement-choose-created': 'Fournisseur en traitement',
+      'wallet-card-choose-created': 'Type de carte en traitement',
+      'wallet-inter-choose-created': 'Destination en traitement',
+      'wallet-xbet-choose-created': 'Option 1xBet',
+      'wallet-versement-choose-created': 'Type versement',
+      'wallet-tresort-choose-created': 'Option Tresort',
+      'wallet-push-choose-created': 'Option Push',
+      'wallet-djamo-choose-created': 'Option Djamo',
+      'wallet-drawal-choose-created': 'Mode retrait',
+
+      // Canaux de création (nouvelle transaction)
+      'wallet-phone-created': '📱 Nouvelle recharge',
+      'wallet-bank-created': '🏦 Nouveau virement',
+      'wallet-paiement-created': '💳 Nouveau paiement',
+      'wallet-transfers-created': '🔄 Nouveau transfert',
+      'wallet-inter-created': '🌍 Nouveau transfert international',
+      'wallet-card-created': '💳 Nouveau rechargement carte',
+      'wallet-xbet-created': '🎰 Nouvelle transaction 1xBet',
+      'wallet-versement-created': '💰 Nouveau versement',
+      'wallet-tresort-created': '💸 Nouvelle transaction Tresort',
+      'wallet-push-created': '📲 Nouvelle transaction Push',
+      'wallet-djamo-created': '📱 Nouvelle transaction Djamo',
+
+      // Autres canaux
+      'user-single': '👤 Profil mis à jour',
+      'card-bank-created': '💳 Nouvelle carte ajoutée',
+      'phone-credit-created': '📱 Crédit téléphonique',
+    };
+
+    // Chercher une correspondance exacte d'abord
+    for (final key in titleMap.keys) {
+      if (channel.contains(key)) {
+        return titleMap[key]!;
+      }
+    }
+
+    // Fallback intelligent selon le type de canal
+    if (channel.contains('updated_')) {
+      return '📊 Transaction mise à jour';
+    } else if (channel.contains('choose')) {
+      return '🎯 En cours de traitement';
+    } else if (channel.contains('created')) {
+      return '🆕 Nouvelle transaction';
+    } else if (channel.contains('wallet-')) {
+      return '💰 Opération portefeuille';
+    }
+
+    return '🔔 Notification';
+  }
+
+  // Message personnalisé selon le canal
+  String _getNotificationMessage(String channel, Map<String, dynamic> data) {
+    // 🔥 Extraction améliorée avec valeurs par défaut pertinentes
+    final amount = data['amount']?.toString() ?? '';
+    final status = data['status']?.toString()?.toUpperCase() ?? '';
+    final provider = data['provider']?.toString() ?? '';
+    final phone = data['phone']?.toString() ?? '';
+    final devise = data['devise']?.toString() ?? 'FCFA';
+    final reference = data['Reference']?.toString() ?? '';
+    final transactionId = data['id']?.toString() ?? '';
+    final choiceType = data['choiseType']?.toString() ?? '';
+    final walletAmount = data['amount_wallet']?.toString() ?? '';
+
+    // 🔥 Formatter le montant avec séparateur de milliers
+    String formatAmount(String amt) {
+      if (amt.isEmpty) return '';
+      try {
+        final numValue = num.tryParse(amt);
+        if (numValue == null) return amt;
+        return '${numValue.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]} ')}';
+      } catch (e) {
+        return amt;
+      }
+    }
+
+    final formattedAmount = formatAmount(amount);
+    final formattedWalletAmount = formatAmount(walletAmount);
+
+    // 🔥 Messages selon le statut avec emojis adaptés
+    Map<String, String> statusEmojis = {
+      'SUCCESS': '✅',
+      'ERROR': '❌',
+      'FAILED': '❌',
+      'PENDING': '🔄',
+      'PROCESSING': '⚙️',
+      'COMPLETED': '✅',
+      'CANCELLED': '🚫',
+      'EXPIRED': '⏰',
+    };
+
+    final statusEmoji = statusEmojis[status] ?? '📋';
+
+    // 🔥 Messages spécifiques par canal
+    if (channel.contains('updated_phone')) {
+      final phoneFormatted = phone.length > 8
+          ? '${phone.substring(0, 4)}****${phone.substring(phone.length - 2)}'
+          : phone;
+
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Recharge de $formattedAmount $devise sur $phoneFormatted ($provider) a été effectuée avec succès.';
+        case 'ERROR':
+        case 'FAILED':
+          return '$statusEmoji Échec de la recharge de $formattedAmount $devise sur $phoneFormatted. Votre solde n\'a pas été débité.';
+        case 'PENDING':
+          return '$statusEmoji Votre recharge de $formattedAmount $devise sur $phoneFormatted est en attente de traitement.';
+        case 'PROCESSING':
+          return '$statusEmoji Recharge de $formattedAmount $devise sur $phoneFormatted en cours de traitement.';
+        default:
+          return '$statusEmoji Recharge téléphonique: $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_bank')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Transfert bancaire de $formattedAmount $devise effectué avec succès.';
+        case 'ERROR':
+          return '$statusEmoji Transfert bancaire de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Transfert bancaire de $formattedAmount $devise en attente de validation.';
+        default:
+          return '$statusEmoji Transfert bancaire: $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_paiement')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Paiement de facture de $formattedAmount $devise réglé avec succès.';
+        case 'ERROR':
+          return '$statusEmoji Échec du paiement de $formattedAmount $devise. Veuillez réessayer.';
+        case 'PENDING':
+          return '$statusEmoji Paiement de $formattedAmount $devise en attente de confirmation.';
+        default:
+          return '$statusEmoji Paiement facture: $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_transfers')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Transfert national de $formattedAmount $devise effectué.';
+        case 'ERROR':
+          return '$statusEmoji Transfert national de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Transfert de $formattedAmount $devise en cours de traitement.';
+        default:
+          return '$statusEmoji Transfert national: $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_inter')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Transfert international de $formattedAmount $devise envoyé avec succès.';
+        case 'ERROR':
+          return '$statusEmoji Transfert international de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Transfert international de $formattedAmount $devise en cours de traitement.';
+        default:
+          return '$statusEmoji Transfert international: $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_card')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Rechargement de carte de $formattedAmount $devise effectué.';
+        case 'ERROR':
+          return '$statusEmoji Rechargement de carte de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Rechargement de carte de $formattedAmount $devise en attente.';
+        default:
+          return '$statusEmoji Rechargement carte: $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_bank_send')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Rechargement de bank send de $formattedAmount $devise effectué.';
+        case 'ERROR':
+          return '$statusEmoji Rechargement de bank send de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Rechargement de bank send de $formattedAmount $devise en attente.';
+        default:
+          return '$statusEmoji Rechargement bank send: $formattedAmount $devise - $status';
+      }
+    }
+
+     if (channel.contains('updated_xbet')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Rechargement de Xbet de $formattedAmount $devise effectué.';
+        case 'ERROR':
+          return '$statusEmoji Rechargement de Xbet de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Rechargement de Xbet de $formattedAmount $devise en attente.';
+        default:
+          return '$statusEmoji Rechargement Xbet: $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_djamo')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Rechargement de carte Djamo de $formattedAmount $devise effectué.';
+        case 'ERROR':
+          return '$statusEmoji Rechargement de carte Djamo de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Rechargement de carte Djamo de $formattedAmount $devise en attente.';
+        default:
+          return '$statusEmoji Rechargement carte Djamo: $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_push')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Rechargement de carte Push de $formattedAmount $devise effectué.';
+        case 'ERROR':
+          return '$statusEmoji Rechargement de carte Push de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Rechargement de carte Push de $formattedAmount $devise en attente.';
+        default:
+          return '$statusEmoji Rechargement carte Push : $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_tresort')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Rechargement de carte Tde $formattedAmount $devise effectué.';
+        case 'ERROR':
+          return '$statusEmoji Rechargement de carte tresort Money de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Rechargement de carte tresort Money de $formattedAmount $devise en attente.';
+        default:
+          return '$statusEmoji Rechargement carte tresort Money : $formattedAmount $devise - $status';
+      }
+    }
+
+    if (channel.contains('updated_versment')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Rechargement de versement de carteT $formattedAmount $devise effectué.';
+        case 'ERROR':
+          return '$statusEmoji Rechargement de versement de cartetresort $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Rechargement de versement de cartetresort $formattedAmount $devise en attente.';
+        default:
+          return '$statusEmoji Rechargement versement  : $formattedAmount $devise - $status';
+      }
+    }
+
+    // 🔥 Messages pour les événements "choose" (sélection)
+    if (channel.contains('choose')) {
+      final String operationType = _getOperationTypeFromChannel(channel);
+
+      if (choiceType.isNotEmpty) {
+        return '🎯 $operationType sélectionné: $choiceType';
+      }
+      return '🎯 $operationType en cours de traitement';
+    }
+
+    // 🔥 Messages pour les événements de création
+    if (channel.contains('created') && !channel.contains('choose')) {
+      final String operationType = _getOperationTypeFromChannel(channel);
+
+      if (amount.isNotEmpty) {
+        return '🆕 Nouvelle demande de $operationType: $formattedAmount $devise';
+      }
+      return '🆕 Nouvelle demande de $operationType créée';
+    }
+
+    // 🔥 Messages généraux avec référence si disponible
+    if (reference.isNotEmpty) {
+      final refShort = reference.length > 12
+          ? '${reference.substring(0, 8)}...'
+          : reference;
+
+      if (amount.isNotEmpty) {
+        return '$statusEmoji Transaction #$refShort: $formattedAmount $devise - $status';
+      }
+      return '$statusEmoji Transaction #$refShort - $status';
+    }
+
+    if (amount.isNotEmpty) {
+      return '$statusEmoji Opération de $formattedAmount $devise - $status';
+    }
+
+    if (transactionId.isNotEmpty) {
+      return '$statusEmoji Transaction #$transactionId mise à jour';
+    }
+
+    return '📨 Une nouvelle activité sur votre compte';
+  }
+
+  String _getOperationTypeFromChannel(String channel) {
+    const Map<String, String> operationTypes = {
+      'phone': 'recharge téléphonique',
+      'bank': 'transfert bancaire',
+      'paiement': 'paiement de facture',
+      'transfers': 'transfert national',
+      'inter': 'transfert international',
+      'card': 'rechargement de carte',
+      'xbet': 'transaction 1xBet',
+      'versement': 'versement',
+      'tresort': 'transaction Tresort',
+      'push': 'transaction Push',
+      'djamo': 'transaction Djamo',
+      'drawal': 'retrait',
+    };
+
+    for (final key in operationTypes.keys) {
+      if (channel.contains(key)) {
+        return operationTypes[key]!;
+      }
+    }
+
+    return 'opération';
+  }
+
+  Future<void> _playNotificationSound() async {
     // Vibrations différentes selon l'importance
     HapticFeedback.heavyImpact();
 
@@ -1228,112 +1651,6 @@ class _HomePageState extends State<HomePage>
 
     HapticFeedback.lightImpact();
   }
-
-  String _getNotificationMessage(String channel, Map<String, dynamic> data) {
-    final amount = data['amount']?.toString() ?? '';
-    final status = data['status']?.toString() ?? '';
-    final provider = data['provider']?.toString() ?? '';
-    final phone = data['phone']?.toString() ?? '';
-    final devise = data['devise']?.toString() ?? 'FCFA';
-
-    // Messages pour les événements "updated_"
-    if (channel.contains('updated_phone')) {
-      if (status == 'SUCCESS') {
-        return '✅ Recharge de $amount $devise sur $phone ($provider) réussie';
-      } else if (status == 'PENDING') {
-        return '🔄 Recharge de $amount $devise sur $phone en cours de traitement';
-      } else {
-        return '❌ Recharge de $amount $devise sur $phone échouée';
-      }
-    }
-
-    if (channel.contains('updated_bank')) {
-      if (status == 'SUCCESS') {
-        return '✅ Transfert bancaire de $amount $devise réussi';
-      } else if (status == 'PENDING') {
-        return '🔄 Transfert bancaire de $amount $devise en cours';
-      } else {
-        return '❌ Transfert bancaire de $amount $devise échoué';
-      }
-    }
-
-    if (channel.contains('updated_paiement')) {
-      if (status == 'SUCCESS') {
-        return '✅ Paiement de facture de $amount $devise réussi';
-      } else if (status == 'PENDING') {
-        return '🔄 Paiement de facture de $amount $devise en cours';
-      } else {
-        return '❌ Paiement de facture de $amount $devise échoué';
-      }
-    }
-
-    // Messages pour les événements "choose"
-    if (channel.contains('choose')) {
-      final choiseType = data['choiseType']?.toString() ?? '';
-      final updatedBy = data['updated_by']?.toString() ?? '';
-
-      if (channel.contains('phone')) {
-        return '📱 Nouveau choix de recharge téléphonique ($choiseType)';
-      } else if (channel.contains('bank')) {
-        return '🏦 Nouveau choix de transfert bancaire ($choiseType)';
-      } else if (channel.contains('transfers')) {
-        return '🔄 Nouveau choix de transfert national ($choiseType)';
-      } else if (channel.contains('paiement')) {
-        return '💳 Nouveau choix de paiement ($choiseType)';
-      } else if (channel.contains('card')) {
-        return '💳 Nouveau choix de carte ($choiseType)';
-      } else if (channel.contains('inter')) {
-        return '🌍 Nouveau choix transfert international ($choiseType)';
-      } else if (channel.contains('xbet')) {
-        return '🎰 Nouveau choix 1xBet ($choiseType)';
-      } else if (channel.contains('versement')) {
-        return '💰 Nouveau choix versement ($choiseType)';
-      } else if (channel.contains('tresort')) {
-        return '💸 Nouveau choix Tresort Money ($choiseType)';
-      } else if (channel.contains('push')) {
-        return '📲 Nouveau choix Push ($choiseType)';
-      } else if (channel.contains('djamo')) {
-        return '📱 Nouveau choix Djamo ($choiseType)';
-      } else if (channel.contains('drawal')) {
-        return 'Veuillez confirmer l\'operation du retrait  ($choiseType)';
-      }
-    }
-
-    // Messages pour les événements de création
-    if (channel.contains('created') && !channel.contains('choose')) {
-      if (channel.contains('phone')) {
-        return '📱 Nouvelle demande de recharge téléphonique de $amount $devise';
-      } else if (channel.contains('bank')) {
-        return '🏦 Nouvelle demande de transfert bancaire de $amount $devise';
-      } else if (channel.contains('paiement')) {
-        return '💳 Nouvelle demande de paiement de $amount $devise';
-      } else if (channel.contains('transfers')) {
-        return '🔄 Nouvelle demande de transfert de $amount $devise';
-      } else if (channel.contains('inter')) {
-        return '🌍 Nouvelle demande transfert international de $amount $devise';
-      } else if (channel.contains('card')) {
-        return '💳 Nouvelle demande rechargement carte de $amount $devise';
-      } else if (channel.contains('xbet')) {
-        return '🎰 Nouvelle demande 1xBet de $amount $devise';
-      } else if (channel.contains('versement')) {
-        return '💰 Nouvelle demande versement de $amount $devise';
-      } else if (channel.contains('tresort')) {
-        return '💸 Nouvelle demande Tresort Money de $amount $devise';
-      } else if (channel.contains('push')) {
-        return '📲 Nouvelle demande Push de $amount $devise';
-      } else if (channel.contains('djamo')) {
-        return '📱 Nouvelle demande Djamo de $amount $devise';
-      }
-    }
-
-    // Message par défaut
-    if (amount.isNotEmpty) {
-      return '📋 Opération de $amount $devise - Statut: $status';
-    }
-
-    return 'Une nouvelle opération a été effectuée';
-  }
-
 
   void _showTopNotification(
     String title,
@@ -1542,180 +1859,6 @@ class _HomePageState extends State<HomePage>
     });
   }
 
-  String _getNotificationTitle(String channel) {
-    // Canaux de mise à jour
-    if (channel.contains('updated_phone')) {
-      return 'Recharge téléphonique';
-    } else if (channel.contains('updated_bank')) {
-      return 'Transfert bancaire';
-    } else if (channel.contains('updated_paiement')) {
-      return 'Paiement facture';
-    } else if (channel.contains('updated_transfers')) {
-      return 'Transfert national';
-    } else if (channel.contains('updated_inter')) {
-      return 'Transfert international';
-    } else if (channel.contains('updated_card')) {
-      return 'Rechargement carte';
-    }
-    // Canaux "choose"
-    else if (channel.contains('wallet-phone-choose-created')) {
-      return 'Choix recharge téléphonique';
-    } else if (channel.contains('wallet-bank-choose-created')) {
-      return 'Choix transfert bancaire';
-    } else if (channel.contains('wallet-transfers-choose-created')) {
-      return 'Choix transfert national';
-    } else if (channel.contains('wallet-paiement-choose-created')) {
-      return 'Choix paiement facture';
-    } else if (channel.contains('wallet-card-choose-created')) {
-      return 'Choix rechargement carte';
-    } else if (channel.contains('wallet-inter-choose-created')) {
-      return 'Choix transfert international';
-    } else if (channel.contains('wallet-xbet-choose-created')) {
-      return 'Choix 1xBet';
-    } else if (channel.contains('wallet-versement-choose-created')) {
-      return 'Choix versement';
-    } else if (channel.contains('wallet-tresort-choose-created')) {
-      return 'Choix Tresort Money';
-    } else if (channel.contains('wallet-push-choose-created')) {
-      return 'Choix Push';
-    } else if (channel.contains('wallet-djamo-choose-created')) {
-      return 'Choix Djamo';
-    }
-    // Canaux de création
-    else if (channel.contains('wallet-phone-created')) {
-      return 'Nouvelle recharge téléphonique';
-    } else if (channel.contains('wallet-bank-created')) {
-      return 'Nouveau transfert bancaire';
-    } else if (channel.contains('wallet-paiement-created')) {
-      return 'Nouveau paiement facture';
-    } else if (channel.contains('wallet-transfers-created')) {
-      return 'Nouveau transfert national';
-    } else if (channel.contains('wallet-inter-created')) {
-      return 'Nouveau transfert international';
-    } else if (channel.contains('wallet-card-created')) {
-      return 'Nouveau rechargement carte';
-    } else if (channel.contains('wallet-xbet-created')) {
-      return 'Nouvelle opération 1xBet';
-    } else if (channel.contains('wallet-versement-created')) {
-      return 'Nouveau versement';
-    } else if (channel.contains('wallet-tresort-created')) {
-      return 'Nouvelle opération Tresort Money';
-    } else if (channel.contains('wallet-push-created')) {
-      return 'Nouvelle opération Push';
-    } else if (channel.contains('wallet-djamo-created')) {
-      return 'Nouvelle opération Djamo';
-    }
-    // Autres canaux
-    else if (channel.contains('user-single')) {
-      return 'Mise à jour utilisateur';
-    } else if (channel.contains('card-bank-created')) {
-      return 'Nouvelle carte bancaire';
-    } else if (channel.contains('phone-credit-created')) {
-      return 'Nouveau crédit téléphonique';
-    }
-
-    return 'Notification';
-  }
-
-
-  bool _shouldShowNotification(String channel) {
-    // Liste des canaux qui doivent afficher une notification
-    final importantChannels = [
-      // Canaux "choose"
-      'wallet-phone-choose-created',
-      'wallet-bank-choose-created',
-      'wallet-transfers-choose-created',
-      'wallet-paiement-choose-created',
-      'wallet-card-choose-created',
-      'wallet-inter-choose-created',
-      'wallet-xbet-choose-created',
-      'wallet-versement-choose-created',
-      'wallet-tresort-choose-created',
-      'wallet-push-choose-created',
-      'wallet-djamo-choose-created',
-
-      // Canaux de création
-      'wallet-phone-created',
-      'wallet-bank-created',
-      'wallet-xbet-created',
-      'wallet-versement-created',
-      'wallet-tresort-created',
-      'wallet-push-created',
-      'wallet-djamo-created',
-      'wallet-paiement-created',
-      'wallet-transfers-created',
-      'wallet-inter-created',
-      'wallet-card-created',
-
-      // Canaux de mise à jour
-      'updated_phone',
-      'updated_bank',
-      'updated_paiement',
-      'updated_transfers',
-      'updated_inter',
-      'updated_card',
-
-      // Autres canaux
-      'user-single',
-      'card-bank-created',
-      'phone-credit-created',
-    ];
-    for (final importantChannel in importantChannels) {
-      if (channel.contains(importantChannel)) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  void _showRealTimeNotification(String channel, Map<String, dynamic> data) {
-    final scaffold = ScaffoldMessenger.of(context);
-
-    String title = 'Nouvelle transaction';
-    String message = 'Une nouvelle transaction a été effectuée';
-
-    // Personnaliser selon le type de transaction
-    if (channel.contains('transfer')) {
-      title = 'Nouveau transfert';
-      message = '${data['amount'] ?? ''} ${data['devise'] ?? 'FCFA'}';
-    } else if (channel.contains('phone')) {
-      title = 'Recharge téléphonique';
-      message = '${data['amount'] ?? ''} ${data['devise'] ?? 'FCFA'}';
-    }
-
-    scaffold.showSnackBar(
-      SnackBar(
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(message, style: const TextStyle(color: Colors.white70)),
-          ],
-        ),
-        backgroundColor: Colors.green.shade700,
-        duration: const Duration(seconds: 3),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        action: SnackBarAction(
-          label: 'Voir',
-          textColor: Colors.white,
-          onPressed: () {
-            _onItemTapped(1);
-          },
-        ),
-      ),
-    );
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
@@ -1741,11 +1884,12 @@ class _HomePageState extends State<HomePage>
     }
   }
 
-
   @override
   void dispose() {
-      _hideTopNotification();
+    // Nettoyer les notifications
+    _hideTopNotification();
     _audioPlayer.dispose();
+
     _autoReconnectTimer?.cancel();
     _pusherEventSubscription.cancel();
     _connectionStateSubscription.cancel();
@@ -1762,7 +1906,7 @@ class _HomePageState extends State<HomePage>
     final history = combineProvider.historyItems;
     final theme = Theme.of(context);
 
-    Widget buildMenuItem(
+    Widget _buildMenuItem(
       BuildContext context, {
       required IconData icon,
       required String title,
@@ -1834,19 +1978,11 @@ class _HomePageState extends State<HomePage>
       );
     }
 
-    Widget buildDrawer(
+    Widget _buildDrawer(
       BuildContext context,
       Size size,
       CombineProvider combineProvider,
     ) {
-      String? userImage = combineProvider.user?['image'];
-
-      String? imageUrl = userImage == null
-          ? null
-          : userImage.startsWith('http')
-          ? userImage
-          : '$path$userImage';
-
       return Drawer(
         child: Container(
           color: AppColors.primaryBg,
@@ -1878,8 +2014,8 @@ class _HomePageState extends State<HomePage>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          width: 90,
-                          height: 90,
+                          width: 60,
+                          height: 60,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: AppColors.white,
@@ -1896,13 +2032,12 @@ class _HomePageState extends State<HomePage>
                             ],
                           ),
                           child:
-                              combineProvider.user != null && imageUrl != null
+                              combineProvider.user != null &&
+                                  combineProvider.user['image'] != null
                               ? ClipOval(
                                   child: Image.network(
-                                    imageUrl,
+                                    combineProvider.user['image'] ?? '',
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) =>
-                                        const Icon(Icons.person),
                                   ),
                                 )
                               : Center(
@@ -1946,7 +2081,7 @@ class _HomePageState extends State<HomePage>
                                   combineProvider.user['email'] ?? '',
                                   style: TextStyle(
                                     color: AppColors.white.withOpacity(0.9),
-                                    fontSize: 16,
+                                    fontSize: 14,
                                     fontFamily: 'Roboto-Regular',
                                   ),
                                   softWrap: true,
@@ -2088,7 +2223,7 @@ class _HomePageState extends State<HomePage>
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Column(
                   children: [
-                    buildMenuItem(
+                    _buildMenuItem(
                       context,
                       icon: Icons.person_outline_rounded,
                       title: 'Profil',
@@ -2097,27 +2232,25 @@ class _HomePageState extends State<HomePage>
                           Helper.nextPage(context, const ProfilePage()),
                     ),
                     const Divider(height: 1, color: AppColors.iconGray),
-                    buildMenuItem(
-                      context,
-                      icon: Icons.verified_user_outlined,
-                      title: 'Documents KYC',
-                      color: AppColors.marron,
-                      onTap: () => Helper.nextPage(context, const KYCPage()),
-                      badge: true,
-                    ),
-                    const Divider(height: 1, color: AppColors.iconGray),
-                    buildMenuItem(
-                      context,
-                      icon: Icons.location_on_outlined, // Icône de localisation
-                      title: 'Point de relais',
-                      color: const Color(0xFF1E88E5),
-                      onTap: () =>
-                          Helper.nextPage(context, const SDLocationsPage()),
-                      badge: true,
-                    ),
-                    const Divider(height: 1, color: AppColors.iconGray),
 
-                    buildMenuItem(
+                    if (combineProvider.user != null &&
+                        combineProvider.user['is_active'] == 0)
+                      Column(
+                        children: [
+                          _buildMenuItem(
+                            context,
+                            icon: Icons.verified_user_outlined,
+                            title: 'Documents KYC',
+                            color: AppColors.marron,
+                            onTap: () =>
+                                Helper.nextPage(context, const KYCPage()),
+                            badge: true,
+                          ),
+                          const Divider(height: 1, color: AppColors.iconGray),
+                        ],
+                      ),
+
+                    _buildMenuItem(
                       context,
                       icon: Icons.currency_exchange_rounded,
                       title: 'Convertir devise',
@@ -2127,7 +2260,17 @@ class _HomePageState extends State<HomePage>
                     ),
                     const Divider(height: 1, color: AppColors.iconGray),
 
-                    buildMenuItem(
+                    _buildMenuItem(
+                      context,
+                      icon: Icons.location_on_outlined,
+                      title: 'Point de relais',
+                      color: const Color(0xFF1E88E5),
+                      onTap: () =>
+                          Helper.nextPage(context, const SDLocationsPage()),
+                      badge: true,
+                    ),
+                    const Divider(height: 1, color: AppColors.iconGray),
+                    _buildMenuItem(
                       context,
                       icon: Icons.support_agent_rounded,
                       title: 'Assistance',
@@ -2136,7 +2279,7 @@ class _HomePageState extends State<HomePage>
                     ),
                     const Divider(height: 1, color: AppColors.iconGray),
 
-                    buildMenuItem(
+                    _buildMenuItem(
                       context,
                       icon: Icons.help_outline_rounded,
                       title: 'FAQ',
@@ -2221,10 +2364,9 @@ class _HomePageState extends State<HomePage>
 
     return Scaffold(
       drawer: combineProvider.isOpen
-          ? buildDrawer(context, size, combineProvider)
+          ? _buildDrawer(context, size, combineProvider)
           : null,
       appBar: combineProvider.isOpen ? NavBar(back: false) : null,
-      // ignore: deprecated_member_use
       body: WillPopScope(
         onWillPop: () async {
           close();
@@ -2347,15 +2489,10 @@ class _HomePageState extends State<HomePage>
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Color.fromRGBO(
-                            255,
-                            250,
-                            245,
-                            1,
-                          ), // Blanc crème très clair
-                          Color.fromRGBO(255, 240, 225, 1), // Orange très pâle
+                          AppColors.purpleColor.withOpacity(0.3),
+                          AppColors.purpleColor.withOpacity(0.3),
+                          Colors.transparent,
                         ],
-                        stops: [0.0, 0.8],
                       ),
                     ),
                     child: CustomScrollView(
@@ -2388,13 +2525,14 @@ class _HomePageState extends State<HomePage>
                             ),
                           ),
                         ),
+
                         SliverToBoxAdapter(
                           child: LayoutBuilder(
                             builder: (context, constraints) {
                               final width = MediaQuery.of(context).size.width;
                               final horizontalPadding = 16.0;
                               final spacing = 8.0;
-                              final crossAxisCount = 4;
+                              final crossAxisCount = 4; // toujours 4 par ligne
 
                               final gridWidth =
                                   (width -
@@ -2631,21 +2769,12 @@ class _HomePageState extends State<HomePage>
 
                         SliverToBoxAdapter(
                           child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 16),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surface,
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(24),
-                                topRight: Radius.circular(24),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.05),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, -4),
-                                ),
-                              ],
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
                             ),
+                            height: 1,
+                            color: Colors.grey.shade300,
                           ),
                         ),
 
@@ -2763,7 +2892,6 @@ class _HomePageState extends State<HomePage>
 
                                     const SizedBox(height: 24),
 
-                                    // Bouton principal "Tout afficher"
                                     // Bouton principal "Tout afficher"
                                     Container(
                                       decoration: BoxDecoration(
@@ -2888,7 +3016,7 @@ class _HomePageState extends State<HomePage>
                               icon: Icons.dashboard_rounded,
                               activeIcon: Icons.dashboard_rounded,
                               label: 'Accueil',
-                              // notificationCount: _homeNotifications,
+                              notificationCount: _homeNotifications,
                             ),
                           ),
                           _buildNavItemWrapper(
@@ -2920,11 +3048,11 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Container _buildHistoryCard(item) {
+  _buildHistoryCard(item) {
     final combineProvider = Provider.of<CombineProvider>(context);
     final statusInfo = HistoryHelper.getStatusInfo(item.status);
     final formattedDate = HistoryHelper.getFormattedDate(item.dateTreatment);
-    final isPending = item.status == 'PENDING';
+    final isPending = item.status == 'PENDING' || item.status == 'PROCESSING';
     final isSuccess = item.status == 'SUCCESS';
     final isError = item.status == 'ERROR';
     final operationColor = HistoryHelper.getOperationColor(item.type);
@@ -2956,12 +3084,6 @@ class _HomePageState extends State<HomePage>
               item.walletReceiverTransfert == combineProvider.wallet)
           ? '+ ${item.amountReceiver}'
           : '- ${item.amount} ${item.devise}';
-    } else if (providers == 'Paystack') {
-      montantText =
-          (item.walletReceiverEnvoi == combineProvider.wallet ||
-              item.walletReceiverTransfert == combineProvider.wallet)
-          ? '+ ${item.amountReceiver}'
-          : '+ ${item.amount} ${item.devise}';
     } else {
       montantText =
           ((item.walletReceiverEnvoi == combineProvider.wallet ||
@@ -2990,7 +3112,7 @@ class _HomePageState extends State<HomePage>
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
-          onTap: () => item.status == 'PENDING'
+          onTap: () => item.status == 'PENDING' || item.status == 'PROCESSING'
               ? Helper.nextPage(
                   context,
                   StatusDetail(

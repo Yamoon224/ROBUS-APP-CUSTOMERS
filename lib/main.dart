@@ -37,9 +37,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Configuration initiale
-  final prefs = await SharedPreferences.getInstance();
   await PusherService().initialize();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,

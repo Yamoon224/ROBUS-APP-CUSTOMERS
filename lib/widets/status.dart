@@ -68,7 +68,7 @@ class _StatusDetailState extends State<StatusDetail>
   }
 
   Widget _buildStatusHeader() {
-    final isPending = widget.status == 'PENDING';
+    final isPending = widget.status == 'PENDING' || widget.status == 'PROCESSING';
     final statusColor = isPending ? _pendingColor : _successColor;
     final statusText = isPending ? 'EN COURS' : 'TERMINÉ';
     final statusSubtext = isPending ? 'Transaction en traitement' : 'Transaction complétée';
@@ -163,7 +163,7 @@ class _StatusDetailState extends State<StatusDetail>
   }
 
   Widget _buildProgressTimeline() {
-    final isPending = widget.status == 'PENDING';
+    final isPending = widget.status == 'PENDING' || widget.status == 'PROCESSING';
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 24),
@@ -293,7 +293,7 @@ class _StatusDetailState extends State<StatusDetail>
 
   Widget _buildTransactionDetails(BuildContext context) {
     final combineProvider = Provider.of<CombineProvider>(context);
-    final isPending = widget.status == 'PENDING';
+    final isPending = widget.status == 'PENDING' || widget.status == 'PROCESSING';
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -526,7 +526,7 @@ class _StatusDetailState extends State<StatusDetail>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final isPending = widget.status == 'PENDING';
+    final isPending = widget.status == 'PENDING' || widget.status == 'PROCESSING';
 
     return Scaffold(
       appBar: const NavBar(back: true),
@@ -575,7 +575,7 @@ class _StatusDetailState extends State<StatusDetail>
                 // Message de confirmation
                 _buildInfoCard(
                   icon: Icons.verified_rounded,
-                  title: widget.status == 'PENDING' 
+                  title: widget.status == 'PENDING' || widget.status == 'PROCESSING'
                       ? 'Traitement en cours' 
                       : 'Transaction sécurisée',
                   description: widget.status == 'PENDING'
