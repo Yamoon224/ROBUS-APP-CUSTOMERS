@@ -127,7 +127,7 @@ Téléchargez Robus pour gérer vos finances facilement!
       case 'failed':
         return 'Échoué';
       case 'error':
-        return 'Erreur';
+        return 'Échoué';
       case 'abandoned':
         return 'Annulé';
       case 'cancelled':
@@ -505,8 +505,9 @@ Téléchargez Robus pour gérer vos finances facilement!
 
       if (widget.item.solde != null &&
           widget.item.solde != '' &&
+            widget.item.provider == 'Robus' &&
           widget.item.type != 'Réequilibrage' &&
-          isReceiverDepot) {
+          (isReceiverDepot || isReceiverDrawal)) {
         details.add(
           _buildInfoCard(
             title: 'Solde avant opération',
@@ -529,43 +530,15 @@ Téléchargez Robus pour gérer vos finances facilement!
         );
       }
 
-      if (widget.item.solde != null &&
-          widget.item.solde != '' &&
-          widget.item.type != 'Réequilibrage' &&
-          isReceiverDrawal) {
-        details.add(
-          _buildInfoCard(
-            title: 'Solde avant opération',
-            value: isReceiverDrawal
-                ? widget.item.amount_solde_before_drawal
-                : widget.item.balance_before,
-            icon: Icons.account_balance_wallet,
-            iconColor: CommonVariable.color,
-          ),
-        );
-        details.add(
-          _buildInfoCard(
-            title: 'Solde après opération',
-            value: isReceiverDrawal
-                ? widget.item.amountDrawal
-                : widget.item.solde,
-            icon: Icons.account_balance_wallet,
-            iconColor: CommonVariable.color,
-          ),
-        );
-      }
-
-      if (widget.item.provider != "Paystack" ||
-          widget.item.provider != "Pixel Innov") {
-          details.add(
-            _buildInfoCard(
-              title: 'Frais',
-              value: widget.item.costs.isNotEmpty ? widget.item.costs : "",
-              icon: Icons.account_balance_wallet,
-              iconColor: CommonVariable.color,
-            ),
-          );
-      }
+    
+      details.add(
+        _buildInfoCard(
+          title: 'Frais',
+          value: widget.item.costs.isNotEmpty ? widget.item.costs : "",
+          icon: Icons.account_balance_wallet,
+          iconColor: CommonVariable.color,
+        ),
+      );
     }
 
     if (!commissionTypes.contains(widget.item.type)) {
@@ -907,18 +880,6 @@ Téléchargez Robus pour gérer vos finances facilement!
     if (widget.item.reference != null &&
         widget.item.reference != '' &&
         widget.item.type != 'COMMISSION') {
-      metadata.add(
-        _buildInfoCard(
-          title: 'Référence',
-          value: widget.item.reference,
-          icon: Icons.tag,
-          iconColor: Colors.blue,
-        ),
-      );
-    }
-
-    if (widget.item.provider == "Paystack" ||
-        widget.item.provider == "Pixel Innov") {
       metadata.add(
         _buildInfoCard(
           title: 'Référence',
