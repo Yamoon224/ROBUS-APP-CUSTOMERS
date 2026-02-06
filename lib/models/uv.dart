@@ -29,6 +29,7 @@ class UvModel {
   // Command
   late String cardIdCommand;
   late String phoneCommand;
+  late String type_received;
   late String emailCommand;
   late String adressCommand;
   late String providerCommand;
@@ -95,6 +96,7 @@ class UvModel {
     this.phoneCommand = '',
     this.emailCommand = '',
     this.adressCommand = '',
+    this.type_received = '',
     this.providerCommand = '',
     // Transfert
     this.userSenderTransfert = '',

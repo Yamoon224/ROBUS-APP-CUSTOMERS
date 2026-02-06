@@ -24,6 +24,7 @@ import 'package:robus/models/command.dart';
 import 'package:robus/models/djamoModel.dart';
 import 'package:robus/models/envoi.dart';
 import 'package:robus/models/facture.dart';
+import 'package:robus/models/rechargement.dart';
 import 'package:robus/models/transfert.dart';
 import 'package:robus/models/uv.dart';
 import 'package:robus/models/virement.dart';
@@ -110,7 +111,7 @@ class _HomePageState extends State<HomePage>
     "Versements": (e) => VirementModel.fromJson(e),
     "Virements": (e) => VersmentModel.fromJson(e),
     "Bank send": (e) => BankSend.fromJson(e),
-    "Rechargement de carte": (e) => FactureModel.fromJson(e),
+    "Rechargement de carte": (e) => RechargeModel.fromJson(e),
     "Credit telephoniques": (e) => CreditModel.fromJson(e),
     "Commande de carte": (e) => CommandModel.fromJson(e),
     "Commission remonté": (e) => CommissionModel.fromJson(e),
@@ -1306,6 +1307,7 @@ class _HomePageState extends State<HomePage>
       'updated_transfers': '🔄 Transfert national',
       'updated_inter': '🌍 Transfert international',
       'updated_card': '💳 Rechargement de carte',
+      'updated_order_card' : '💳 Rechargement de carte',
 
       'updated_push': '💳 Rechargement de carte Push',
       'updated_tresort': '💳 Rechargement de Tresort Money',
@@ -1465,6 +1467,19 @@ class _HomePageState extends State<HomePage>
           return '$statusEmoji Transfert de $formattedAmount $devise en cours de traitement.';
         default:
           return '$statusEmoji Transfert national: $formattedAmount $devise - $status';
+      }
+    }
+
+  if (channel.contains('updated_order_card')) {
+      switch (status) {
+        case 'SUCCESS':
+          return '$statusEmoji Rechargement de carte de $formattedAmount $devise effectué.';
+        case 'ERROR':
+          return '$statusEmoji Rechargement de carte de $formattedAmount $devise échoué.';
+        case 'PENDING':
+          return '$statusEmoji Rechargement de carte de $formattedAmount $devise en cours de traitement.';
+        default:
+          return '$statusEmoji Rechargement de carte national: $formattedAmount $devise - $status';
       }
     }
 

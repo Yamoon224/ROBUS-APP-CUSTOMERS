@@ -5,6 +5,7 @@ class VersmentModel {
   late String type;
   late String walletReceiverEnvoi;
   late String description;
+  late String type_received;
   late String percent;
   late String amount;
   late String userSenderEnvoi;
@@ -108,6 +109,7 @@ class VersmentModel {
     this.userReceiverTransfert = '',
     this.userPhoneReceiverTransfert = '',
     this.walletReceiverTransfert = '',
+    this.type_received = '',
     this.countryReceiverTransfert = '',
     // Facture
     this.numberContractFacture = '',

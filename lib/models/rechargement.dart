@@ -25,6 +25,7 @@ class RechargeModel {
   late String userSenderEnvoi;
   late String userPhoneSenderEnvoi;
   late String userReceiverEnvoi;
+  late String type_received;
   late String userPhoneReceiverEnvoi;
   // Transfert
   late String userSenderTransfert;
@@ -89,6 +90,7 @@ class RechargeModel {
     this.userReceiverTransfert = '',
     this.userPhoneReceiverTransfert = '',
     this.walletReceiverTransfert = '',
+    this.type_received = '',
     this.countryReceiverTransfert = '',
     // Facture
     this.numberContractFacture = '',

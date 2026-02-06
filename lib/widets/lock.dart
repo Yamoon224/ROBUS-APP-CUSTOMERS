@@ -172,8 +172,8 @@ class _LockState extends State<Lock> {
         return 'Transfert à ${widget.phoneEnvoyer ?? ""} le montant  ${widget.montantEnvoyer} ${combineProvider.currencie}';
       case 'Tresort versement' || 'VersementTwo' || 'VersmentTwo':
         return 'Versement bancaire à ${widget.numeroCompteVirement ?? ""} le montant  ${widget.montantVirement} ${combineProvider.currencie}';
-      case 'Envoi':
-        return 'Transfert à ${widget.phoneEnvoyer ?? ""} le montant  ${widget.montantEnvoyer} ${combineProvider.currencie}';
+      // case 'Envoi':
+        // return 'Transfert à ${widget.phoneEnvoyer ?? ""} le montant  ${widget.montantEnvoyer} ${combineProvider.currencie}';
       case 'Transfert Money':
         return 'Transfert à ${widget.phoneTransfert ?? ""} montant  ${widget.montantEnvoyerTransfert} ${combineProvider.currencie}';
       case 'Facture':
@@ -197,7 +197,8 @@ class _LockState extends State<Lock> {
 
       case 'Bank send':
         return 'Bank send sur IBAN ${widget.numeroCompteVirement} montant de  ${widget.montantEnvoyer} ${combineProvider.currencie}';
-
+      case 'Rechargement carte' :
+        return 'Rechargement carte sur ${widget.identifiantRechargement} montant de  ${widget.montantRechargement} ${combineProvider.currencie}';
       case 'Mooney drawal' ||
           'Push drawal' ||
           'Djamo drawal' ||

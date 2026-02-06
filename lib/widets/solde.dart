@@ -41,10 +41,9 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
     _initializeScanner();
     _checkVibrationCapability();
-
   }
 
-   Future<void> _checkVibrationCapability() async {
+  Future<void> _checkVibrationCapability() async {
     if (await Vibration.hasVibrator() ?? false) {
       setState(() {
         _hasVibrator = true;
@@ -83,7 +82,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
       facing: CameraFacing.back,
       torchEnabled: false,
       returnImage: false,
-      detectionTimeoutMs: 2000, 
+      detectionTimeoutMs: 2000,
     );
   }
 
@@ -111,7 +110,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  void _toggleVisibility() async{
+  void _toggleVisibility() async {
     final combineProvider = Provider.of<CombineProvider>(
       context,
       listen: false,
@@ -123,7 +122,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     combineProvider.toggleHidden();
   }
 
-  void _showQrScanner() async{
+  void _showQrScanner() async {
     await _vibrate();
 
     setState(() {
@@ -149,7 +148,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     });
   }
 
-  void _showMyQrCode()  async{
+  void _showMyQrCode() async {
     await _vibrate();
     final combineProvider = Provider.of<CombineProvider>(
       context,
@@ -161,7 +160,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     );
   }
 
-  void _showInvalidQr() async{
+  void _showInvalidQr() async {
     await _vibrateError();
     if (_scannerContext != null && _scannerActive) {
       ScaffoldMessenger.of(_scannerContext!).showSnackBar(
@@ -183,19 +182,18 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
   }
 
   void _handleQrResult(String qrValue) async {
-
-      await _vibrate();
+    await _vibrate();
     try {
       final Map<String, dynamic> data = jsonDecode(qrValue);
 
       if (!data.containsKey('wallet_id')) {
-        throw const FormatException('wallet_id manquant');
+        throw const FormatException('Numero du wallet manquant');
       }
 
       final String walletId = (data['wallet_id'].toString()) ?? "";
 
       if (walletId == "") {
-        throw const FormatException('wallet_id invalide');
+        throw const FormatException('Numero du wallet invalide !!!');
       }
 
       // Fermer le scanner
@@ -214,7 +212,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
   }
 
   Future<void> _fetchWalletInfo(String walletId) async {
-      await _vibrate();
+    await _vibrate();
 
     final response = await _databaseHelper.searchUser("Robus", walletId);
 
@@ -228,6 +226,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     _showParsedQrResult(
       walletId: walletId,
       user: data['user']?.toString() ?? 'Utilisateur inconnu',
+      unders: data['unders']?.toString() ?? 'Custumers',
       countrie: data['countrie']?.toString() ?? '—',
       currencie: data['currencie']?.toString() ?? '',
     );
@@ -238,9 +237,9 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     required String user,
     required String countrie,
     required String currencie,
-  })async {
-
-      await _vibrate();
+    required String unders,
+  }) async {
+    await _vibrate();
 
     showModalBottomSheet(
       context: context,
@@ -251,6 +250,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
         user: user,
         countrie: countrie,
         currencie: currencie,
+        unders: unders,
       ),
     );
   }
@@ -260,6 +260,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
     required String user,
     required String countrie,
     required String currencie,
+    required String unders,
   }) {
     return DraggableScrollableSheet(
       initialChildSize: 0.7,
@@ -376,7 +377,9 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                             _buildDetailRow(
                               icon: Icons.qr_code,
                               label: 'Type',
-                              value: 'Faire un depot',
+                              value: unders == "unders"
+                                  ? 'Faire un transfert'
+                                  : "Faire un paiement",
                             ),
                           ],
                         ),
@@ -405,9 +408,9 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              child: const Text(
-                                'Envoyer de l\'argent',
-                                style: TextStyle(
+                              child: Text(
+                                unders == "unders" ? 'Paiement' : 'Transfert d\'argent',
+                                style: const TextStyle(
                                   fontSize: 16,
                                   color: Colors.white,
                                 ),
@@ -1177,7 +1180,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                           ),
                         ),
 
-                      
                         const SizedBox(height: 20),
                         Container(
                           height: 52,
@@ -1199,14 +1201,14 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => SharePaiementOperatorPage(),
+                                    builder: (context) =>
+                                        SharePaiementOperatorPage(),
                                   ),
                                 );
                               },
                               borderRadius: BorderRadius.circular(12),
                               child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.center,
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   const Icon(
                                     Icons.share,
@@ -1232,8 +1234,6 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                             ),
                           ),
                         ),
-
-                      
                       ],
                     ),
                   ],

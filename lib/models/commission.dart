@@ -51,6 +51,7 @@ class CommissionModel {
   late String balance_before;
   late String amount_solde_before_drawal;
   late String costs;
+  late String type_received;
 
   CommissionModel({
     required this.id,
@@ -90,6 +91,7 @@ class CommissionModel {
     this.numberDecoderFacture = '',
     this.idInvoiceFacture = '',
     this.nameFacture = '',
+    this.type_received = '',
     this.offerFacture = '',
     this.numberPhoneFacture = '',
     // Versement

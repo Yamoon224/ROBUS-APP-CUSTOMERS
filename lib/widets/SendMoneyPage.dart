@@ -33,7 +33,7 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
   TextEditingController full_name_push = TextEditingController();
   TextEditingController montantEnvoyer = TextEditingController();
   TextEditingController montantRecevoir = TextEditingController();
-  bool _isLoading = false; 
+  bool _isLoading = false;
   double frais = 0.0;
   double frais1 = 0.0;
 
@@ -46,34 +46,35 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
   // CORRECTION DE LA MÉTHODE search
   Future<void> search({bool isReceived = false}) async {
     if (_isLoading) return;
-    
+
     setState(() => _isLoading = true);
 
     try {
       final amount = isReceived ? montantRecevoir.text : montantEnvoyer.text;
-      
+
       if (amount.isEmpty) {
         setState(() {
           frais = 0.0;
           frais1 = 0.0;
-          if (isReceived) montantEnvoyer.text = '';
-          else montantRecevoir.text = '';
+          if (isReceived)
+            montantEnvoyer.text = '';
+          else
+            montantRecevoir.text = '';
         });
         return;
       }
 
       // Appeler l'API de recherche pour Robus
       final data = await _databaseHelper.search(
-        'Robus', // Nom du service
+        'robus',
         amount,
         walletId: widget.walletId,
       );
 
       if (data['success'] == true) {
-        
         frais = data['data']['amount_pay'] ?? 0.0;
         frais1 = data['data']['amount_send'] ?? 0.0;
-        
+
         if (!isReceived) {
           // Calcul du montant à recevoir : montant envoyé - frais
           final montantEnvoye = double.tryParse(montantEnvoyer.text) ?? 0;
@@ -85,7 +86,7 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
           final montantEnvoye = montantRecu + frais;
           montantEnvoyer.text = montantEnvoye.toStringAsFixed(2);
         }
-        
+
         setState(() {});
       } else {
         Toast().errorToast(context, data['message'] ?? 'Erreur de calcul');
@@ -103,23 +104,25 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
 
     try {
       final amount = isReceived ? montantRecevoir.text : montantEnvoyer.text;
-      
+
       if (amount.isEmpty) {
         setState(() {
           frais = 0.0;
           frais1 = 0.0;
-          if (isReceived) montantEnvoyer.text = '';
-          else montantRecevoir.text = '';
+          if (isReceived)
+            montantEnvoyer.text = '';
+          else
+            montantRecevoir.text = '';
         });
         return;
       }
 
       // Essayer avec différents endpoints
       Map<String, dynamic> data;
-      
+
       // Essayer d'abord avec 'Robus'
       data = await _databaseHelper.search(
-        'Robus',
+        'robus',
         amount,
         walletId: widget.walletId,
       );
@@ -134,19 +137,23 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
       }
 
       if (data['success'] == true) {
-        final amountPay = double.tryParse(data['data']['amount_pay']?.toString() ?? '0') ?? 0.0;
-        final amountSend = double.tryParse(data['data']['amount_send']?.toString() ?? '0') ?? 0.0;
+        final amountPay =
+            double.tryParse(data['data']['amount_pay']?.toString() ?? '0') ??
+            0.0;
+        final amountSend =
+            double.tryParse(data['data']['amount_send']?.toString() ?? '0') ??
+            0.0;
         final amountReceive = data['data']['amount_receive']?.toString() ?? '0';
-        
+
         frais = amountPay;
         frais1 = amountSend;
-        
+
         if (!isReceived) {
           montantRecevoir.text = amountReceive;
         } else {
           montantEnvoyer.text = amountReceive;
         }
-        
+
         setState(() {});
       } else {
         // Calcul manuel si l'API ne répond pas
@@ -159,15 +166,13 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
     }
   }
 
-
-
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
       if (montantEnvoyer.text.isEmpty) {
         Toast().errorToast(context, 'Veuillez entrer un montant');
         return;
       }
-      
+
       Helper.nextPage(
         context,
         Lock(
@@ -178,12 +183,14 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
           montantEnvoyer: montantEnvoyer.text,
           providerEnvoiId: 9,
           nameFacture: null,
-          identifiantFacture: null,
+          identifiantFacture: "under",
           montantFacture: null,
           offreFacture: null,
           typeChoixFacture: null,
           providerFactureId: null,
-          fullName: full_name_push.text.isEmpty ? widget.user : full_name_push.text,
+          fullName: full_name_push.text.isEmpty
+              ? widget.user
+              : full_name_push.text,
           phoneTransfert: null,
           montantEnvoyerTransfert: null,
           countryTransfertId: null,
@@ -394,7 +401,7 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
           ),
 
           const SizedBox(height: 12),
-          
+
           // Champ Montant à envoyer
           Stack(
             children: [
@@ -495,13 +502,12 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
 
           _buildFeesDetails(combineProvider),
 
-
           const SizedBox(height: 16),
 
           // Bouton de paiement
           CustomPaymentButton(
             onPressed: _submit,
-            label: 'Valider le transfert',
+            label: 'Valider maintenant',
             icon: Icons.send,
           ),
         ],
@@ -509,8 +515,7 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
     );
   }
 
-
- Widget _buildFeesDetails(CombineProvider combineProvider) {
+  Widget _buildFeesDetails(CombineProvider combineProvider) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -521,12 +526,13 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
       child: Column(
         children: [
           FeeRow(
-              label:  "* Frais d'envoi : ",
-              value: '$frais ${combineProvider.currencie}',
-            ),
+            label: "Frais d'opération : ",
+            value: '$frais ${combineProvider.currencie}',
+            icon: Icons.request_quote_outlined,
+            iconColor: Colors.orange,
+          ),
         ],
       ),
     );
   }
-
 }

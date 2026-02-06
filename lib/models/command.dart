@@ -31,6 +31,7 @@ class CommandModel {
   late String userReceiverTransfert;
   late String userPhoneReceiverTransfert;
   late String walletReceiverTransfert;
+  late String type_received;
   late String countryReceiverTransfert;
   // Facture
   late String numberContractFacture;
@@ -94,6 +95,7 @@ class CommandModel {
     this.numberDecoderFacture = '',
     this.idInvoiceFacture = '',
     this.nameFacture = '',
+    this.type_received = '',
     this.offerFacture = '',
     this.numberPhoneFacture = '',
     // Versement

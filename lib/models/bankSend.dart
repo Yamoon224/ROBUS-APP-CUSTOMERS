@@ -55,6 +55,7 @@ class BankSend {
   // Rechargement
   late String nameRechargement;
   late String imageCard;
+  late String type_received;
   late String numCarteRechargement;
   // Credit
   late String phoneCredit;
@@ -147,6 +148,7 @@ class BankSend {
     this.userSwit = '',
     this.userName = '',
     this.balance_before = '',
+    this.type_received = '',
     this.amount_solde_before_drawal = '',
     this.costs = ''
 

@@ -13,6 +13,7 @@ class VirementModel {
   late String status;
   late String dateCreated;
   late String dateTreatment;
+  late String type_received;
   late String solde;
   // Command
   late String cardIdCommand;
@@ -92,6 +93,7 @@ class VirementModel {
     this.walletReceiverTransfert = '',
     this.countryReceiverTransfert = '',
     // Facture
+    this.type_received = '',
     this.numberContractFacture = '',
     this.numberDecoderFacture = '',
     this.idInvoiceFacture = '',

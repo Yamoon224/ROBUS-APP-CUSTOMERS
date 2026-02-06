@@ -53,6 +53,7 @@ class FactureModel {
   // Credit
   late String phoneCredit;
   late String choiseType;
+  late String type_received;
   late String balance_before;
   late String amount_solde_before_drawal;
   late String costs;
@@ -96,6 +97,7 @@ class FactureModel {
     // Transfert
     this.userSenderTransfert = '',
     this.userPhoneSenderTransfert = '',
+    this.type_received = '',
     this.countrySenderTransfert = '',
     this.amountReceiverTransfert = '',
     this.userReceiverTransfert = '',

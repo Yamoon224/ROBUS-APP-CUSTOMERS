@@ -54,7 +54,8 @@ class SameModel {
   late String choiseType;
   late String balance_before;
   late String amount_solde_before_drawal;
-
+  late String type_received;
+  
   SameModel({
     required this.id,
     required this.name,
@@ -71,12 +72,12 @@ class SameModel {
     required this.dateTreatment,
     required this.reference,
     // Envoi
-      this.numberPhoneEnvoi = '',
-      this.walletReceiverEnvoi = '',
-      this.userSenderEnvoi = '',
-      this.userPhoneSenderEnvoi = '',
-      this.userReceiverEnvoi = '',
-      this.userPhoneReceiverEnvoi = '',
+    this.numberPhoneEnvoi = '',
+    this.walletReceiverEnvoi = '',
+    this.userSenderEnvoi = '',
+    this.userPhoneSenderEnvoi = '',
+    this.userReceiverEnvoi = '',
+    this.userPhoneReceiverEnvoi = '',
     // Command
     this.cardIdCommand = '',
     this.phoneCommand = '',
@@ -109,10 +110,9 @@ class SameModel {
     // Credit
     this.phoneCredit = '',
     this.choiseType = '',
-    this.balance_before ='',
+    this.balance_before = '',
     this.amount_solde_before_drawal = '',
-
-
+    this.type_received = '',
   });
 
   factory SameModel.fromJson(Map<String, dynamic> json) {
@@ -133,7 +133,6 @@ class SameModel {
       dateTreatment: json['date_treatment'] ?? '',
       reference: json['Reference'] ?? '',
       balance_before: json['balance_before'] ?? '',
-
     );
   }
 }

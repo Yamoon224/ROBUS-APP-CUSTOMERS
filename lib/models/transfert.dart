@@ -10,6 +10,7 @@ class TransfertModel {
   late String countrySenderTransfert;
   late String amountReceiver;
   late String amountDrawal;
+  late String type_received;
   late String userReceiverTransfert;
   late String userPhoneReceiverTransfert;
   late String walletReceiverTransfert;
@@ -110,6 +111,7 @@ class TransfertModel {
     // Credit
     required this.phoneCredit,
     this.choiseType = '',
+    this.type_received = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
     this.costs = ''

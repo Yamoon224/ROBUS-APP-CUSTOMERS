@@ -47,6 +47,7 @@ class EnvoiModel {
   late String idInvoiceFacture;
   late String nameFacture;
   late String offerFacture;
+  late String type_received;
   late String numberPhoneFacture;
   // Versement
   late String numberCompteVersement;
@@ -115,6 +116,7 @@ class EnvoiModel {
     // Versement
     this.numberCompteVersement = '',
     this.clientFullnameVersement = '',
+    this.type_received = '',
     this.clientPhoneVersement = '',
     // Rechargement
     this.nameRechargement = '',
@@ -141,6 +143,7 @@ class EnvoiModel {
       userPhoneSenderEnvoi: json['phone_user_send'] ?? '',
       amountReceiver: json['amount_received'] ?? '',
       amountDrawal: json['amount_solde_drawal'] ?? '',
+      amount_solde_before_drawal: json['amount_solde_before_drawal'] ?? '',
       userReceiverEnvoi: json['name_user_desti'] ?? '',
       userPhoneReceiverEnvoi: json['phone_user_desti'] ?? '',
       reference: json['Reference'] ?? '',
@@ -155,6 +158,7 @@ class EnvoiModel {
       numberPhoneEnvoi: json['number_phone'] ?? '',
       paiementChoixPhone: json['paiementChoix_phone'] ?? '',
       factureChoixType: json['factureChoix_type'] ?? '',
+      type_received : json['type_received'] ?? '',
       devise: json['devise'] ?? '',
       status: json['status'] ?? '',
       dateCreated: json['date_created'] ?? '',

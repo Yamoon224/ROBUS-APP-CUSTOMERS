@@ -47,8 +47,8 @@ class _HistoryPageState extends State<HistoryPage> {
     firstPageKey: 1,
   );
   final TextEditingController _searchController = TextEditingController();
-  final _numberOfPostsPerRequest = 20;
-  final int _pageSize = 20;
+  final _numberOfPostsPerRequest = 10;
+  final int _pageSize = 10;
   DateTime _parseDate(dynamic value) {
     if (value == null) return DateTime.fromMillisecondsSinceEpoch(0);
     if (value is DateTime) return value;
@@ -91,7 +91,7 @@ class _HistoryPageState extends State<HistoryPage> {
     "Versements": (e) => VirementModel.fromJson(e),
     "Virements": (e) => VersmentModel.fromJson(e),
     "Bank send": (e) => BankSend.fromJson(e),
-    "Rechargement de carte": (e) => FactureModel.fromJson(e),
+    "Rechargement de carte": (e) => RechargeModel.fromJson(e),
     "Credit telephoniques": (e) => CreditModel.fromJson(e),
     "Commande de carte": (e) => CommandModel.fromJson(e),
     "Commission remonté": (e) => CommissionModel.fromJson(e),

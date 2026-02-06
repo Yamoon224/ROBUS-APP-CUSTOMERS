@@ -133,6 +133,7 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
 
     setState(() {
       frais = double.parse('${responseData['amount_pay']}');
+    
       frais1 = frais;
       _isButtonDisabled = false;
       if (!isReceived) {

@@ -62,6 +62,7 @@ class DjamoModel {
   late String balance_before;
   late String amount_solde_before_drawal;
   late String costs;
+  late String type_received;
 
 
   DjamoModel({
@@ -123,6 +124,7 @@ class DjamoModel {
     this.nameRechargement = '',
     this.numCarteRechargement = '',
     this.choiseType = '',
+    this.type_received = '',
     // Credit
     this.phoneCredit = '',
     this.balance_before ='',

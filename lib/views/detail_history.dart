@@ -317,7 +317,13 @@ Téléchargez Robus pour gérer vos finances facilement!
     final String prefix =
         isReceiverDepot ||
             widget.item.provider == "Paystack" ||
-            widget.item.provider == "Pixel Innov" ||
+            (widget.item.provider == "Push" && widget.item.choiseType == 2) ||
+            (widget.item.provider == "Djamo" && widget.item.choiseType == 2) ||
+            (widget.item.provider == "Tresort Money" &&
+                widget.item.choiseType == 2) ||
+            (widget.item.provider == "Orange" && isWithdraw) ||
+            (widget.item.provider == "Mtn" && isWithdraw) ||
+            (widget.item.provider == "Moov" && isWithdraw) ||
             widget.item.status == "ERROR" ||
             widget.item.status == "error"
         ? '+'
@@ -418,7 +424,18 @@ Téléchargez Robus pour gérer vos finances facilement!
     final bool isReceiverDrawal =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type == 'Retrait';
-
+    final bool isReceiverCustmerWallet =
+        widget.item.walletReceiverEnvoi == provider.wallet &&
+        widget.item.type_received == 'Transfert';
+    final bool isReceiverNoCustmerWallet =
+        widget.item.walletReceiverEnvoi == provider.wallet &&
+        widget.item.type_received != 'Transfert';
+    final bool isReceiverDrawalCustmerWallet =
+        widget.item.walletReceiverEnvoi == provider.wallet &&
+        widget.item.type_received == 'Depot';
+    final bool isReceiverNoDrawalCustmerWallet =
+        widget.item.walletReceiverEnvoi == provider.wallet &&
+        widget.item.type_received != 'Depot';
     // Informations de base
     if (widget.item.type != 'COMMISSION') {
       details.add(_buildSectionHeader('Détails de la transaction'));
@@ -484,6 +501,8 @@ Téléchargez Robus pour gérer vos finances facilement!
 
       if (widget.item.solde != null &&
           widget.item.solde != '' &&
+          isReceiverNoCustmerWallet &&
+          isReceiverNoDrawalCustmerWallet &&
           widget.item.type != 'Réequilibrage') {
         details.add(
           _buildInfoCard(
@@ -505,7 +524,9 @@ Téléchargez Robus pour gérer vos finances facilement!
 
       if (widget.item.solde != null &&
           widget.item.solde != '' &&
-            widget.item.provider == 'Robus' &&
+          widget.item.provider == 'Robus' &&
+          isReceiverNoCustmerWallet &&
+          isReceiverNoDrawalCustmerWallet &&
           widget.item.type != 'Réequilibrage' &&
           (isReceiverDepot || isReceiverDrawal)) {
         details.add(
@@ -530,7 +551,56 @@ Téléchargez Robus pour gérer vos finances facilement!
         );
       }
 
-    
+      if (widget.item.solde != null &&
+          widget.item.solde != '' &&
+          widget.item.provider == 'Robus' &&
+          widget.item.type != 'Réequilibrage' &&
+          (isReceiverCustmerWallet)) {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: isReceiverDepot
+                ? widget.item.amount_solde_before_drawal
+                : widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: isReceiverDepot
+                ? widget.item.amountDrawal
+                : widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
+      if (widget.item.solde != null &&
+          widget.item.solde != '' &&
+          widget.item.provider == 'Robus' &&
+          widget.item.type != 'Réequilibrage' &&
+          (isReceiverDrawalCustmerWallet)) {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: widget.item.amount_solde_before_drawal,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: widget.item.amountDrawal,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
       details.add(
         _buildInfoCard(
           title: 'Frais',
@@ -556,6 +626,11 @@ Téléchargez Robus pour gérer vos finances facilement!
         widget.item.walletReceiverEnvoi == provider.wallet ||
         widget.item.walletReceiverTransfert == provider.wallet;
 
+    final bool isReceiverDrawal =
+        widget.item.walletReceiverEnvoi == provider.wallet &&
+        widget.item.type == 'Retrait';
+
+
     // Command
     _addIfNotEmpty(
       info,
@@ -571,16 +646,17 @@ Téléchargez Robus pour gérer vos finances facilement!
     );
     _addIfNotEmpty(info, 'Téléphone', widget.item.phoneCommand, Icons.phone);
 
-    if (isReceiver) {
+    if (isReceiver ) {
+
       _addIfNotEmpty(
         info,
-        'Expéditeur',
+       isReceiverDrawal ? 'Agent de retrait' : 'Expéditeur',
         widget.item.userSenderEnvoi ?? widget.item.userSenderTransfert,
         Icons.person_outline,
       );
       _addIfNotEmpty(
         info,
-        'Téléphone expéditeur',
+       isReceiverDrawal ? 'Téléphone expéditeur': 'Téléphone',
         widget.item.userPhoneSenderEnvoi ??
             widget.item.userPhoneSenderTransfert,
         Icons.phone,
@@ -952,9 +1028,9 @@ Téléchargez Robus pour gérer vos finances facilement!
                 case 'whatsapp':
                   _shareOnWhatsApp();
                   break;
-                case 'facebook':
-                  _shareOnFacebook();
-                  break;
+                // case 'facebook':
+                //   _shareOnFacebook();
+                //   break;
               }
             },
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -968,16 +1044,16 @@ Téléchargez Robus pour gérer vos finances facilement!
                   ],
                 ),
               ),
-              const PopupMenuItem<String>(
-                value: 'facebook',
-                child: Row(
-                  children: [
-                    Icon(Icons.facebook, color: Colors.blue),
-                    SizedBox(width: 8),
-                    Text('Partager sur Facebook'),
-                  ],
-                ),
-              ),
+              // const PopupMenuItem<String>(
+              //   value: 'facebook',
+              //   child: Row(
+              //     children: [
+              //       Icon(Icons.facebook, color: Colors.blue),
+              //       SizedBox(width: 8),
+              //       Text('Partager sur Facebook'),
+              //     ],
+              //   ),
+              // ),
             ],
           ),
         ],

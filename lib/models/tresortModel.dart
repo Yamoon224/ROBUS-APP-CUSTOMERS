@@ -11,6 +11,7 @@ class TresortModel {
   late String userPhoneSenderEnvoi;
   late String amountReceiver;
   late String amountDrawal;
+  late String type_received;
   late String userReceiverEnvoi;
   late String userPhoneReceiverEnvoi;
   late String reference;
@@ -104,6 +105,7 @@ class TresortModel {
     this.userReceiverTransfert = '',
     this.userPhoneReceiverTransfert = '',
     this.walletReceiverTransfert = '',
+    this.type_received = '',
     this.countryReceiverTransfert = '',
     // Facture
     this.numberContractFacture = '',
