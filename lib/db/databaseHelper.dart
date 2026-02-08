@@ -1256,6 +1256,14 @@ class DatabaseHelper extends ChangeNotifier {
     int countryId,
     int providerId,
     String nameCustomer,
+    String numberCustomer,
+    String datePiece,
+    String nameReceiver,
+    String numberReceiver,
+    String bankName,
+    File? rectoCommander,
+    File? versoCommander,
+    String typeChoixFacture,
   ) async {
     try {
       final String myUrl = "${apiUrl}user/inters/store";
@@ -1277,16 +1285,31 @@ class DatabaseHelper extends ChangeNotifier {
       else {
         request.fields['phone'] = number;
         request.fields['name_custumer'] = nameCustomer;
-        // request.fields['num_piece_custumer'] = numberCustomer;
-        // request.fields['date_piece'] = datePiece;
-        // request.fields['name_sender'] = nameReceiver;
-        // request.fields['account_number'] = numberReceiver;
-        // request.fields['name'] = bankName;
+        request.fields['num_piece_custumer'] = numberCustomer;
+        request.fields['date_piece'] = datePiece;
+        request.fields['name_sender'] = nameReceiver;
+        request.fields['account_number'] = numberReceiver;
+        request.fields['name'] = bankName;
+        request.fields['type_piece'] = typeChoixFacture;
 
-        // Image obligatoire ici
-        // request.files.add(
-        //   await http.MultipartFile.fromPath('image_piece', rectoCommander.path),
-        // );
+        // Images optionnelles
+        if (rectoCommander != null) {
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              'image_piece',
+              rectoCommander!.path,
+            ),
+          );
+        }
+
+        if (versoCommander != null) {
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              'image_bakend',
+              versoCommander!.path,
+            ),
+          );
+        }
       }
 
       final streamedResponse = await request.send();
@@ -2173,7 +2196,7 @@ class DatabaseHelper extends ChangeNotifier {
     try {
       // Configuration améliorée
       await pusher.init(
-        apiKey: '1b59c82b6a43f178073f', 
+        apiKey: '1b59c82b6a43f178073f',
         cluster: 'eu',
         authEndpoint: 'https://robus.home.ci/api/broadcasting/auth',
         authParams: {
@@ -2310,7 +2333,6 @@ class DatabaseHelper extends ChangeNotifier {
           if (event.eventName == 'update_wallet_phone') {
             _processUpdatedPhone(data, history);
             _updateBalanceFromEvent(data, history);
-
           }
           break;
 
@@ -2405,7 +2427,6 @@ class DatabaseHelper extends ChangeNotifier {
           }
           break;
 
-
         case 'wallet-versement-choose-created':
           if (event.eventName == 'Created_wallet_versement_choose') {
             _processWalletPhoneChooseCreated(data, history);
@@ -2429,7 +2450,6 @@ class DatabaseHelper extends ChangeNotifier {
             _processWalletPhoneChooseCreated(data, history);
           }
           break;
-
 
         case 'wallet-paiement-created':
           if (event.eventName == 'Created_wallet_paiement') {
@@ -2516,7 +2536,6 @@ class DatabaseHelper extends ChangeNotifier {
     Map<String, dynamic> data,
     CombineProvider history,
   ) {
-     
     history.addInverseHistoryItem(WalletPhoneChooseModel.fromJson(data));
   }
 
@@ -2545,9 +2564,6 @@ class DatabaseHelper extends ChangeNotifier {
     CombineProvider history,
   ) {
     try {
-
-
-
       if (data['amount_wallet'] != null) {
         final currentSolde = int.tryParse(history.solde.toString()) ?? 0;
         final amount = int.tryParse(data['amount_wallet'].toString()) ?? 0;
@@ -2664,7 +2680,6 @@ class DatabaseHelper extends ChangeNotifier {
         solde: data['solde_account'] ?? '',
       ),
     );
-
   }
 
   void _processUpdatedBank(Map<String, dynamic> data, CombineProvider history) {
@@ -2805,7 +2820,6 @@ class DatabaseHelper extends ChangeNotifier {
       ),
     );
   }
-
 
   void _processCardBankCreated(
     Map<String, dynamic> data,
@@ -3098,7 +3112,6 @@ class DatabaseHelper extends ChangeNotifier {
     );
   }
 
-
   void _processWalletInterChooseCreated(
     Map<String, dynamic> data,
     CombineProvider history,
@@ -3122,5 +3135,4 @@ class DatabaseHelper extends ChangeNotifier {
       ),
     );
   }
-
 }

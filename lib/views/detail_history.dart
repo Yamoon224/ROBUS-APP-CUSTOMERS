@@ -427,6 +427,9 @@ Téléchargez Robus pour gérer vos finances facilement!
     final bool isReceiverCustmerWallet =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type_received == 'Transfert';
+    final bool isSendCustmerWallet =
+        widget.item.walletReceiverEnvoi != provider.wallet &&
+        widget.item.type_received == 'Transfert';
     final bool isReceiverNoCustmerWallet =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type_received != 'Transfert';
@@ -499,10 +502,53 @@ Téléchargez Robus pour gérer vos finances facilement!
         );
       }
 
+      if (widget.item.provider == "CANAL" ||
+          widget.item.provider == "CIE" ||
+          widget.item.provider == "SODECI") {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
       if (widget.item.solde != null &&
           widget.item.solde != '' &&
           isReceiverNoCustmerWallet &&
           isReceiverNoDrawalCustmerWallet &&
+          widget.item.type != 'Réequilibrage') {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
+      if (widget.item.solde != null &&
+          widget.item.solde != '' &&
+          isSendCustmerWallet &&
+          widget.item.provider == 'Robus' &&
           widget.item.type != 'Réequilibrage') {
         details.add(
           _buildInfoCard(
@@ -545,6 +591,81 @@ Téléchargez Robus pour gérer vos finances facilement!
             value: isReceiverDepot
                 ? widget.item.amountDrawal
                 : widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
+      if (widget.item.solde != null &&
+              widget.item.solde != '' &&
+              widget.item.provider != 'Robus' &&
+              widget.item.type == 'Credit téléphonique' ||
+          widget.item.type == "Rechargement de carte" ||
+          widget.item.type == "Bank Send" ||
+          widget.item.type == "Push" ||
+          widget.item.type == "Djamo" ||
+          widget.item.type == "Tresort Money" ||
+          widget.item.type == "Achat UV par Wave" ||
+          widget.item.type == 'Virement') {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+      if (widget.item.solde != null &&
+          widget.item.solde != '' &&
+          widget.item.provider != 'Robus' &&
+          (widget.item.type == "Retrait" ||
+              widget.item.type == "Depot 1Xbet" ||
+              widget.item.type == "Retrait 1Xbet")) {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
+      if (widget.item.solde != null &&
+          widget.item.provider != 'Robus' &&
+          (widget.item.walletReceiverEnvoi == null ||
+              widget.item.walletReceiverEnvoi!.isEmpty) &&
+          widget.item.type == 'Depot') {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: widget.item.solde,
             icon: Icons.account_balance_wallet,
             iconColor: CommonVariable.color,
           ),
@@ -630,7 +751,6 @@ Téléchargez Robus pour gérer vos finances facilement!
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type == 'Retrait';
 
-
     // Command
     _addIfNotEmpty(
       info,
@@ -644,19 +764,19 @@ Téléchargez Robus pour gérer vos finances facilement!
       widget.item.cardIdCommand,
       Icons.numbers,
     );
+
     _addIfNotEmpty(info, 'Téléphone', widget.item.phoneCommand, Icons.phone);
 
-    if (isReceiver ) {
-
+    if (isReceiver) {
       _addIfNotEmpty(
         info,
-       isReceiverDrawal ? 'Agent de retrait' : 'Expéditeur',
+        isReceiverDrawal ? 'Agent de retrait' : 'Expéditeur',
         widget.item.userSenderEnvoi ?? widget.item.userSenderTransfert,
         Icons.person_outline,
       );
       _addIfNotEmpty(
         info,
-       isReceiverDrawal ? 'Téléphone expéditeur': 'Téléphone',
+        isReceiverDrawal ? 'Téléphone expéditeur' : 'Téléphone',
         widget.item.userPhoneSenderEnvoi ??
             widget.item.userPhoneSenderTransfert,
         Icons.phone,
@@ -681,7 +801,55 @@ Téléchargez Robus pour gérer vos finances facilement!
         );
       }
     } else {
-      if (widget.item.type == 'Push' || widget.item.type == 'Tresort Money') {
+      if (widget.item.type == "Rechargement de carte") {
+        _addIfNotEmpty(
+          info,
+          'Nom & Prénom',
+          widget.item.nameRechargement,
+          Icons.person,
+        );
+        _addIfNotEmpty(
+          info,
+          'Numéro de compte',
+          widget.item.numCarteRechargement,
+          Icons.business,
+        );
+      }
+
+      if (widget.item.type == "Depot 1Xbet" ||
+          widget.item.type == "Retrait 1Xbet") {
+        _addIfNotEmpty(
+          info,
+          'Nom & Prénom',
+          widget.item.full_name,
+          Icons.person,
+        );
+        _addIfNotEmpty(
+          info,
+          'Numero de compte',
+          widget.item.numberContract,
+          Icons.business,
+        );
+        _addIfNotEmpty(
+          info,
+          'Code de retrait',
+          widget.item.numberDecoder,
+          Icons.account_balance_wallet,
+        );
+      }
+
+
+      if (widget.item.provider == "CANAL" ||
+          widget.item.provider == "CIE" ||
+          widget.item.provider == "SODECI") {
+        _addIfNotEmpty(
+          info,
+          'Nom & Prénom',
+          widget.item.nameFacture,
+          Icons.person,
+        );
+      }
+      if (widget.item.type == 'Push' ||  widget.item.type == "Djamo" || widget.item.type == 'Tresort Money') {
         _addIfNotEmpty(
           info,
           'Nom & Prénom',
@@ -775,7 +943,7 @@ Téléchargez Robus pour gérer vos finances facilement!
           info,
           'Numéro du compte',
           widget.item.numberDecoder,
-          Icons.account_balance,
+          Icons.business,
           iconColor: Colors.blue,
         );
 
@@ -800,64 +968,6 @@ Téléchargez Robus pour gérer vos finances facilement!
           'Code guichet',
           widget.item.numberContract,
           Icons.confirmation_number,
-          iconColor: Colors.orange,
-        );
-      }
-
-      if (widget.item.provider == "Bank send") {
-        _addIfNotEmpty(
-          info,
-          'Nom du bénéficiaire',
-          widget.item.userNameBenef,
-          Icons.person, // plus logique pour un nom
-          iconColor: Colors.blue,
-        );
-
-        _addIfNotEmpty(
-          info,
-          'Téléphone du bénéficiaire',
-          widget.item.userPhoneReceiverEnvoi,
-          Icons.phone, // icône téléphone
-          iconColor: Colors.blue,
-        );
-
-        _addIfNotEmpty(
-          info,
-          'Numéro de la pièce',
-          widget.item.userPiece,
-          Icons.credit_card, // pièce d'identité ou carte
-          iconColor: Colors.indigo,
-        );
-
-        _addIfNotEmpty(
-          info,
-          'Date de validation',
-          widget.item.userValidated,
-          Icons.date_range, // icône calendrier
-          iconColor: Colors.indigo,
-        );
-
-        _addIfNotEmpty(
-          info,
-          'Numéro du compte',
-          widget.item.userNumCompte,
-          Icons.account_balance_wallet, // compte bancaire
-          iconColor: Colors.indigo,
-        );
-
-        _addIfNotEmpty(
-          info,
-          'Numéro SWIFT',
-          widget.item.userSwit,
-          Icons.vpn_key, // clé pour SWIFT
-          iconColor: Colors.green,
-        );
-
-        _addIfNotEmpty(
-          info,
-          'Pays destinataire',
-          widget.item.userCountryDesti,
-          Icons.public, // globe pour pays
           iconColor: Colors.orange,
         );
       }

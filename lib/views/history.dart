@@ -14,6 +14,7 @@ import 'package:robus/models/VersmentModel.dart';
 import 'package:robus/models/bankSend.dart';
 import 'package:robus/models/djamoModel.dart';
 import 'package:robus/models/tresortModel.dart';
+import 'package:robus/models/xbetModel.dart';
 import 'package:robus/services/combine_service.dart';
 import 'package:robus/views/detail_history.dart';
 import '../db/databaseHelper.dart';
@@ -95,7 +96,7 @@ class _HistoryPageState extends State<HistoryPage> {
     "Credit telephoniques": (e) => CreditModel.fromJson(e),
     "Commande de carte": (e) => CommandModel.fromJson(e),
     "Commission remonté": (e) => CommissionModel.fromJson(e),
-    "1xbet": (e) => SameModel.fromJson(e),
+    "1xbet": (e) => xbetModel.fromJson(e),
     "Achat UV wave": (e) => SameModel.fromJson(e),
   };
 

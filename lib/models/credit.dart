@@ -122,6 +122,7 @@ class CreditModel {
       amount: json['amount'] ?? '',
       reference: json['Reference'] ?? '',
       phoneCredit: json['phone'] ?? '',
+      phoneCommand: json['phone'] ?? '',
       devise: json['devise'] ?? '',
       costs: json['frais'] ?? '',
       status: json['status'] ?? '',

@@ -44,6 +44,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
   late int selectedIdCanal;
   double frais = 0.0;
   double frais1 = 0.0;
+  double fraisNegatif= 0.0;
   int _groupValue = 0;
   int canalAmount = 0;
   bool _isCalculating = false;
@@ -52,6 +53,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
   Timer? _debounce;
   bool _isPageReady = false;
   bool _isLoadingData = false;
+  bool _isAmountNegative = false;
 
   Future<void> _initializePageData() async {
     if (!mounted) return;
@@ -87,6 +89,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
     setState(() {
       _isCalculating = true;
       _hasAmountError = false;
+      _isAmountNegative = false;
     });
 
     _debounce = Timer(const Duration(milliseconds: 120), () {
@@ -109,10 +112,28 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
             frais1 = double.parse('${data['data']['amount_receive']}');
           else
             frais1 = double.parse('${data['data']['amount_send']}');
+          if (frais1 < 0) {
+            setState(() {
+              _isAmountNegative = true;
+              _amountErrorText =
+                  'Le montant à recevoir ne peut pas être négatif';
+              _hasAmountError = true;
+            });
+          }
           if (!isReceived)
             montantRecevoir.text = '${data['data']['amount_receive']}';
           else
             montant.text = '${data['data']['amount_receive']}';
+            fraisNegatif = double.parse('${data['data']['amount_receive']}');
+
+             if (fraisNegatif < 0) {
+              setState(() {
+                _isAmountNegative = true;
+                _amountErrorText =
+                    'Le montant à recevoir ne peut pas être négatif';
+                _hasAmountError = true;
+              });
+            }
           setState(() {});
         } else {
           final data = await _databaseHelper.search(
@@ -124,10 +145,28 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
             frais1 = double.parse('${data['data']['amount_receive']}');
           else
             frais1 = double.parse('${data['data']['amount_send']}');
+
+            if (frais1 < 0) {
+              setState(() {
+                _isAmountNegative = true;
+                _amountErrorText =
+                    'Le montant à recevoir ne peut pas être négatif';
+                _hasAmountError = true;
+              });
+            }
           if (!isReceived)
             montantRecevoir.text = '${data['data']['amount_receive']}';
           else
             montant.text = '${data['data']['amount_receive']}';
+            fraisNegatif = double.parse('${data['data']['amount_receive']}');
+             if (fraisNegatif < 0) {
+              setState(() {
+                _isAmountNegative = true;
+                _amountErrorText =
+                    'Le montant à recevoir ne peut pas être négatif';
+                _hasAmountError = true;
+              });
+            }
           setState(() {});
         }
       } else {
@@ -139,6 +178,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
       setState(() {
         _hasAmountError = true;
         _amountErrorText = 'Erreur lors de la récupération des données';
+        _isAmountNegative = false;
       });
     } finally {
       if (mounted) {
@@ -689,9 +729,10 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
 
         // Bouton de paiement
         CustomPaymentButton(
-          onPressed: (_isCalculating || _hasAmountError) ? null : _submit,
-          label: 'Payer maintenant',
+          onPressed: (_isCalculating || _hasAmountError || _isAmountNegative) ? null : _submit,
+           label: _isAmountNegative ? 'Montant invalide' : 'Payer maintenant',
           icon: Icons.payment,
+          backgroundColor: _isAmountNegative ? Colors.orange : null,
         ),
       ],
     );

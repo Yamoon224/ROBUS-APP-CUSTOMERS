@@ -471,6 +471,14 @@ class _LockState extends State<Lock> {
             widget.countryEnvoyerId,
             widget.providerTransfertId,
             widget.nameCustomer,
+            widget.numberCustomer,
+            widget.datePiece,
+            widget.nameReceiver,
+            widget.numberReceiver,
+            widget.bankName,
+            widget.rectoCommander,
+            widget.versoCommander,
+            widget.typeChoixFacture,
           );
           break;
 
