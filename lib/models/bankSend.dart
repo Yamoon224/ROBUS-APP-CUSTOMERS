@@ -74,7 +74,14 @@ class BankSend {
   late String amount_solde_before_drawal;
   late String costs;
 
-
+  late String num_piece;
+  late String validated_date;
+  late String phone_benef;
+  late String name_benef;
+  late String bank_code;
+  late String guichet_code;
+  late String num_authers;
+  late String type_piece;
 
   BankSend({
     required this.id,
@@ -150,8 +157,15 @@ class BankSend {
     this.balance_before = '',
     this.type_received = '',
     this.amount_solde_before_drawal = '',
-    this.costs = ''
-
+    this.costs = '',
+    this.num_piece = '',
+    this.validated_date = '',
+    this.phone_benef = '',
+    this.name_benef = '',
+    this.bank_code = '',
+    this.guichet_code = '',
+    this.num_authers = '',
+    this.type_piece = '',
   });
 
   factory BankSend.fromJson(Map<String, dynamic> json) {
@@ -168,6 +182,7 @@ class BankSend {
       userNameAll: json['name_complet'] ?? '',
       userPiece: json['num_piece'] ?? '',
       userNameBenef: json['name_benef'] ?? '',
+      type_piece: json['type_piece'] ?? '',
       userValidated: json['validated_date'] ?? '',
       userCountrySend: json['country_send'] ?? '',
       userCountryDesti: json['country_desti'] ?? '',

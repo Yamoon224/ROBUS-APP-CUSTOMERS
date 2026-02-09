@@ -766,7 +766,7 @@ class _SendRechargementOperatorPageState
             CustomTextField(
               controller: phone,
               label: 'Numéro de téléphone',
-              prefix: '${combineProvider.user['indicative']} ',
+              prefix: '$indicatif',
               keyboardType: TextInputType.text,
               validator: (value) => value == null || value.isEmpty
                   ? 'Le champs ne peut pas être vide !'

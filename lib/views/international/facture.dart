@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_typing_uninitialized_variables, avoid_function_literals_in_foreach_calls, prefer_is_empty, curly_braces_in_flow_control_structures
 import 'dart:math';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -58,6 +59,15 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
   late int countryId;
   int _groupValue = 0;
   int canalAmount = 0;
+  bool _isCalculating = false;
+  bool _hasAmountError = false;
+  String _amountErrorText = '';
+  bool _isPageReady = false;
+  bool _isLoadingData = false;
+  bool _isAmountNegative = false;
+  Timer? _debounce;
+  double fraisNegatif= 0.0;
+
   late List<FocusNode> _focusNodes;
   List facturesItem = [
     {'id': 1, 'name': CommonVariable.prepaye},
@@ -67,18 +77,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
     {'id': 1, 'name': CommonVariable.telephone},
     {'id': 2, 'name': CommonVariable.decodeur},
   ];
-  String _formatPhoneNumber(String digits) {
-    if (digits.isEmpty) return '';
 
-    final buffer = StringBuffer();
-    for (int i = 0; i < digits.length; i++) {
-      if (i > 0 && i % 3 == 0) {
-        buffer.write(' ');
-      }
-      buffer.write(digits[i]);
-    }
-    return buffer.toString();
-  }
   Future<void> getPays() async {
     final combineProvider = Provider.of<CombineProvider>(
       context,
@@ -110,42 +109,89 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
     String name = '',
     int offerId = 0,
   }) async {
-    if (name == 'CANAL' ||
-        montant.text.isNotEmpty ||
-        montantRecevoir.text.isNotEmpty) {
-      if (!isReceived) {
-        final data = await _databaseHelper.search(
-          name == 'CANAL' ? 'inter-payment-canal' : 'inter-payment-other',
-          offerId != 0 ? offerId : montant.text,
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        commission = double.parse('${data['data']['amount_commission']}');
-        if (!isReceived)
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        else
-          montant.text = '${data['data']['amount_receive']}';
-        setState(() {});
+    setState(() {
+      _isCalculating = true;
+      _hasAmountError = false;
+      _isAmountNegative = false;
+    });
+
+    _debounce = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) {
+        setState(() => _isCalculating = true);
+      }
+    });
+
+    try {
+      if (name == 'CANAL' ||
+          montant.text.isNotEmpty ||
+          montantRecevoir.text.isNotEmpty) {
+        if (!isReceived) {
+          final data = await _databaseHelper.search(
+            name == 'CANAL' ? 'inter-payment-canal' : 'inter-payment-other',
+            offerId != 0 ? offerId : montant.text,
+          );
+          frais = double.parse('${data['data']['amount_pay']}');
+          commission = double.parse('${data['data']['amount_commission']}');
+          if (!isReceived)
+            montantRecevoir.text = '${data['data']['amount_receive']}';
+          else
+            montant.text = '${data['data']['amount_receive']}';
+            fraisNegatif = double.parse('${data['data']['amount_receive']}');
+
+          if (fraisNegatif < 0) {
+            setState(() {
+              _isAmountNegative = true;
+              _amountErrorText =
+                  'Le montant à recevoir ne peut pas être négatif';
+              _hasAmountError = true;
+            });
+          }
+        } else {
+          final data = await _databaseHelper.search(
+            name == 'CANAL'
+                ? 'received_inter-payment-canal'
+                : 'received_inter-payment-other',
+            offerId != 0 ? offerId : montantRecevoir.text,
+          );
+          frais = double.parse('${data['data']['amount_pay']}');
+          commission = double.parse('${data['data']['amount_commission']}');
+          if (!isReceived)
+            montantRecevoir.text = '${data['data']['amount_receive']}';
+          else
+            montant.text = '${data['data']['amount_receive']}';
+            fraisNegatif = double.parse('${data['data']['amount_receive']}');
+
+          if (fraisNegatif < 0) {
+            setState(() {
+              _isAmountNegative = true;
+              _amountErrorText =
+                  'Le montant à recevoir ne peut pas être négatif';
+              _hasAmountError = true;
+            });
+          }
+        }
       } else {
-        final data = await _databaseHelper.search(
-          name == 'CANAL'
-              ? 'received_inter-payment-canal'
-              : 'received_inter-payment-other',
-          offerId != 0 ? offerId : montantRecevoir.text,
-        );
-        frais = double.parse('${data['data']['amount_pay']}');
-        commission = double.parse('${data['data']['amount_commission']}');
-        if (!isReceived)
-          montantRecevoir.text = '${data['data']['amount_receive']}';
-        else
-          montant.text = '${data['data']['amount_receive']}';
+        frais = 0.0;
+        commission = 0.0;
+        montant.text = '';
+        montantRecevoir.text = '';
+        _hasAmountError = true;
+        _amountErrorText = 'Erreur lors de la récupération des données';
+        _isAmountNegative = false;
         setState(() {});
       }
-    } else {
-      frais = 0.0;
-      commission = 0.0;
-      montant.text = '';
-      montantRecevoir.text = '';
-      setState(() {});
+    } catch (e) {
+      setState(() {
+        _hasAmountError = true;
+        _amountErrorText = 'Erreur lors de la récupération des données';
+        _isAmountNegative = false;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+        });
+      }
     }
   }
 
@@ -503,7 +549,6 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
                   ],
                 ),
               ),
-             
             ],
           ),
         ),
@@ -733,7 +778,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
         const SizedBox(height: 20),
 
         // Identifiant
-         CustomTextField(
+        CustomTextField(
           controller: identifiant,
           label: selected == CommonVariable.prepaye
               ? 'Identifiant prépayé'
@@ -752,60 +797,19 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
           ],
           isRequired: true,
           validator: (value) {
-            if (value == null || value.trim().isEmpty) {
+            if (value == null || value.isEmpty) {
               return 'L\'identifiant est obligatoire';
             }
 
-            final cleanValue = value.trim();
             final isPrepaye = selected == CommonVariable.prepaye;
             final requiredLength = isPrepaye ? 11 : 9;
 
-            if (cleanValue.length != requiredLength) {
-              final diff = (cleanValue.length - requiredLength).abs();
-              final direction = cleanValue.length < requiredLength
-                  ? 'manque'
-                  : 'en trop';
-              final directionCapitalized =
-                  direction[0].toUpperCase() + direction.substring(1);
-
-              return '''
-              Identifiant ${isPrepaye ? 'prépayé' : 'standard'} incorrect
-
-              Longueur requise : $requiredLength chiffres
-              Longueur saisie : ${cleanValue.length} chiffres
-              $directionCapitalized : $diff chiffre${diff > 1 ? 's' : ''}
-
-              ${isPrepaye ? 'Format prépayé : 056XXXXXXXX (11 chiffres)' : 'Format standard : 0XXXXXXXXX (9 chiffres)'}
-              ''';
+            if (value.length != requiredLength) {
+              return isPrepaye
+                  ? 'Identifiant prépayé invalide (11 chiffres requis)'
+                  : 'Identifiant standard invalide (9 chiffres requis)';
             }
-
-            // Validation spécifique selon le type
-            if (isPrepaye && !cleanValue.startsWith('056')) {
-              return 'L\'identifiant prépayé doit commencer par 056';
-            } else if (!isPrepaye && !cleanValue.startsWith('0')) {
-              return 'L\'identifiant standard doit commencer par 0';
-            }
-
             return null;
-          },
-          onChanged: (value) {
-            // Optionnel : formater pour la lisibilité
-            final cleanValue = value.replaceAll(' ', '');
-            if (cleanValue.length >= 3 &&
-                cleanValue.length <=
-                    (selected == CommonVariable.prepaye ? 11 : 9)) {
-              // Formater par groupes de 3 chiffres
-              final formatted = _formatPhoneNumber(cleanValue);
-              if (formatted != value) {
-                final cursorPos = identifiant.selection.base.offset;
-                identifiant.value = identifiant.value.copyWith(
-                  text: formatted,
-                  selection: TextSelection.collapsed(
-                    offset: cursorPos + (formatted.length - value.length),
-                  ),
-                );
-              }
-            }
           },
         ),
         const SizedBox(height: 10),
@@ -816,18 +820,23 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
           label: 'Montant (${combineProvider.currencie})',
           keyboardType: Decimal().keyboardType,
           inputFormatters: Decimal().inputFormatters,
-          onChanged: (value) => value.isEmpty
-              ? setState(() {
-                  montantRecevoir.text = '';
-                  frais = 0.0;
-                  frais = 0.0;
-                })
-              : search(),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Le champs ne peut pas être vide!';
+          onChanged: (value) {
+            _debounce?.cancel();
+
+            if (value.isEmpty) {
+              setState(() {
+                montantRecevoir.text = '';
+                frais = 0.0;
+                _isCalculating = false;
+                _hasAmountError = false;
+              });
+              return;
             }
-            return null;
+
+            _debounce = Timer(const Duration(milliseconds: 500), () {
+              if (!mounted) return;
+              search(name: widget.item['name']);
+            });
           },
         ),
         const SizedBox(height: 20),
@@ -848,6 +857,9 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
             if (value == null || value.isEmpty) {
               return 'Champs obligatoire !';
             }
+            if (_hasAmountError) {
+              return _amountErrorText;
+            }
             return null;
           },
         ),
@@ -859,8 +871,8 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
 
         // Bouton de paiement
         CustomPaymentButton(
-          onPressed: _submit,
-          label: 'Payer maintenant',
+          onPressed: (_hasAmountError || _isAmountNegative) ? null : _submit,
+          label: _isAmountNegative ? 'Montant invalide' : 'Payer maintenant',
           icon: Icons.payment,
         ),
       ],
@@ -873,7 +885,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Numéro d'identifiant
-          CustomTextField(
+        CustomTextField(
           controller: identifiant,
           label: selectedCanal == CommonVariable.decodeur
               ? 'Numéro du décodeur'
@@ -933,7 +945,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
         ),
         const SizedBox(height: 12),
         CustomTextField(
-          controller: identifiant,
+          controller: nom,
           label: 'Nom & Prénom demandeur',
           keyboardType: TextInputType.text,
           validator: (value) {
@@ -1076,13 +1088,11 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
                 : 'Frais d\'operation :',
             value: '$frais ${combineProvider.currencie}',
             isTotal: widget.item['name'] == 'CANAL',
-                     icon: Icons.request_quote_outlined,
+            icon: Icons.request_quote_outlined,
             iconColor: Colors.orange,
           ),
-         
         ],
       ),
     );
   }
 }
-

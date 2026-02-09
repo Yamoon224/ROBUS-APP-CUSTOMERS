@@ -64,16 +64,16 @@ class _DetailHistoryState extends State<DetailHistory> {
     final status = item.status != null ? translateStatus(item.status!) : 'N/A';
 
     return '''
-💰 Transaction Robus'
-━━━━━━━━━━━━━━━━━━
-💳 Montant: $amount $devise
-📱 Référence: $reference
-📅 Date: $date
-✅ Statut: $status
+    💰 Transaction Robus'
+    ━━━━━━━━━━━━━━━━━━
+    💳 Montant: $amount $devise
+    📱 Référence: $reference
+    📅 Date: $date
+    ✅ Statut: $status
 
-━━━━━━━━━━━━━━━━━━
-Téléchargez Robus pour gérer vos finances facilement!
-━━━━━━━━━━━━━━━━━━''';
+    ━━━━━━━━━━━━━━━━━━
+    Téléchargez Robus pour gérer vos finances facilement!
+    ━━━━━━━━━━━━━━━━━━''';
   }
 
   Future<void> _shareOnWhatsApp() async {
@@ -89,19 +89,6 @@ Téléchargez Robus pour gérer vos finances facilement!
         'https://wa.me/?text=${Uri.encodeComponent(message)}',
       );
       await launchUrl(webUrl, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  Future<void> _shareOnFacebook() async {
-    final message = _generateShareMessage();
-    final url =
-        'https://www.facebook.com/sharer/sharer.php?u=${Uri.encodeComponent('https://robuste.app')}&quote=${Uri.encodeComponent(message)}';
-
-    try {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (e) {
-      // En cas d'erreur, utiliser le partage standard
-      await Share.share(message);
     }
   }
 
@@ -502,9 +489,10 @@ Téléchargez Robus pour gérer vos finances facilement!
         );
       }
 
-      if (widget.item.provider == "CANAL" ||
-          widget.item.provider == "CIE" ||
-          widget.item.provider == "SODECI") {
+      if ((widget.item.provider == "CANAL" ||
+              widget.item.provider == "CIE" ||
+              widget.item.provider == "SODECI") &&
+          (widget.item.type != "Transfert international")) {
         details.add(
           _buildInfoCard(
             title: 'Solde avant opération',
@@ -607,6 +595,7 @@ Téléchargez Robus pour gérer vos finances facilement!
           widget.item.type == "Djamo" ||
           widget.item.type == "Tresort Money" ||
           widget.item.type == "Achat UV par Wave" ||
+          widget.item.type == "Transfert international" ||
           widget.item.type == 'Virement') {
         details.add(
           _buildInfoCard(
@@ -816,6 +805,82 @@ Téléchargez Robus pour gérer vos finances facilement!
         );
       }
 
+      if (widget.item.type == 'Transfert international') {
+        _addIfNotEmpty(
+          info,
+          'Nom & Prénom du bénéficiaire',
+          widget.item.name_benef,
+          Icons.person,
+        );
+        _addIfNotEmpty(
+          info,
+          'Numéro de télephone',
+          widget.item.phone,
+          Icons.business,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Type de pièce',
+          widget.item.type_piece,
+          Icons.badge,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Pays d\'envoie',
+          widget.item.countrySenderTransfert,
+          Icons.send_outlined,
+        );
+
+        // Numéro de pièce
+        _addIfNotEmpty(
+          info,
+          'Numéro pièce',
+          widget.item.num_piece,
+          Icons.confirmation_number,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Date de validatée',
+          widget.item.validated_date,
+          Icons.date_range,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Numéro du compte',
+          widget.item.walletReceiverTransfert,
+          Icons.business,
+          iconColor: Colors.blue,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Code banque',
+          widget.item.bank_code,
+          Icons.business,
+          iconColor: Colors.indigo,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Clé RIB',
+          widget.item.num_authers,
+          Icons.vpn_key,
+          iconColor: Colors.green,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Code guichet',
+          widget.item.guichet_code,
+          Icons.confirmation_number,
+          iconColor: Colors.orange,
+        );
+      }
+
       if (widget.item.type == "Depot 1Xbet" ||
           widget.item.type == "Retrait 1Xbet") {
         _addIfNotEmpty(
@@ -838,7 +903,6 @@ Téléchargez Robus pour gérer vos finances facilement!
         );
       }
 
-
       if (widget.item.provider == "CANAL" ||
           widget.item.provider == "CIE" ||
           widget.item.provider == "SODECI") {
@@ -849,7 +913,9 @@ Téléchargez Robus pour gérer vos finances facilement!
           Icons.person,
         );
       }
-      if (widget.item.type == 'Push' ||  widget.item.type == "Djamo" || widget.item.type == 'Tresort Money') {
+      if (widget.item.type == 'Push' ||
+          widget.item.type == "Djamo" ||
+          widget.item.type == 'Tresort Money') {
         _addIfNotEmpty(
           info,
           'Nom & Prénom',
@@ -873,23 +939,21 @@ Téléchargez Robus pour gérer vos finances facilement!
           info,
           'Nom du bénéficiaire',
           widget.item.userNameBenef,
-          Icons.person, // plus logique pour un nom
+          Icons.person,
           iconColor: Colors.blue,
         );
 
         _addIfNotEmpty(
           info,
-          'Téléphone du bénéficiaire',
-          widget.item.userPhoneReceiverEnvoi,
-          Icons.phone, // icône téléphone
-          iconColor: Colors.blue,
+          'Type de pièce',
+          widget.item.type_piece,
+          Icons.badge,
         );
-
         _addIfNotEmpty(
           info,
           'Numéro de la pièce',
           widget.item.userPiece,
-          Icons.credit_card, // pièce d'identité ou carte
+          Icons.credit_card,
           iconColor: Colors.indigo,
         );
 
@@ -1138,9 +1202,6 @@ Téléchargez Robus pour gérer vos finances facilement!
                 case 'whatsapp':
                   _shareOnWhatsApp();
                   break;
-                // case 'facebook':
-                //   _shareOnFacebook();
-                //   break;
               }
             },
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -1154,16 +1215,6 @@ Téléchargez Robus pour gérer vos finances facilement!
                   ],
                 ),
               ),
-              // const PopupMenuItem<String>(
-              //   value: 'facebook',
-              //   child: Row(
-              //     children: [
-              //       Icon(Icons.facebook, color: Colors.blue),
-              //       SizedBox(width: 8),
-              //       Text('Partager sur Facebook'),
-              //     ],
-              //   ),
-              // ),
             ],
           ),
         ],

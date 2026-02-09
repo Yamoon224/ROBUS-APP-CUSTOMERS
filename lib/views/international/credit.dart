@@ -584,7 +584,7 @@ class _SendCreditOperatorPageState extends State<SendCreditOperatorPage> {
           // Bouton de paiement
           CustomPaymentButton(
             onPressed: _submit,
-            label: 'Envoiyer maintenant',
+            label: 'Envoyer maintenant',
             icon: Icons.payment,
           ),
         ],

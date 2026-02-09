@@ -635,6 +635,7 @@ class DatabaseHelper extends ChangeNotifier {
     dynamic montantEnvoyer,
     String name,
     int countryId,
+    String nameUsers,
   ) async {
     try {
       String myUrl = "${apiUrl}user/inters/store";
@@ -650,6 +651,7 @@ class DatabaseHelper extends ChangeNotifier {
           "num_authers": '$numeberAuthers',
           "amount": '$montantEnvoyer',
           "country": '$countryId',
+          "name": nameUsers,
           "provider_type": '9',
         },
       );
@@ -1224,6 +1226,7 @@ class DatabaseHelper extends ChangeNotifier {
                 "number_phone": number,
                 "country": '$countryId',
                 "provider_type": '5',
+                "name": name,
               }
             : providerId == 52 && typeChoix == 2
             ? {
@@ -1233,6 +1236,7 @@ class DatabaseHelper extends ChangeNotifier {
                 "number_decoder": number,
                 "country": '$countryId',
                 "provider_type": '5',
+                "name": name,
               }
             : {},
       );

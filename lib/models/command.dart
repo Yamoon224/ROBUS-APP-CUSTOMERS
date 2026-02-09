@@ -55,6 +55,16 @@ class CommandModel {
   late String costs;
   late String amountReceiver;
 
+  late String num_piece;
+  late String validated_date;
+  late String phone_benef;
+  late String name_benef;
+  late String bank_code;
+  late String guichet_code;
+  late String num_authers;
+  late String type_piece;
+
+
   CommandModel({
     required this.id,
     required this.providerCommand,
@@ -110,7 +120,15 @@ class CommandModel {
     this.choiseType = '',
     this.balance_before ='',
     this.amount_solde_before_drawal = '',
-    this.costs = ''
+    this.costs = '',
+    this.num_piece = '',
+    this.validated_date = '',
+    this.phone_benef = '',
+    this.name_benef = '',
+    this.bank_code = '',
+    this.guichet_code = '',
+    this.num_authers = '',
+    this.type_piece = '',
 
   });
 

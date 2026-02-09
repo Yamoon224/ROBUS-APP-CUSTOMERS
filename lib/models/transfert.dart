@@ -36,6 +36,8 @@ class TransfertModel {
   late String userPhoneSenderEnvoi;
   late String userReceiverEnvoi;
   late String userPhoneReceiverEnvoi;
+  late String numberDecoder;
+
   // Facture
   late String numberContractFacture;
   late String numberDecoderFacture;
@@ -57,6 +59,17 @@ class TransfertModel {
   late String amount_solde_before_drawal;
   late String costs;
 
+  late String num_piece;
+  late String validated_date;
+  late String phone_benef;
+  late String name_benef;
+  late String bank_code;
+  late String guichet_code;
+  late String num_authers;
+  late String type_piece;
+  late String idInvoice;
+  late String numberContract;
+  late String offer;
   TransfertModel({
     required this.id,
     required this.provider,
@@ -81,12 +94,17 @@ class TransfertModel {
     required this.dateCreated,
     required this.dateTreatment,
     required this.solde,
+    this.offer = '',
     // Command
     this.cardIdCommand = '',
     this.phoneCommand = '',
     this.emailCommand = '',
     this.adressCommand = '',
     this.providerCommand = '',
+    this.numberDecoder = '',
+    this.idInvoice = '',
+    this.numberContract= '',
+
     // Envoi
     required this.numberPhoneEnvoi,
     required this.walletReceiverEnvoi,
@@ -112,10 +130,17 @@ class TransfertModel {
     required this.phoneCredit,
     this.choiseType = '',
     this.type_received = '',
-    this.balance_before ='',
+    this.balance_before = '',
     this.amount_solde_before_drawal = '',
-    this.costs = ''
-
+    this.costs = '',
+    this.num_piece = '',
+    this.validated_date = '',
+    this.phone_benef = '',
+    this.name_benef = '',
+    this.bank_code = '',
+    this.guichet_code = '',
+    this.num_authers = '',
+    this.type_piece = '',
   });
 
   factory TransfertModel.fromJson(Map<String, dynamic> json) {
@@ -126,13 +151,13 @@ class TransfertModel {
       amount: json['amount'] ?? '',
       userSenderTransfert: json['name_user_send'] ?? '',
       userPhoneSenderTransfert: json['phone_user_send'] ?? '',
-      countrySenderTransfert: json['country'] ?? '',
+      countrySenderTransfert: json['country_send'] ?? '',
       amountReceiver: json['amount_received'] ?? '',
       amountDrawal: json['amount_solde_drawal'] ?? '',
       userReceiverTransfert: json['name_user_desti'] ?? '',
       userPhoneReceiverTransfert: json['phone_user_desti'] ?? '',
       walletReceiverTransfert: json['num_wallet'] ?? '',
-      countryReceiverTransfert: json['country'] ?? '',
+      countryReceiverTransfert: json['country_desti'] ?? '',
       amount_solde_before_drawal: json['amount_solde_before_drawal'] ?? '',
       reference: json['Reference'] ?? '',
       description: json['description'] ?? '',
@@ -174,6 +199,16 @@ class TransfertModel {
       solde: json['solde_account'] ?? '',
       balance_before: json['balance_before'] ?? '',
 
+      // New inforamtions
+      num_piece: json['num_piece'] ?? '',
+      validated_date: json['validated_date'] ?? '',
+      type_received: json['type_received'] ?? '',
+      phone_benef: json['phone_benef'] ?? '',
+      name_benef: json['name_benef'] ?? '',
+      bank_code: json['bank_code'] ?? '',
+      guichet_code: json['guichet_code'] ?? '',
+      num_authers: json['num_authers'] ?? '',
+      type_piece: json['type_piece'] ?? '',
     );
   }
 }
