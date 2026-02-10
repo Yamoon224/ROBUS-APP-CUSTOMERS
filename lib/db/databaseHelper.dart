@@ -2238,6 +2238,7 @@ class DatabaseHelper extends ChangeNotifier {
         'wallet-push-choose-created',
         'wallet-drawal-choose-created',
         'wallet-djamo-choose-created',
+        'wallet-drawal-created',
 
         // Canaux de création
         'wallet-phone-created',
@@ -2497,6 +2498,11 @@ class DatabaseHelper extends ChangeNotifier {
           }
           break;
 
+        case 'wallet-drawal-created':
+          if (event.eventName == 'Created_wallet_drawal') {
+            _processWalletTresortCreated(data, history);
+          }
+          break;
         case 'wallet-push-created':
           if (event.eventName == 'Created_wallet_push') {
             _processWalletPushCreated(data, history);

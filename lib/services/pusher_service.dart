@@ -42,14 +42,8 @@ class PusherService {
 
   Future<void> initialize() async {
     if (_isInitialized) {
-      _log('⚠️ Déjà initialisé');
       return;
     }
-
-    _log('🔧 Initialisation Pusher...');
-    _log('   Clé: $_appKey');
-    _log('   Cluster: $_cluster');
-    _log('   Canaux: ${_channels.length}');
 
     try {
       _pusher = PusherChannelsFlutter.getInstance();
@@ -78,25 +72,21 @@ class PusherService {
       await connect();
 
     } catch (e) {
-      _log('❌ Erreur initialisation: $e');
       rethrow;
     }
   }
 
   Future<void> connect() async {
     if (!_isInitialized || _isConnecting || _isConnected) {
-      _log('⚠️ Connexion déjà en cours ou établie');
       return;
     }
 
     _isConnecting = true;
-    _log('🔗 Tentative de connexion...');
 
     try {
       // 1. Vérifier la connectivité réseau
       final connectivityResult = await Connectivity().checkConnectivity();
       if (connectivityResult == ConnectivityResult.none) {
-        _log('📵 Pas de connexion internet');
         _scheduleReconnect();
         return;
       }
@@ -110,7 +100,6 @@ class PusherService {
         for (final channel in _channels) {
           try {
             await _pusher.subscribe(channelName: channel);
-            _log('✅ Abonné à: $channel');
             await Future.delayed(const Duration(milliseconds: 100));
           } catch (e) {
             _log('⚠️ Erreur abonnement $channel: $e');
@@ -119,10 +108,8 @@ class PusherService {
       }
 
       _reconnectAttempts = 0;
-      _log('🎉 Connexion Pusher établie');
 
     } catch (error) {
-      _log('❌ Erreur connexion: $error');
       _isConnected = false;
       _connectionController.add(false);
       _scheduleReconnect();
@@ -144,7 +131,6 @@ class PusherService {
       _connectionController.add(_isConnected);
       
       if (_isConnected) {
-        _log('✅ Connecté');
         _reconnectAttempts = 0;
         
         // Événement de connexion réussie
@@ -154,7 +140,6 @@ class PusherService {
         });
         
       } else {
-        _log('❌ Déconnecté');
         
         // Si on était connecté et qu'on se déconnecte
         if (previous == 'CONNECTED') {
@@ -167,7 +152,6 @@ class PusherService {
 
   void _handleEvent(PusherEvent event) {
     try {
-      _log('📡 Événement: ${event.channelName}');
       
       Map<String, dynamic> data;
       try {
@@ -190,7 +174,6 @@ class PusherService {
   }
 
   void _handleError(String message, int? code, dynamic e) {
-    _log('❌ Erreur Pusher: $message');
     
     // Ne pas déconnecter pour les erreurs mineures
     if (code != null && code < 1000) {
@@ -215,15 +198,12 @@ class PusherService {
     _reconnectTimer?.cancel();
     
     if (_reconnectAttempts >= _maxReconnectAttempts) {
-      _log('🛑 Maximum de tentatives atteint');
       return;
     }
     
     _reconnectAttempts++;
     final delay = Duration(seconds: _reconnectAttempts * 2);
-    
-    _log('🔄 Tentative $_reconnectAttempts dans ${delay.inSeconds}s');
-    
+        
     _reconnectTimer = Timer(delay, () async {
       if (!_isConnected && !_isConnecting) {
         await connect();
@@ -232,7 +212,6 @@ class PusherService {
   }
 
   Future<void> disconnect() async {
-    _log('🔌 Déconnexion...');
     _reconnectTimer?.cancel();
     
     try {
@@ -245,7 +224,6 @@ class PusherService {
   }
 
   Future<void> reconnect() async {
-    _log('🔄 Reconnexion manuelle...');
     await disconnect();
     await Future.delayed(const Duration(seconds: 1));
     await connect();

@@ -128,7 +128,6 @@ class _SendBankSendOperatorPageState extends State<SendBankSendOperatorPage> {
 
     // 🟢 CAS SUCCÈS
     final responseData = data['data'];
-    // Réinitialiser le message d'erreur en cas de succès
     _lastErrorMessage = null;
 
     setState(() {

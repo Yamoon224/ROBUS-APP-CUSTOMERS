@@ -62,7 +62,7 @@ class RechargeModel {
   late String guichet_code;
   late String num_authers;
   late String type_piece;
-
+  late String amountReceiver;
 
   RechargeModel({
     required this.id,
@@ -116,10 +116,10 @@ class RechargeModel {
     // Credit
     this.phoneCredit = '',
     this.choiseType = '',
-    this.balance_before ='',
+    this.balance_before = '',
     this.amount_solde_before_drawal = '',
     this.costs = '',
-      this.num_piece = '',
+    this.num_piece = '',
     this.validated_date = '',
     this.phone_benef = '',
     this.name_benef = '',
@@ -127,7 +127,7 @@ class RechargeModel {
     this.guichet_code = '',
     this.num_authers = '',
     this.type_piece = '',
-
+    this.amountReceiver = '',
   });
 
   factory RechargeModel.fromJson(Map<String, dynamic> json) {
@@ -141,6 +141,7 @@ class RechargeModel {
       description: json['description'] ?? '',
       percent: json['deposit_cost_percent'] ?? '',
       devise: json['devise'] ?? '',
+      amountReceiver: json['amount_received'] ?? '',
       numCarteRechargement: json['num_carte'] ?? '',
       status: json['status'] ?? '',
       costs: json['frais'] ?? '',
@@ -149,7 +150,6 @@ class RechargeModel {
       dateTreatment: json['date_treatment'] ?? '',
       solde: json['solde_account'] ?? '',
       balance_before: json['balance_before'] ?? '',
-
     );
   }
 }

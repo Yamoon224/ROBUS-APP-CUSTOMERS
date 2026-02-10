@@ -169,7 +169,7 @@ class xbetModel {
       costs: json['frais'] ?? '',
       numberDecoder: json['code_drawal'] ?? '',
       idInvoice: json['choose_transaction'] ?? '',
-      choiseType: json['choose_transaction'] ?? '',
+      choiseType: json['choose_type_transaction'] ?? '',
       offer: json['offer'] ?? '',
       numberContract: json['num_acompte'] ?? '',
       numberPhoneEnvoi: json['number_phone'] ?? '',

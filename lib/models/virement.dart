@@ -62,7 +62,7 @@ class VirementModel {
   late String guichet_code;
   late String num_authers;
   late String type_piece;
-
+  late String amountReceiver;
   VirementModel({
     required this.id,
     required this.provider,
@@ -118,7 +118,7 @@ class VirementModel {
     this.balance_before = '',
     this.amount_solde_before_drawal = '',
     this.costs = '',
-      this.num_piece = '',
+    this.num_piece = '',
     this.validated_date = '',
     this.phone_benef = '',
     this.name_benef = '',
@@ -126,7 +126,7 @@ class VirementModel {
     this.guichet_code = '',
     this.num_authers = '',
     this.type_piece = '',
-
+    this.amountReceiver = '',
   });
 
   factory VirementModel.fromJson(Map<String, dynamic> json) {
@@ -141,6 +141,7 @@ class VirementModel {
       amount: json['amount'] ?? '',
       reference: json['Reference'] ?? '',
       description: json['description'] ?? '',
+      amountReceiver: json['amount_received'] ?? '',
       percent: json['bank_cost_percent'] ?? '',
       numberCompteVersement: json['number_compte'] ?? '',
       devise: json['devise'] ?? '',
@@ -151,7 +152,6 @@ class VirementModel {
       dateTreatment: json['date_treatment'] ?? '',
       solde: json['solde_account'] ?? '',
       balance_before: json['balance_before'] ?? '',
-
     );
   }
 }

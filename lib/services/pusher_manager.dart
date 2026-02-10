@@ -87,6 +87,7 @@ class PusherManager {
     'wallet-paiement-created',
     'wallet-transfers-created',
     'wallet-inter-created',
+    'wallet-drawal-created',
     'wallet-card-created',
     'phone-credit-created',
   ];

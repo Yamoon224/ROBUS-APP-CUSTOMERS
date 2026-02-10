@@ -298,6 +298,7 @@ class _DetailHistoryState extends State<DetailHistory> {
         widget.item.type == 'Depot';
 
     final bool isWithdraw = widget.item.type == 'Retrait';
+    final bool isWithdrawAuther = widget.item.choiseType == 'Retrait';
 
     final Color amountColor = isReceiver ? Colors.green : Colors.red;
 
@@ -311,6 +312,10 @@ class _DetailHistoryState extends State<DetailHistory> {
             (widget.item.provider == "Orange" && isWithdraw) ||
             (widget.item.provider == "Mtn" && isWithdraw) ||
             (widget.item.provider == "Moov" && isWithdraw) ||
+            (widget.item.provider == "Push" && isWithdrawAuther) ||
+            (widget.item.provider == "Djamo" && isWithdrawAuther) ||
+            (widget.item.provider == "Tresort Money" && isWithdrawAuther) ||
+            (widget.item.provider == "1Xbet" && widget.item.type == 'Retrait 1Xbet') ||
             widget.item.status == "ERROR" ||
             widget.item.status == "error"
         ? '+'
@@ -341,7 +346,7 @@ class _DetailHistoryState extends State<DetailHistory> {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
       subTitle = widget.item.description ?? '';
     } else {
-      amountText = '${widget.item.amount} ${widget.item.devise ?? ''}';
+      amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
       subTitle = widget.item.description ?? widget.item.type;
     }
 

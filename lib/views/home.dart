@@ -686,6 +686,7 @@ class _HomePageState extends State<HomePage>
 
   Future<void> getHistories(int pageKey) async {
     try {
+      
       final List<dynamic> fetchedItems = [];
 
       // Réinitialiser les clés uniquement si c'est la première page
@@ -839,7 +840,10 @@ class _HomePageState extends State<HomePage>
       _currentPageItems.clear();
       _loadedKeys.clear();
       await _loadInitialData();
-      unawaited(_loadBackgroundData());
+      // unawaited(_loadBackgroundData());
+      Future.delayed(const Duration(seconds: 1), () {
+  _loadBackgroundData();
+});
       _pagingController.refresh();
     } catch (e) {
       debugPrint('Erreur lors du rafraîchissement: $e');
@@ -1051,7 +1055,9 @@ class _HomePageState extends State<HomePage>
             context.loaderOverlay.hide();
           }
           // Charger le reste en arrière-plan
-          unawaited(_loadBackgroundData());
+          Future.delayed(const Duration(seconds: 1), () {
+            _loadBackgroundData();
+          });
         })
         .catchError((error) {
           debugPrint('Erreur lors du chargement initial: $error');
@@ -1181,6 +1187,7 @@ class _HomePageState extends State<HomePage>
       'wallet-transfers-created',
       'wallet-inter-created',
       'wallet-card-created',
+      'wallet-drawal-created',
 
       // Canaux de mise à jour
       'updated_phone',
@@ -1190,13 +1197,13 @@ class _HomePageState extends State<HomePage>
       'updated_inter',
       'updated_card',
       'updated_djamo'
-          'update_wallet_djamo'
-          'updated_push'
-          'update_wallet_push'
-          'updated_tresort'
-          'update_wallet_tresort'
-          'updated_versment'
-          'update_wallet_versment',
+      'update_wallet_djamo'
+      'updated_push'
+      'update_wallet_push'
+      'updated_tresort'
+      'update_wallet_tresort'
+      'updated_versment'
+      'update_wallet_versment',
 
       // Autres canaux
       'user-single',
@@ -1340,6 +1347,7 @@ class _HomePageState extends State<HomePage>
       'wallet-tresort-created': '💸 Nouvelle transaction Tresort',
       'wallet-push-created': '📲 Nouvelle transaction Push',
       'wallet-djamo-created': '📱 Nouvelle transaction Djamo',
+      'wallet-drawal-created': '📱 Nouvelle demande de retrait',
 
       // Autres canaux
       'user-single': '👤 Profil mis à jour',

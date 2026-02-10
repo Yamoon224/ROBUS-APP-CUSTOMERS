@@ -62,6 +62,7 @@ class CreditModel {
   late String guichet_code;
   late String num_authers;
   late String type_piece;
+  late String amountReceiver;
 
 
   CreditModel({
@@ -127,6 +128,7 @@ class CreditModel {
     this.guichet_code = '',
     this.num_authers = '',
     this.type_piece = '',
+    this.amountReceiver = ''
 
   });
 
@@ -144,6 +146,7 @@ class CreditModel {
       devise: json['devise'] ?? '',
       costs: json['frais'] ?? '',
       status: json['status'] ?? '',
+      amountReceiver: json['amount_received'] ?? '',
       choiseType: json['choose_transaction'] ?? 'Transfert',
       dateCreated: json['date_created'] ?? '',
       dateTreatment: json['date_treatment'] ?? '',

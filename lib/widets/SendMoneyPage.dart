@@ -50,44 +50,23 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
     setState(() => _isLoading = true);
 
     try {
-      final amount = isReceived ? montantRecevoir.text : montantEnvoyer.text;
-
-      if (amount.isEmpty) {
-        setState(() {
-          frais = 0.0;
-          frais1 = 0.0;
-          if (isReceived)
-            montantEnvoyer.text = '';
-          else
-            montantRecevoir.text = '';
-        });
-        return;
-      }
-
       // Appeler l'API de recherche pour Robus
       final data = await _databaseHelper.search(
         'robus',
-        amount,
         walletId: widget.walletId,
+        montantEnvoyer.text,
       );
 
       if (data['success'] == true) {
-        frais = data['data']['amount_pay'] ?? 0.0;
-        frais1 = data['data']['amount_send'] ?? 0.0;
+
+        frais = double.parse('${data['data']['amount_pay']}');
+        frais1 = double.parse('${data['data']['amount_send']}');
 
         if (!isReceived) {
-          // Calcul du montant à recevoir : montant envoyé - frais
-          final montantEnvoye = double.tryParse(montantEnvoyer.text) ?? 0;
-          final montantRecu = montantEnvoye - frais;
-          montantRecevoir.text = montantRecu.toStringAsFixed(2);
+          montantRecevoir.text = '${data['data']['amount_receive']}';
         } else {
-          // Calcul du montant à envoyer : montant à recevoir + frais
-          final montantRecu = double.tryParse(montantRecevoir.text) ?? 0;
-          final montantEnvoye = montantRecu + frais;
-          montantEnvoyer.text = montantEnvoye.toStringAsFixed(2);
+          montantEnvoyer.text = '${data['data']['amount_receive']}';
         }
-
-        setState(() {});
       } else {
         Toast().errorToast(context, data['message'] ?? 'Erreur de calcul');
       }
@@ -123,8 +102,8 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
       // Essayer d'abord avec 'Robus'
       data = await _databaseHelper.search(
         'robus',
-        amount,
         walletId: widget.walletId,
+        amount,
       );
 
       // Si échec, essayer avec 'received_robus'

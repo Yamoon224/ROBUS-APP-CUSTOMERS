@@ -27,8 +27,8 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
   bool _scannerActive = true;
   int _scanCount = 0;
   BuildContext? _scannerContext;
-  String? _lastScannedCode; // Pour éviter les scans en double
-  DateTime? _lastScanTime; // Dernier temps de scan
+  String? _lastScannedCode; 
+  DateTime? _lastScanTime; 
   bool _hasVibrator = false;
 
   @override
@@ -196,15 +196,14 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
         throw const FormatException('Numero du wallet invalide !!!');
       }
 
-      // Fermer le scanner
       if (_scannerContext != null && mounted) {
         Navigator.pop(_scannerContext!);
       }
 
       _restartScanner();
 
-      // 👉 ICI tu appelles ton API
       _fetchWalletInfo(walletId);
+      
     } catch (e) {
       debugPrint('QR invalide: $e');
       _showInvalidQr();
@@ -343,7 +342,7 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Wallet ID: $walletId',
+                                  'Wallet ID : $walletId',
                                   style: TextStyle(
                                     color: Colors.grey[600],
                                     fontSize: 14,
@@ -378,8 +377,8 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
                               icon: Icons.qr_code,
                               label: 'Type',
                               value: unders == "unders"
-                                  ? 'Faire un transfert'
-                                  : "Faire un paiement",
+                                  ? 'Faire un paiement'
+                                  : "Faire un transfert",
                             ),
                           ],
                         ),
