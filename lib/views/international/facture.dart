@@ -66,7 +66,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
   bool _isLoadingData = false;
   bool _isAmountNegative = false;
   Timer? _debounce;
-  double fraisNegatif= 0.0;
+  double fraisNegatif = 0.0;
 
   late List<FocusNode> _focusNodes;
   List facturesItem = [
@@ -136,7 +136,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
             montantRecevoir.text = '${data['data']['amount_receive']}';
           else
             montant.text = '${data['data']['amount_receive']}';
-            fraisNegatif = double.parse('${data['data']['amount_receive']}');
+          fraisNegatif = double.parse('${data['data']['amount_receive']}');
 
           if (fraisNegatif < 0) {
             setState(() {
@@ -159,7 +159,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
             montantRecevoir.text = '${data['data']['amount_receive']}';
           else
             montant.text = '${data['data']['amount_receive']}';
-            fraisNegatif = double.parse('${data['data']['amount_receive']}');
+          fraisNegatif = double.parse('${data['data']['amount_receive']}');
 
           if (fraisNegatif < 0) {
             setState(() {
@@ -851,6 +851,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
                   montant.text = '';
                   frais = 0.0;
                   frais = 0.0;
+                  _hasAmountError = false;
                 })
               : search(name: widget.item['name'], isReceived: true),
           validator: (value) {

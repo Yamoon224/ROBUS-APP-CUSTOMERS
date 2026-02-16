@@ -1,5 +1,7 @@
 // ignore_for_file: prefer_typing_uninitialized_variables, must_be_immutable, avoid_function_literals_in_foreach_calls
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:robus/constant.dart';
 import 'package:robus/db/databaseHelper.dart';
@@ -35,6 +37,9 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
   String _searchQuery = '';
   bool _showCountrySearch = false;
   final bool _isLoadingCountries = false;
+  bool _isPageReady = false;
+  bool _isLoadingData = false;
+  Timer? _debounce;
 
   List<dynamic> get filteredCountries {
     if (_searchQuery.isEmpty) return itemsPays;
@@ -44,6 +49,32 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
       return name.contains(_searchQuery.toLowerCase()) ||
           indicatif.contains(_searchQuery.toLowerCase());
     }).toList();
+  }
+
+  Future<void> _initializePageData() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingData = true;
+      _isPageReady = false;
+    });
+
+    try {
+      // Pré-charger les données initiales si nécessaire
+      await Future.delayed(const Duration(milliseconds: 100));
+    } catch (e) {
+      debugPrint('Erreur d\'initialisation: $e');
+    } finally {
+      if (mounted) {
+        await Future.delayed(
+          const Duration(milliseconds: 300),
+        ); // Délai minimal pour éviter le flash
+        setState(() {
+          _isLoadingData = false;
+          _isPageReady = true;
+        });
+      }
+    }
   }
 
   Future<void> choiceActionCountry(String choice) async {
@@ -92,6 +123,13 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
     super.initState();
     getPays();
     widget.items = {};
+    _initializePageData();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
   }
 
   void _toggleCountrySearch() {
@@ -816,6 +854,38 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
     final hasSelectedCountry = userCountry != 'Sélectionnez un pays';
     final hasServices = widget.items.isNotEmpty;
 
+    if (!_isPageReady) {
+      return Scaffold(
+        appBar: const NavBar(back: true),
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(
+                color: AppColors.purpleColor,
+                strokeWidth: 3,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Chargement...',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Préparation du rechargement',
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: const NavBar(back: true),
       body: Container(

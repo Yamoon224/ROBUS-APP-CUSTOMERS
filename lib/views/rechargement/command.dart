@@ -542,13 +542,13 @@ class _CommandeCarteState extends State<CommandeCarte> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  FeeRow(label: 'Carte sélectionnée:', value: selected['name'] ,
+                  FeeRow(label: 'Carte sélectionnée :', value: selected['name'] ,
                     iconColor: Colors.green,
                     isTotal: false,
                     icon: Icons.credit_card_outlined),
                   const SizedBox(height: 8),
                   FeeRow(
-                    label: 'Coût de la carte:',
+                    label: 'Coût de la carte :',
                     value: '${selected['amount']} ${combineProvider.currencie}',
                     iconColor: Colors.purple,
                     isTotal: false,
@@ -556,9 +556,8 @@ class _CommandeCarteState extends State<CommandeCarte> {
                   ),
                   const SizedBox(height: 8),
                   FeeRow(
-                    label: 'Total à payer:',
-                    value:
-                        '${(selected['amount'] + frais).toStringAsFixed(2)} ${combineProvider.currencie}',
+                    label: 'Total à payer :',
+                    value: '${selected['amount']} ${combineProvider.currencie}',
                     isTotal: true,
                     icon: Icons.send_outlined,
                     iconColor: Colors.green,

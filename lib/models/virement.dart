@@ -63,6 +63,11 @@ class VirementModel {
   late String num_authers;
   late String type_piece;
   late String amountReceiver;
+  late String numberDecoder;
+  late String idInvoice;
+  late String offer;
+  late String numberContract;
+
   VirementModel({
     required this.id,
     required this.provider,
@@ -79,6 +84,11 @@ class VirementModel {
     required this.dateCreated,
     required this.dateTreatment,
     required this.solde,
+    this.numberDecoder = '',
+    this.idInvoice = '',
+    this.offer = '',
+    this.numberContract = '',
+
     // Command
     this.cardIdCommand = '',
     this.phoneCommand = '',
@@ -137,15 +147,20 @@ class VirementModel {
       clientFullnameVersement: json['client']['firstname'] != null
           ? '${json['client']['firstname']} ${json['client']['lastname']}'
           : '',
+      userReceiverEnvoi: json['client']['firstname'] != null
+          ? '${json['client']['firstname']} ${json['client']['lastname']}'
+          : '',
       clientPhoneVersement: json['client']['phone'] ?? '',
       amount: json['amount'] ?? '',
       reference: json['Reference'] ?? '',
       description: json['description'] ?? '',
       amountReceiver: json['amount_received'] ?? '',
+      userPhoneReceiverEnvoi: json['phone'] ?? '',
       percent: json['bank_cost_percent'] ?? '',
       numberCompteVersement: json['number_compte'] ?? '',
       devise: json['devise'] ?? '',
       status: json['status'] ?? '',
+      numberDecoder: json['number_compte'] ?? '',
       costs: json['frais'] ?? '',
       choiseType: json['choose_transaction'] ?? 'Tranfert',
       dateCreated: json['date_created'] ?? '',

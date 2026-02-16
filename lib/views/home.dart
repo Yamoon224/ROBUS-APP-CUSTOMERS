@@ -686,10 +686,8 @@ class _HomePageState extends State<HomePage>
 
   Future<void> getHistories(int pageKey) async {
     try {
-      
       final List<dynamic> fetchedItems = [];
 
-      // Réinitialiser les clés uniquement si c'est la première page
       if (pageKey == 0) {
         _historyKeys.clear();
       }
@@ -840,10 +838,9 @@ class _HomePageState extends State<HomePage>
       _currentPageItems.clear();
       _loadedKeys.clear();
       await _loadInitialData();
-      // unawaited(_loadBackgroundData());
       Future.delayed(const Duration(seconds: 1), () {
-  _loadBackgroundData();
-});
+        _loadBackgroundData();
+      });
       _pagingController.refresh();
     } catch (e) {
       debugPrint('Erreur lors du rafraîchissement: $e');
@@ -1197,13 +1194,13 @@ class _HomePageState extends State<HomePage>
       'updated_inter',
       'updated_card',
       'updated_djamo'
-      'update_wallet_djamo'
-      'updated_push'
-      'update_wallet_push'
-      'updated_tresort'
-      'update_wallet_tresort'
-      'updated_versment'
-      'update_wallet_versment',
+          'update_wallet_djamo'
+          'updated_push'
+          'update_wallet_push'
+          'updated_tresort'
+          'update_wallet_tresort'
+          'updated_versment'
+          'update_wallet_versment',
 
       // Autres canaux
       'user-single',
@@ -1225,6 +1222,7 @@ class _HomePageState extends State<HomePage>
       context,
       listen: false,
     );
+
 
     // Vérifier que c'est pour l'utilisateur courant
     if (userId != combineProvider.user?['id']?.toString()) {
@@ -1314,7 +1312,7 @@ class _HomePageState extends State<HomePage>
       'updated_transfers': '🔄 Transfert national',
       'updated_inter': '🌍 Transfert international',
       'updated_card': '💳 Rechargement de carte',
-      'updated_order_card' : '💳 Rechargement de carte',
+      'updated_order_card': '💳 Rechargement de carte',
 
       'updated_push': '💳 Rechargement de carte Push',
       'updated_tresort': '💳 Rechargement de Tresort Money',
@@ -1333,7 +1331,7 @@ class _HomePageState extends State<HomePage>
       'wallet-tresort-choose-created': 'Option Tresort',
       'wallet-push-choose-created': 'Option Push',
       'wallet-djamo-choose-created': 'Option Djamo',
-      'wallet-drawal-choose-created': 'Mode retrait',
+      'wallet-drawal-choose-created': '⚠️ Veuillez confirmer le retrait',
 
       // Canaux de création (nouvelle transaction)
       'wallet-phone-created': '📱 Nouvelle recharge',
@@ -1478,7 +1476,7 @@ class _HomePageState extends State<HomePage>
       }
     }
 
-  if (channel.contains('updated_order_card')) {
+    if (channel.contains('updated_order_card')) {
       switch (status) {
         case 'SUCCESS':
           return '$statusEmoji Rechargement de carte de $formattedAmount $devise effectué.';
@@ -1530,7 +1528,7 @@ class _HomePageState extends State<HomePage>
       }
     }
 
-     if (channel.contains('updated_xbet')) {
+    if (channel.contains('updated_xbet')) {
       switch (status) {
         case 'SUCCESS':
           return '$statusEmoji Rechargement de Xbet de $formattedAmount $devise effectué.';
@@ -1675,6 +1673,7 @@ class _HomePageState extends State<HomePage>
     HapticFeedback.lightImpact();
   }
 
+
   void _showTopNotification(
     String title,
     String message,
@@ -1723,143 +1722,140 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _buildTopNotificationCard(
-    String title,
-    String message,
-    Map<String, dynamic>? data,
-  ) {
-    return Material(
-      color: Colors.transparent,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Colors.green.shade700, Colors.green.shade600],
-          ),
-          borderRadius: BorderRadius.circular(15),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 15,
-              spreadRadius: 2,
-              offset: const Offset(0, 4),
-            ),
+Widget _buildTopNotificationCard(
+  String title,
+  String message,
+  Map<String, dynamic>? data,
+) {
+  return Material(
+    color: Colors.transparent,
+    child: Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.green.shade600,
+            Colors.green.shade500,
           ],
-          border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
         ),
-        child: InkWell(
-          onTap: () {
-            _hideTopNotification();
-            _onItemTapped(1);
-          },
-          borderRadius: BorderRadius.circular(15),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                // Icône de notification animée
-                Stack(
-                  alignment: Alignment.center,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.shade200.withOpacity(0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: InkWell(
+        onTap: () {
+          _hideTopNotification();
+          _onItemTapped(1);
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              // Icône
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.notifications_active,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              // Contenu
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Animation de pulsation
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 1000),
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.white.withOpacity(0.8),
-                            blurRadius: 8,
-                            spreadRadius: 2,
+                    // Titre avec badge si urgent
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.notifications_active,
-                          color: Colors.green,
-                          size: 22,
                         ),
+                        if (data != null && data['urgent'] == true)
+                          Container(
+                            margin: const EdgeInsets.only(left: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              '!',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 2),
+
+                    // Message
+                    Text(
+                      message,
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.9),
+                        fontSize: 13,
                       ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
+              ),
 
-                const SizedBox(width: 15),
-
-                // Contenu de la notification
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Titre
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      // Message
-                      Text(
-                        message,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.9),
-                          fontSize: 14,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-
-                      // Date (optionnel)
-                      if (data != null && data['createdAt'] != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            _formatDate(data['createdAt']),
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                    ],
+              // Bouton fermer
+              GestureDetector(
+                onTap: _hideTopNotification,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 16,
                   ),
                 ),
-
-                // Bouton fermer
-                IconButton(
-                  onPressed: _hideTopNotification,
-                  icon: const Icon(Icons.close, color: Colors.white, size: 20),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _hideTopNotification() {
     _notificationTimer?.cancel();
@@ -3080,6 +3076,7 @@ class _HomePageState extends State<HomePage>
     final isError = item.status == 'ERROR';
     final operationColor = HistoryHelper.getOperationColor(item.type);
     final providers = item.provider;
+    final bool isWithdrawAuther = item.choiseType == 'Retrait';
 
     String montantText;
 
@@ -3107,6 +3104,14 @@ class _HomePageState extends State<HomePage>
               item.walletReceiverTransfert == combineProvider.wallet)
           ? '+ ${item.amountReceiver}'
           : '- ${item.amount} ${item.devise}';
+    } else if ((item.provider == "Push" && isWithdrawAuther) ||
+        (item.provider == "Djamo" && isWithdrawAuther) ||
+        (item.provider == "Tresort Money" && isWithdrawAuther) ||
+        (item.provider == "Push" && item.choiseType == 2) ||
+        (item.provider == "Djamo" && item.choiseType == 2) ||
+        (item.provider == "Tresort Money" && item.choiseType == 2) ||
+        (item.provider == "1Xbet" && item.type == 'Retrait 1Xbet')) {
+      montantText = '+ ${item.amount}';
     } else {
       montantText =
           ((item.walletReceiverEnvoi == combineProvider.wallet ||

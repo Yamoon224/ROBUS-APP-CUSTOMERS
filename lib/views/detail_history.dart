@@ -1006,6 +1006,8 @@ class _DetailHistoryState extends State<DetailHistory> {
           widget.item.provider == "BANK OF AFRICA(BOA)" ||
           widget.item.provider == "AFG" ||
           widget.item.provider == "BDA" ||
+          widget.item.provider == "BDA" ||
+          widget.item.type == "Virement" ||
           widget.item.provider == "BRIDGE BANK" ||
           widget.item.provider == "ORABANK") {
         _addIfNotEmpty(
