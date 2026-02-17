@@ -329,6 +329,7 @@ class _LockState extends State<Lock> {
             widget.cityGame,
             widget.idGame,
             widget.type,
+            widget.countryFactureId,
           );
           break;
 
@@ -341,6 +342,8 @@ class _LockState extends State<Lock> {
             widget.cityGame,
             widget.idGame,
             widget.type,
+            widget.countryFactureId,
+
           );
           break;
 

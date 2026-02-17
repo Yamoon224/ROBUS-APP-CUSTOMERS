@@ -1772,6 +1772,7 @@ class DatabaseHelper extends ChangeNotifier {
     String city,
     String identifiant,
     String type,
+    int? countryId,
   ) async {
     try {
       String myUrl = "${apiUrl}user/oneXbet/store";
@@ -1788,7 +1789,8 @@ class DatabaseHelper extends ChangeNotifier {
           "citie": city,
           "id_compte": identifiant,
           "id_xbet": identifiant,
-          "provider": '87',
+          "country": '$countryId',
+          "provider": countryId != null ? '87' : '107',
           "choose_type_transaction": type == 'Dépôt 1XBET' ? '1' : '2',
         },
       );

@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:robus/constant.dart';
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/settings/color.dart';
+import 'package:robus/views/1xbet/create.dart';
+import 'package:robus/views/international/XbetTransaction.dart';
 import 'package:robus/views/international/bankSendReload.dart';
 import 'package:robus/views/international/credit.dart';
 import 'package:robus/views/international/facture.dart';
@@ -36,11 +38,73 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   bool _showCountrySearch = false;
+  List<Map<String, dynamic>> xbetMenuItems = [];
   final bool _isLoadingCountries = false;
   bool _isPageReady = false;
   bool _isLoadingData = false;
   Timer? _debounce;
+  String IdTransactionOneXBet = '';
+  String AccoumpteOneXBet = '';
 
+List<Map<String, dynamic>> get filteredXbetItems {
+    if (_searchQuery.isEmpty) return xbetMenuItems;
+    return xbetMenuItems.where((item) {
+      final name = item['name']?.toString().toLowerCase() ?? '';
+      return name.contains(_searchQuery.toLowerCase());
+    }).toList();
+  }
+
+  Future<void> _loadMenuItems() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final dashboardData = await _databaseHelper.getDashboard(context);
+      final walletId = dashboardData['wallet_user']['wallet_id'];
+
+      final searchResult = await _databaseHelper.search(
+        'xbet_drawal_transaction',
+        walletId,
+      );
+
+      IdTransactionOneXBet = searchResult['data']?.toString() ?? '';
+      AccoumpteOneXBet = searchResult['num_acompte']?.toString() ?? '';
+
+      _buildXbetMenuItems();
+    } catch (e, stack) {
+      debugPrintStack(stackTrace: stack);
+      _buildXbetMenuItems();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _buildXbetMenuItems() {
+    final baseMenuItems = [
+      {
+        'name': 'Dépôt 1XBET',
+        'image': '${CommonVariable.imgRoute}xbet.png',
+        'link': const Create1xbet(title: 'Dépôt 1XBET'),
+      },
+      {
+        'name': 'Retrait 1XBET',
+        'image': '${CommonVariable.imgRoute}xbet.png',
+        'link': const Create1xbet(title: 'Retrait 1XBET'),
+      },
+    ];
+
+    setState(() {
+      xbetMenuItems = baseMenuItems;
+    });
+  }
+  
   List<dynamic> get filteredCountries {
     if (_searchQuery.isEmpty) return itemsPays;
     return itemsPays.where((country) {
@@ -447,6 +511,115 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
     List<dynamic> items,
     BuildContext context,
   ) {
+    // Cas spécial pour XBets
+ if (title == 'Xbets') {
+      // Si xbetMenuItems est vide, ne rien afficher
+      if (xbetMenuItems.isEmpty) return const SizedBox.shrink();
+
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: CommonVariable.color.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.casino_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontFamily: 'Roboto-Bold',
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                // Badge pour indiquer le nombre d'items
+                Container(
+                  margin: const EdgeInsets.only(left: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${filteredXbetItems.length}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: CommonVariable.color,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            
+            // Message si aucun item disponible
+            if (filteredXbetItems.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 40,
+                        color: Colors.grey.shade400,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Aucun service 1XBET disponible',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 30,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.7,
+                ),
+                itemCount: filteredXbetItems.length,
+                itemBuilder: (context, index) {
+                  final item = filteredXbetItems[index];
+                  return _buildXbetCard(item, context);
+                },
+              ),
+          ],
+        ),
+      );
+    }
+
+    // Cas normal pour les autres catégories
     if (items.isEmpty) return const SizedBox.shrink();
 
     return Padding(
@@ -500,13 +673,172 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
               return _buildOperatorCard(item, title, context);
             },
           ),
-
-          // const SizedBox(height: 10),
         ],
       ),
     );
   }
 
+   Widget _buildXbetCard(Map<String, dynamic> item, BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final scheme = Theme.of(context).colorScheme;
+    final String name = item["name"]?.toString() ?? "1XBET";
+    final String imageUrl = item["image"]?.toString() ?? "${CommonVariable.imgRoute}xbet.png";
+
+    final double logoSize = (size.width * 0.18).clamp(45, 80);
+
+    return InkWell(
+      onTap: () {
+        Helper.nextPage(
+          context,
+          XbetTransaction(
+            item: item,
+            userCountry: userCountry,
+            countryId: countryId,
+            indicatif: indicatif,
+            onTap: () => Helper.nextPage(context, item['link']),
+          ),
+        );
+      },
+      child: Stack(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                  color: Colors.black.withOpacity(0.08),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // LOGO
+                Container(
+                  width: logoSize,
+                  height: logoSize,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.surface,
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Icon(
+                        Icons.casino_rounded,
+                        size: logoSize * 0.6,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // NOM
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: CommonVariable.color.withOpacity(0.18),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      name,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: CommonVariable.color,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // BADGE TOP-RIGHT
+          Positioned(
+            top: 10,
+            right: 10,
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.12),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.blueAccent,
+                size: 16,
+              ),
+            ),
+          ),
+          
+          // Barre top
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              height: 4,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(18),
+                ),
+                gradient: LinearGradient(
+                  colors: [CommonVariable.color, CommonVariable.color.withOpacity(0.5)],
+                ),
+              ),
+            ),
+          ),
+
+          // Flèche bottom-right
+          Positioned(
+            bottom: 10,
+            right: 10,
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: scheme.primary.withOpacity(0.4),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.arrow_forward_rounded,
+                size: 16,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
   Widget _buildOperatorCard(
     dynamic item,
     String category,

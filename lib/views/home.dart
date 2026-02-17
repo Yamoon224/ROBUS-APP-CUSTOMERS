@@ -29,6 +29,7 @@ import 'package:robus/models/transfert.dart';
 import 'package:robus/models/uv.dart';
 import 'package:robus/models/virement.dart';
 import 'package:robus/providers/combine.dart';
+import 'package:robus/services/NotificationService.dart' show NotificationService;
 import 'package:robus/services/combine_service.dart';
 import 'package:robus/services/pusher_manager.dart';
 import 'package:robus/settings/color.dart';
@@ -1661,18 +1662,25 @@ class _HomePageState extends State<HomePage>
     return 'opération';
   }
 
-  Future<void> _playNotificationSound() async {
+   Future<void> _playNotificationSound(String status) async {
     // Vibrations différentes selon l'importance
     HapticFeedback.heavyImpact();
 
+    const Map<String, String> statusToSound = {
+      'SUCCESS': 'success',
+      'COMPLETED': 'success',
+      'ERROR': 'error',
+      'FAILED': 'error',
+      'CANCELLED': 'error',
+      'EXPIRED': 'error',
+      'PENDING': 'info',
+      'PROCESSING': 'info',
+    };
     // Petite pause
     await Future.delayed(const Duration(milliseconds: 100));
-
-    // Vibration légère supplémentaire
-
-    HapticFeedback.lightImpact();
+    final soundType = statusToSound[status] ?? 'info';
+    await NotificationService().playSound(soundType);
   }
-
 
   void _showTopNotification(
     String title,
@@ -1681,8 +1689,10 @@ class _HomePageState extends State<HomePage>
   ) {
     _hideTopNotification();
 
+
+    final status = data?['status']?.toString() ?? '';
     // Effets sonores et haptiques
-    _playNotificationSound();
+    _playNotificationSound(status);
 
     // Créer l'overlay avec SafeArea
     _notificationOverlay = OverlayEntry(
