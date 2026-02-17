@@ -126,7 +126,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
             montant.text = '${data['data']['amount_receive']}';
             fraisNegatif = double.parse('${data['data']['amount_receive']}');
 
-             if (fraisNegatif < 0) {
+            if (fraisNegatif < 0) {
               setState(() {
                 _isAmountNegative = true;
                 _amountErrorText =

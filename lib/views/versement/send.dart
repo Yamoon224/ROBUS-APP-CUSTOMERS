@@ -41,16 +41,25 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   late List itemsPays;
   late String userCountry;
   late int countryId;
-  String indicatif = '+225';
   double frais = 0.0;
+  String indicatif = '+225';
   bool _isCalculating = false;
   bool _hasAmountError = false;
   String _amountErrorText = '';
+  double fraisNegatif = 0.0;
   Timer? _debounce;
   bool _isPageReady = false;
+  
   bool _isLoadingData = false;
+  bool _isAmountNegative = false;
 
   Future<void> search({isReceived = false}) async {
+    setState(() {
+      _isCalculating = true;
+      _hasAmountError = false;
+      _isAmountNegative = false;
+    });
+
     _debounce?.cancel();
     _isCalculating = false;
 
@@ -73,10 +82,20 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         montantEnvoyer.text = '${data['data']['amount_receive']}';
       }
 
+      fraisNegatif = double.parse('${data['data']['amount_receive']}');
+
+      if (fraisNegatif < 0) {
+        setState(() {
+          _isAmountNegative = true;
+          _amountErrorText = 'Le montant à recevoir ne peut pas être négatif';
+          _hasAmountError = true;
+        });
+      }
       _hasAmountError = false;
     } catch (e) {
       _hasAmountError = true;
       _amountErrorText = 'Erreur de connexion';
+      _isAmountNegative = false;
     } finally {
       _debounce?.cancel();
       if (mounted) {
@@ -94,6 +113,12 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   }
 
   Future<void> searchVersment({isReceived = false}) async {
+    setState(() {
+      _isCalculating = true;
+      _hasAmountError = false;
+      _isAmountNegative = false;
+    });
+
     _debounce?.cancel();
     _isCalculating = false;
 
@@ -117,10 +142,19 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         montantEnvoyer.text = '${data['data']['amount_receive']}';
       }
 
-      _hasAmountError = false;
+      fraisNegatif = double.parse('${data['data']['amount_receive']}');
+
+      if (fraisNegatif < 0) {
+        setState(() {
+          _isAmountNegative = true;
+          _amountErrorText = 'Le montant à recevoir ne peut pas être négatif';
+          _hasAmountError = true;
+        });
+      }
     } catch (e) {
       _hasAmountError = true;
       _amountErrorText = 'Erreur de connexion';
+      _isAmountNegative = false;
     } finally {
       _debounce?.cancel();
       if (mounted) {
@@ -156,7 +190,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       });
     });
   }
-
 
   Future<void> _submitVersment() async {
     if (_formKey.currentState!.validate()) {
@@ -544,7 +577,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
   // Formulaire pour les versements
   Widget _buildVersementForm(CombineProvider combineProvider) {
-
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Column(

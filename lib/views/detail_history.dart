@@ -910,6 +910,7 @@ class _DetailHistoryState extends State<DetailHistory> {
 
       if (widget.item.provider == "CANAL" ||
           widget.item.provider == "CIE" ||
+          widget.item.provider == "1Xbet" ||
           widget.item.provider == "SODECI") {
         _addIfNotEmpty(
           info,

@@ -232,6 +232,7 @@ class HistoryHelper {
       'Mtn': '${CommonVariable.imgRoute}mtn.png',
       'Orange': '${CommonVariable.imgRoute}orange.png',
       'Moov': '${CommonVariable.imgRoute}moov.png',
+      '1Xbet': '${CommonVariable.imgRoute}xbet.png',
       'Wave': '${CommonVariable.imgRoute}wave.png',
       'CANAL': '${CommonVariable.imgRoute}canal.png',
       'CIE': '${CommonVariable.imgRoute}cie.png',
