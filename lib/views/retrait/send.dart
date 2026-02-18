@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pinput/pinput.dart';
@@ -12,6 +13,7 @@ import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/widets/CustomTextField.dart';
+import 'package:robus/widets/contact_helper.dart';
 import 'package:robus/widets/custom_payment_button.dart';
 import 'package:robus/widets/fee_row.dart';
 import 'package:robus/widets/image_selector.dart';
@@ -55,6 +57,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   final excludedIds = [144, 125, 126, 127, 142, 143, 144];
   bool _isPageReady = false;
   bool _isLoadingData = false;
+  bool _isLoadingContact = false;
 
   Future<void> search({isReceived = false, String name = ''}) async {
     if (montant.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
@@ -92,6 +95,28 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       setState(() => _image = pickedImage);
     }
   }
+
+void _selectContact() {
+  pickContact(
+    context: context,
+    onPhoneSelected: (number) {
+      setState(() {
+        phone.text = number;
+      });
+    },
+    onError: (message) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+        ),
+      );
+    },
+    onLoading: (loading) {
+      setState(() => _isLoadingContact = loading);
+    },
+  );
+}
 
   Future<void> _showImageSourceDialog() async {
     await showDialog(
@@ -569,6 +594,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
   @override
   void dispose() {
+    phone.dispose();
+    montant.dispose();
+    montantRecevoir.dispose();
     super.dispose();
   }
 
@@ -855,28 +883,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           ],
 
           if (widget.item['id'] != 128) ...[
-            CustomTextField(
-              controller: phone,
-              isRequired: true,
-              label: widget.item['name'] == 'Robus'
-                  ? 'Numéro du wallet'
-                  : 'Numéro de retrait',
-              prefix: widget.item['name'] == 'Robus'
-                  ? ''
-                  : '${combineProvider.user['indicative']} ',
-              sufix: widget.item['name'] == 'Robus' ? wallet : '',
-              keyboardType: TextInputType.phone,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Ce champ est obligatoire !';
-                } else if (widget.item['name'] == 'Robus' &&
-                    value.length != 8) {
-                  return '8 caractères obligatoires !';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
+            _buildPhoneFieldWithContact(combineProvider),
+
+            const SizedBox(height: 16),
             CustomTextField(
               controller: name
                 ..text = widget.item['name'] == 'Robus' ? wallet : name.text,
@@ -1414,6 +1423,62 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     );
   }
 
+  Widget _buildPhoneFieldWithContact(CombineProvider combineProvider) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300, width: 1),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: CustomTextField(
+              controller: phone,
+             label: widget.item['name'] == 'Robus'
+                  ? 'Numéro du wallet'
+                  : 'Numéro de retrait',
+              prefix: widget.item['name'] == 'Robus'
+                  ? ''
+                  : '${combineProvider.user['indicative']} ',
+              sufix: widget.item['name'] == 'Robus' ? wallet : '',
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Veuillez entrer un numéro';
+                }
+                return null;
+              },
+            ),
+          ),
+          Container(width: 1, height: 50, color: Colors.grey.shade300),
+          InkWell(
+            onTap: _isLoadingContact ? null : _selectContact,
+            child: Container(
+              width: 60,
+              height: 60,
+              child: _isLoadingContact
+                  ? Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.purpleColor,
+                        ),
+                      ),
+                    )
+                  : Icon(
+                      Icons.contacts_rounded,
+                      color: AppColors.purpleColor,
+                      size: 28,
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
   Widget _buildFeesDetails(CombineProvider combineProvider) {
     return Container(
       padding: const EdgeInsets.all(16),

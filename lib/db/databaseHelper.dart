@@ -1259,15 +1259,15 @@ class DatabaseHelper extends ChangeNotifier {
     dynamic montantEnvoyer,
     int countryId,
     int providerId,
-    String nameCustomer,
-    String numberCustomer,
-    String datePiece,
-    String nameReceiver,
-    String numberReceiver,
-    String bankName,
+    String? nameCustomer,
+    String? numberCustomer,
+    String? datePiece,
+    String? nameReceiver,
+    String? numberReceiver,
+    String? bankName,
     File? rectoCommander,
     File? versoCommander,
-    String typeChoixFacture,
+    String? typeChoixFacture,
   ) async {
     try {
       final String myUrl = "${apiUrl}user/inters/store";
@@ -1288,13 +1288,18 @@ class DatabaseHelper extends ChangeNotifier {
       /// 🔹 Cas Mobile Money / Banque
       else {
         request.fields['phone'] = number;
-        request.fields['name_custumer'] = nameCustomer;
-        request.fields['num_piece_custumer'] = numberCustomer;
-        request.fields['date_piece'] = datePiece;
-        request.fields['name_sender'] = nameReceiver;
-        request.fields['account_number'] = numberReceiver;
-        request.fields['name'] = bankName;
-        request.fields['type_piece'] = typeChoixFacture;
+
+        if (nameCustomer != null)
+          request.fields['name_customer'] = nameCustomer;
+        if (numberCustomer != null)
+          request.fields['number_customer'] = numberCustomer;
+        if (datePiece != null) request.fields['date_piece'] = datePiece;
+        if (nameReceiver != null) request.fields['name_sender'] = nameReceiver;
+        if (numberReceiver != null)
+          request.fields['account_number'] = numberReceiver;
+        if (bankName != null) request.fields['name'] = bankName;
+        if (typeChoixFacture != null)
+          request.fields['type_piece'] = typeChoixFacture;
 
         // Images optionnelles
         if (rectoCommander != null) {

@@ -590,6 +590,8 @@ class _DetailHistoryState extends State<DetailHistory> {
         );
       }
 
+      
+
       if (widget.item.solde != null &&
               widget.item.solde != '' &&
               widget.item.provider != 'Robus' &&
@@ -600,7 +602,7 @@ class _DetailHistoryState extends State<DetailHistory> {
           widget.item.type == "Djamo" ||
           widget.item.type == "Tresort Money" ||
           widget.item.type == "Achat UV par Wave" ||
-          widget.item.type == "Transfert international" ||
+          (widget.item.type == "Transfert international" && widget.item.type_received == null ) ||
           widget.item.type == 'Virement') {
         details.add(
           _buildInfoCard(

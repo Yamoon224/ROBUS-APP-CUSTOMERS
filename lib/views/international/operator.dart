@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:robus/constant.dart';
 import 'package:robus/db/databaseHelper.dart';
+import 'package:robus/helpers/text.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/1xbet/create.dart';
 import 'package:robus/views/international/XbetTransaction.dart';
@@ -14,6 +15,7 @@ import 'package:robus/views/international/facture.dart';
 import 'package:robus/views/international/rechargement.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/views/international/versement.dart';
+import 'package:robus/widets/operator_card.dart';
 import 'package:robus/widets/solde.dart';
 import '../../helpers/navigate.dart';
 import 'money.dart';
@@ -37,8 +39,8 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
   final _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  bool _showCountrySearch = false;
   List<Map<String, dynamic>> xbetMenuItems = [];
+  bool _showCountrySearch = false;
   final bool _isLoadingCountries = false;
   bool _isPageReady = false;
   bool _isLoadingData = false;
@@ -46,7 +48,8 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
   String IdTransactionOneXBet = '';
   String AccoumpteOneXBet = '';
 
-List<Map<String, dynamic>> get filteredXbetItems {
+  // Getter pour les éléments filtrés de 1XBET
+  List<Map<String, dynamic>> get filteredXbetItems {
     if (_searchQuery.isEmpty) return xbetMenuItems;
     return xbetMenuItems.where((item) {
       final name = item['name']?.toString().toLowerCase() ?? '';
@@ -104,7 +107,7 @@ List<Map<String, dynamic>> get filteredXbetItems {
       xbetMenuItems = baseMenuItems;
     });
   }
-  
+
   List<dynamic> get filteredCountries {
     if (_searchQuery.isEmpty) return itemsPays;
     return itemsPays.where((country) {
@@ -124,15 +127,12 @@ List<Map<String, dynamic>> get filteredXbetItems {
     });
 
     try {
-      // Pré-charger les données initiales si nécessaire
       await Future.delayed(const Duration(milliseconds: 100));
     } catch (e) {
       debugPrint('Erreur d\'initialisation: $e');
     } finally {
       if (mounted) {
-        await Future.delayed(
-          const Duration(milliseconds: 300),
-        ); // Délai minimal pour éviter le flash
+        await Future.delayed(const Duration(milliseconds: 300));
         setState(() {
           _isLoadingData = false;
           _isPageReady = true;
@@ -188,6 +188,7 @@ List<Map<String, dynamic>> get filteredXbetItems {
     getPays();
     widget.items = {};
     _initializePageData();
+    _loadMenuItems();
   }
 
   @override
@@ -839,6 +840,7 @@ List<Map<String, dynamic>> get filteredXbetItems {
       ),
     );
   }
+
   Widget _buildOperatorCard(
     dynamic item,
     String category,
@@ -921,7 +923,7 @@ List<Map<String, dynamic>> get filteredXbetItems {
             ),
           ),
 
-          // ---- BADGE TOP-RIGHT ----
+          // BADGE TOP-RIGHT
           Positioned(
             top: 10,
             right: 10,
@@ -1014,6 +1016,7 @@ List<Map<String, dynamic>> get filteredXbetItems {
   ) {
     // Fermer le clavier si ouvert
     FocusScope.of(context).unfocus();
+    
     switch (category) {
       case 'Paiements Factures':
         Helper.nextPage(
@@ -1070,7 +1073,6 @@ List<Map<String, dynamic>> get filteredXbetItems {
           ),
         );
         break;
-
       case 'Bank send':
         Helper.nextPage(
           context,
@@ -1079,6 +1081,19 @@ List<Map<String, dynamic>> get filteredXbetItems {
             userCountry: userCountry,
             countryId: countryId,
             indicatif: indicatif,
+          ),
+        );
+        break;
+      case 'Xbets':
+
+        Helper.nextPage(
+          context,
+          XbetTransaction(
+            item: item,
+            userCountry: userCountry,
+            countryId: countryId,
+            indicatif: indicatif,
+            onTap: () => Helper.nextPage(context, item['link']),
           ),
         );
         break;
@@ -1174,6 +1189,8 @@ List<Map<String, dynamic>> get filteredXbetItems {
         return Icons.account_balance_rounded;
       case 'Rechargement de carte':
         return Icons.credit_card_rounded;
+      case 'Xbets':
+        return Icons.casino_rounded;
       default:
         return Icons.public_rounded;
     }

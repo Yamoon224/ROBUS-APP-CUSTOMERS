@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/helpers/navigate.dart';
@@ -9,6 +10,7 @@ import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/widets/CustomTextField.dart';
+import 'package:robus/widets/contact_helper.dart';
 import 'package:robus/widets/custom_payment_button.dart';
 import 'package:robus/widets/fee_row.dart';
 import 'package:robus/widets/lock.dart';
@@ -43,6 +45,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   Timer? _debounce;
   bool _isPageReady = false;
   bool _isLoadingData = false;
+  bool _isLoadingContact = false;
 
   Future<void> search({isReceived = false, String name = ''}) async {
     setState(() {
@@ -142,6 +145,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   @override
   void dispose() {
     _debounce?.cancel();
+        phone.dispose();
+  montantRecevoir.dispose();
     super.dispose();
   }
 
@@ -169,6 +174,29 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       }
     }
   }
+
+void _selectContact() {
+  pickContact(
+    context: context,
+    onPhoneSelected: (number) {
+      setState(() {
+        phone.text = number;
+      });
+    },
+    onError: (message) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+        ),
+      );
+    },
+    onLoading: (loading) {
+      setState(() => _isLoadingContact = loading);
+    },
+  );
+}
+
 
   Future<void> _search(String search) async {
     setState(() => walletId = search);
@@ -526,27 +554,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           ],
 
           if (widget.item['id'] != 9) ...[
-            CustomTextField(
-              controller: phone,
-              label: widget.item['name'] == 'Robus'
-                  ? 'N° de compte'
-                  : 'Numéro de téléphone',
-              prefix: widget.item['name'] == 'Robus'
-                  ? ''
-                  : '${combineProvider.user['indicative']} ',
-              sufix: widget.item['name'] == 'Robus' ? wallet : '',
-              keyboardType: TextInputType.text,
-
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide !';
-                } else if (widget.item['name'] == 'Robus' &&
-                    (value.length < 8 || value.length > 8)) {
-                  return '8 caractères obligatoire !';
-                }
-                return null;
-              },
-            ),
+           _buildPhoneFieldWithContact(combineProvider),
             const SizedBox(height: 12),
           ],
 
@@ -817,6 +825,62 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     );
   }
 
+Widget _buildPhoneFieldWithContact(CombineProvider combineProvider) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300, width: 1),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: CustomTextField(
+              controller: phone,
+              label: widget.item['name'] == 'Robus'
+                    ? 'N° de compte'
+                    : 'Numéro de téléphone',
+                prefix: widget.item['name'] == 'Robus'
+                    ? ''
+                    : '${combineProvider.user['indicative']} ',
+                sufix: widget.item['name'] == 'Robus' ? wallet : '',
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Veuillez entrer un numéro';
+                }
+                return null;
+              },
+            ),
+          ),
+          Container(width: 1, height: 50, color: Colors.grey.shade300),
+          InkWell(
+            onTap: _isLoadingContact ? null : _selectContact,
+            child: Container(
+              width: 60,
+              height: 60,
+              child: _isLoadingContact
+                  ? Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.purpleColor,
+                        ),
+                      ),
+                    )
+                  : Icon(
+                      Icons.contacts_rounded,
+                      color: AppColors.purpleColor,
+                      size: 28,
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
   Widget _buildFeesTresortDetails(CombineProvider combineProvider) {
     return Container(
       padding: const EdgeInsets.all(16),

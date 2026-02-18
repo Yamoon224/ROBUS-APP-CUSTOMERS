@@ -29,7 +29,8 @@ import 'package:robus/models/transfert.dart';
 import 'package:robus/models/uv.dart';
 import 'package:robus/models/virement.dart';
 import 'package:robus/providers/combine.dart';
-import 'package:robus/services/NotificationService.dart' show NotificationService;
+import 'package:robus/services/NotificationService.dart'
+    show NotificationService;
 import 'package:robus/services/combine_service.dart';
 import 'package:robus/services/pusher_manager.dart';
 import 'package:robus/settings/color.dart';
@@ -1224,7 +1225,6 @@ class _HomePageState extends State<HomePage>
       listen: false,
     );
 
-
     // Vérifier que c'est pour l'utilisateur courant
     if (userId != combineProvider.user?['id']?.toString()) {
       return;
@@ -1662,7 +1662,7 @@ class _HomePageState extends State<HomePage>
     return 'opération';
   }
 
-   Future<void> _playNotificationSound(String status) async {
+  Future<void> _playNotificationSound(String status) async {
     // Vibrations différentes selon l'importance
     HapticFeedback.heavyImpact();
 
@@ -1689,8 +1689,9 @@ class _HomePageState extends State<HomePage>
   ) {
     _hideTopNotification();
 
+    final nestedData = data?['data'];
+    final status = nestedData?['status']?.toString() ?? '';
 
-    final status = data?['status']?.toString() ?? '';
     // Effets sonores et haptiques
     _playNotificationSound(status);
 
@@ -1732,140 +1733,137 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-Widget _buildTopNotificationCard(
-  String title,
-  String message,
-  Map<String, dynamic>? data,
-) {
-  return Material(
-    color: Colors.transparent,
-    child: Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.green.shade600,
-            Colors.green.shade500,
+  Widget _buildTopNotificationCard(
+    String title,
+    String message,
+    Map<String, dynamic>? data,
+  ) {
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.green.shade600, Colors.green.shade500],
+          ),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.green.shade200.withOpacity(0.3),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
           ],
         ),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.green.shade200.withOpacity(0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: InkWell(
-        onTap: () {
-          _hideTopNotification();
-          _onItemTapped(1);
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              // Icône
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.notifications_active,
-                    color: Colors.white,
-                    size: 18,
+        child: InkWell(
+          onTap: () {
+            _hideTopNotification();
+            _onItemTapped(1);
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                // Icône
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.notifications_active,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                   ),
                 ),
-              ),
 
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
 
-              // Contenu
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Titre avec badge si urgent
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (data != null && data['urgent'] == true)
-                          Container(
-                            margin: const EdgeInsets.only(left: 8),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Text(
-                              '!',
-                              style: TextStyle(
+                // Contenu
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Titre avec badge si urgent
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (data != null && data['urgent'] == true)
+                            Container(
+                              margin: const EdgeInsets.only(left: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Text(
+                                '!',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 2),
-
-                    // Message
-                    Text(
-                      message,
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
-                        fontSize: 13,
+                        ],
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
 
-              // Bouton fermer
-              GestureDetector(
-                onTap: _hideTopNotification,
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  child: const Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 16,
+                      const SizedBox(height: 2),
+
+                      // Message
+                      Text(
+                        message,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.9),
+                          fontSize: 13,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+
+                // Bouton fermer
+                GestureDetector(
+                  onTap: _hideTopNotification,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   void _hideTopNotification() {
     _notificationTimer?.cancel();

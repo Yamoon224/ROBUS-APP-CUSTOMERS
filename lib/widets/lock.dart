@@ -199,7 +199,7 @@ class _LockState extends State<Lock> {
         return 'Bank send sur IBAN ${widget.numeroCompteVirement} montant de  ${widget.montantEnvoyer} ${combineProvider.currencie}';
       case 'Rechargement carte':
         return 'Rechargement carte sur ${widget.identifiantRechargement} montant de  ${widget.montantRechargement} ${combineProvider.currencie}';
-     case 'Push' || 'Djamo':
+      case 'Push' || 'Djamo':
         return 'Rechargement carte ${widget.type} sur ${widget.phoneEnvoyer} montant de  ${widget.montantEnvoyer} ${combineProvider.currencie}';
       case 'Mooney drawal' ||
           'Push drawal' ||
@@ -300,7 +300,6 @@ class _LockState extends State<Lock> {
           break;
 
         case 'VersmentTwo':
-        
           data = await _databaseHelper.sendVirement(
             widget.phoneVirement,
             widget.numeroCompteVirement,
@@ -343,7 +342,6 @@ class _LockState extends State<Lock> {
             widget.idGame,
             widget.type,
             widget.countryFactureId,
-
           );
           break;
 

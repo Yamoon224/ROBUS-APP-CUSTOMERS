@@ -9,6 +9,7 @@ import 'package:robus/debug.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/widets/CustomTextField.dart';
+import 'package:robus/widets/contact_helper.dart';
 import 'package:robus/widets/custom_payment_button.dart';
 import 'package:robus/widets/fee_row.dart';
 import 'package:robus/widets/image_selector.dart';
@@ -59,6 +60,7 @@ class _SendMobileMoneyOperatorPageState
   late int countryId;
   var indicatif;
   String wallet = '';
+  String walletId = '';
   String message = '';
   double frais = 0.0;
   double commission = 0.0;
@@ -69,6 +71,7 @@ class _SendMobileMoneyOperatorPageState
   Map<String, dynamic>? selectedPieceTypeInfo;
   bool showVersoField = false;
   late CombineProvider combineProvider;
+  bool _isLoadingContact = false;
 
   Future<void> search({isReceived = false, String name = ''}) async {
     if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
@@ -156,6 +159,44 @@ class _SendMobileMoneyOperatorPageState
       montantRecevoir.text = '';
       setState(() {});
     }
+  }
+
+void _selectContact() {
+  pickContact(
+    context: context,
+    onPhoneSelected: (number) {
+      setState(() {
+        phone.text = number;
+      });
+    },
+    onError: (message) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+        ),
+      );
+    },
+    onLoading: (loading) {
+      setState(() => _isLoadingContact = loading);
+    },
+  );
+}
+
+
+  @override
+  void dispose() {
+    phone.dispose();
+    montantEnvoyer.dispose();
+    montantRecevoir.dispose();
+    nameCustomer.dispose();
+    numberCustomer.dispose();
+    datePiece.dispose();
+    nameReceiver.dispose();
+    numberReceiver.dispose();
+    bankName.dispose();
+    full_name_push.dispose();
+    super.dispose();
   }
 
   Future<void> _selectImage(ImageSource source) async {
@@ -599,7 +640,8 @@ class _SendMobileMoneyOperatorPageState
     );
   }
 
-  _search(String search) async {
+  Future<void> _search(String search) async {
+    setState(() => walletId = search);
     final data = await _databaseHelper.searchUserInternational(search);
     setState(() {
       wallet = data['success'] == true ? data['data']['name'] : '';
@@ -634,14 +676,14 @@ class _SendMobileMoneyOperatorPageState
   }
 
   _submit() async {
-    // Validation du type de pièce pour les opérateurs non-ROBUS
-    if (widget.item['name'] != 'ROBUS') {
+
+    if (widget.item['name'] != 'Robus') {
+      
       if (selectedPieceTypeValue == null) {
         Toast().errorToast(context, 'Veuillez sélectionner le type de pièce');
         return;
       }
 
-      // Validation des images selon le type
       if (_image == null) {
         Toast().errorToast(
           context,
@@ -656,6 +698,7 @@ class _SendMobileMoneyOperatorPageState
         Toast().errorToast(context, 'Veuillez ajouter le verso de la CNI');
         return;
       }
+
     }
 
     final combineProvider = Provider.of<CombineProvider>(
@@ -767,7 +810,6 @@ class _SendMobileMoneyOperatorPageState
       indicatif = widget.indicatif;
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -1146,7 +1188,7 @@ class _SendMobileMoneyOperatorPageState
                     ? wallet
                     : full_name_push.text,
               readOnly: widget.item['name'] == 'Robus',
-              label: 'Nom & Prénom',
+              label: 'Nom & Prénom du béneficiaire',
               isRequired: true,
               keyboardType: TextInputType.text,
               validator: (value) {
@@ -1158,25 +1200,8 @@ class _SendMobileMoneyOperatorPageState
             ),
             const SizedBox(height: 12),
           ],
-          if (widget.item['name'] != 'ROBUS') ...[
-            CustomTextField(
-              controller: phone,
-              label: widget.item['name'] == 'Robus'
-                  ? 'N° de compte wallet'
-                  : 'Numéro de téléphone du béneficiaire',
-              prefix: widget.item['name'] == 'Robus' ? '' : '$indicatif',
-              sufix: widget.item['name'] == 'Robus' ? wallet : '',
-              keyboardType: TextInputType.text,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide !';
-                } else if (widget.item['name'] == 'Robus' &&
-                    (value.length < 8 || value.length > 8)) {
-                  return '8 caractères obligatoire !';
-                }
-                return null;
-              },
-            ),
+          if (widget.item['name'] != 'Robus') ...[
+           _buildPhoneFieldWithContact(combineProvider),
             const SizedBox(height: 12),
 
             CustomTextField(
@@ -1277,10 +1302,10 @@ class _SendMobileMoneyOperatorPageState
           ),
 
           const SizedBox(height: 12),
-          if (widget.item['name'] != 'ROBUS') _buildPieceTypeSelector(),
+          if (widget.item['name'] != 'Robus') _buildPieceTypeSelector(),
           const SizedBox(height: 12),
 
-          if (widget.item['name'] != 'ROBUS' && selectedPieceTypeValue != null)
+          if (widget.item['name'] != 'Robus' && selectedPieceTypeValue != null)
             CustomTextField(
               controller: numberCustomer,
               keyboardType: TextInputType.text,
@@ -1290,7 +1315,7 @@ class _SendMobileMoneyOperatorPageState
               onChanged: (value) => _search(value),
             ),
           const SizedBox(height: 12),
-          if (widget.item['name'] != 'ROBUS' && selectedPieceTypeValue != null)
+          if (widget.item['name'] != 'Robus' && selectedPieceTypeValue != null)
             CustomTextField(
               controller: datePiece,
               keyboardType: TextInputType.datetime,
@@ -1315,7 +1340,7 @@ class _SendMobileMoneyOperatorPageState
               validator: _validateDate,
             ),
           // Section photos conditionnelle
-          if (widget.item['name'] != 'ROBUS' &&
+          if (widget.item['name'] != 'Robus' &&
               selectedPieceTypeValue != null) ...[
             const SizedBox(height: 12),
             _buildPieceImagesSection(),
@@ -1329,6 +1354,61 @@ class _SendMobileMoneyOperatorPageState
             onPressed: _submit,
             label: 'Envoyer maintenant',
             icon: Icons.payment,
+          ),
+        ],
+      ),
+    );
+  }
+
+Widget _buildPhoneFieldWithContact(CombineProvider combineProvider) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300, width: 1),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: CustomTextField(
+              controller: phone,
+               label: widget.item['name'] == 'Robus'
+                  ? 'N° de compte wallet'
+                  : 'Numéro de téléphone du béneficiaire',
+              prefix: widget.item['name'] == 'Robus' ? '' : '',
+              sufix: widget.item['name'] == 'Robus' ? wallet : '',
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Veuillez entrer un numéro';
+                }
+                return null;
+              },
+            ),
+          ),
+          Container(width: 1, height: 50, color: Colors.grey.shade300),
+          InkWell(
+            onTap: _isLoadingContact ? null : _selectContact,
+            child: Container(
+              width: 60,
+              height: 60,
+              child: _isLoadingContact
+                  ? Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.purpleColor,
+                        ),
+                      ),
+                    )
+                  : Icon(
+                      Icons.contacts_rounded,
+                      color: AppColors.purpleColor,
+                      size: 28,
+                    ),
+            ),
           ),
         ],
       ),

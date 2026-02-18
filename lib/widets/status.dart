@@ -39,23 +39,23 @@ class _StatusDetailState extends State<StatusDetail>
   @override
   void initState() {
     super.initState();
-    
+
     // Animation pour les statuts en attente
     _animationController = AnimationController(
       duration: const Duration(seconds: 2),
       vsync: this,
     );
-    
-    if (widget.status == 'PENDING') {
+
+    if (widget.status == 'PENDING' || widget.status == 'PROCESSING') {
       _animationController.repeat(reverse: true);
     } else {
       _animationController.forward();
     }
-    
+
     _pulseAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
-    
+
     _fadeAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
@@ -68,11 +68,16 @@ class _StatusDetailState extends State<StatusDetail>
   }
 
   Widget _buildStatusHeader() {
-    final isPending = widget.status == 'PENDING' || widget.status == 'PROCESSING';
+    final isPending =
+        widget.status == 'PENDING' || widget.status == 'PROCESSING';
     final statusColor = isPending ? _pendingColor : _successColor;
     final statusText = isPending ? 'EN COURS' : 'TERMINÉ';
-    final statusSubtext = isPending ? 'Transaction en traitement' : 'Transaction complétée';
-    final statusIcon = isPending ? Icons.access_time_filled : Icons.check_circle_rounded;
+    final statusSubtext = isPending
+        ? 'Transaction en traitement'
+        : 'Transaction complétée';
+    final statusIcon = isPending
+        ? Icons.access_time_filled
+        : Icons.check_circle_rounded;
 
     return AnimatedBuilder(
       animation: _animationController,
@@ -83,7 +88,9 @@ class _StatusDetailState extends State<StatusDetail>
             children: [
               // Indicateur de statut animé
               ScaleTransition(
-                scale: isPending ? _pulseAnimation : AlwaysStoppedAnimation(1.0),
+                scale: isPending
+                    ? _pulseAnimation
+                    : AlwaysStoppedAnimation(1.0),
                 child: Container(
                   width: 120,
                   height: 120,
@@ -118,13 +125,9 @@ class _StatusDetailState extends State<StatusDetail>
                           ),
                         ),
                       ),
-                      
+
                       // Icône
-                      Icon(
-                        statusIcon,
-                        size: 48,
-                        color: statusColor,
-                      ),
+                      Icon(statusIcon, size: 48, color: statusColor),
                     ],
                   ),
                 ),
@@ -163,7 +166,8 @@ class _StatusDetailState extends State<StatusDetail>
   }
 
   Widget _buildProgressTimeline() {
-    final isPending = widget.status == 'PENDING' || widget.status == 'PROCESSING';
+    final isPending =
+        widget.status == 'PENDING' || widget.status == 'PROCESSING';
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 24),
@@ -215,10 +219,7 @@ class _StatusDetailState extends State<StatusDetail>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: _pendingColor,
-                      border: Border.all(
-                        color: Colors.white,
-                        width: 3,
-                      ),
+                      border: Border.all(color: Colors.white, width: 3),
                       boxShadow: [
                         BoxShadow(
                           color: _pendingColor.withOpacity(0.3),
@@ -244,7 +245,7 @@ class _StatusDetailState extends State<StatusDetail>
                   ),
                 ],
               ),
-              
+
               Column(
                 children: [
                   Container(
@@ -253,10 +254,7 @@ class _StatusDetailState extends State<StatusDetail>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: isPending ? Colors.grey.shade300 : _successColor,
-                      border: Border.all(
-                        color: Colors.white,
-                        width: 3,
-                      ),
+                      border: Border.all(color: Colors.white, width: 3),
                       boxShadow: isPending
                           ? []
                           : [
@@ -293,7 +291,8 @@ class _StatusDetailState extends State<StatusDetail>
 
   Widget _buildTransactionDetails(BuildContext context) {
     final combineProvider = Provider.of<CombineProvider>(context);
-    final isPending = widget.status == 'PENDING' || widget.status == 'PROCESSING';
+    final isPending =
+        widget.status == 'PENDING' || widget.status == 'PROCESSING';
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -349,34 +348,100 @@ class _StatusDetailState extends State<StatusDetail>
 
           // Montant
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: _primaryColor.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: _primaryColor.withOpacity(0.1),
-                width: 1,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_primaryColor, _primaryColor.withOpacity(0.7)],
               ),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: _primaryColor.withOpacity(0.3),
+                  blurRadius: 15,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: Colors.white.withOpacity(0.2),
+                  blurRadius: 5,
+                  offset: const Offset(-2, -2),
+                  spreadRadius: -2,
+                ),
+              ],
             ),
             child: Column(
               children: [
-                Text(
-                  'Montant',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
+                // Badge "Montant"
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.account_balance_wallet_rounded,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Montant total',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.white.withOpacity(0.9),
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 16),
+
+                // Montant
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '${widget.montant}',
+                      style: const TextStyle(
+                        fontSize: 40,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        fontFamily: 'Roboto-Bold',
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      combineProvider.currencie,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withOpacity(0.8),
+                      ),
+                    ),
+                  ],
+                ),
+
                 const SizedBox(height: 8),
-                Text(
-                  '${widget.montant} ${combineProvider.currencie}',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    color: _primaryColor,
-                    fontFamily: 'Roboto-Bold',
-                    letterSpacing: -0.5,
+
+                // Séparateur décoratif
+                Container(
+                  height: 3,
+                  width: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ],
@@ -393,9 +458,9 @@ class _StatusDetailState extends State<StatusDetail>
                 label: 'Description',
                 value: widget.description,
               ),
-              
+
               const SizedBox(height: 16),
-              
+
               if (widget.reference != null) ...[
                 _buildDetailItem(
                   icon: Icons.confirmation_number_rounded,
@@ -404,7 +469,7 @@ class _StatusDetailState extends State<StatusDetail>
                 ),
                 const SizedBox(height: 16),
               ],
-              
+
               if (widget.date != null) ...[
                 _buildDetailItem(
                   icon: Icons.calendar_today_rounded,
@@ -413,7 +478,7 @@ class _StatusDetailState extends State<StatusDetail>
                 ),
                 const SizedBox(height: 16),
               ],
-              
+
               _buildDetailItem(
                 icon: Icons.info_outline_rounded,
                 label: 'Statut',
@@ -443,11 +508,7 @@ class _StatusDetailState extends State<StatusDetail>
             color: Colors.grey.shade50,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(
-            icon,
-            size: 18,
-            color: Colors.grey.shade600,
-          ),
+          child: Icon(icon, size: 18, color: Colors.grey.shade600),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -510,10 +571,7 @@ class _StatusDetailState extends State<StatusDetail>
                 const SizedBox(height: 4),
                 Text(
                   description,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: color.withOpacity(0.8),
-                  ),
+                  style: TextStyle(fontSize: 13, color: color.withOpacity(0.8)),
                 ),
               ],
             ),
@@ -526,7 +584,8 @@ class _StatusDetailState extends State<StatusDetail>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final isPending = widget.status == 'PENDING' || widget.status == 'PROCESSING';
+    final isPending =
+        widget.status == 'PENDING' || widget.status == 'PROCESSING';
 
     return Scaffold(
       appBar: const NavBar(back: true),
@@ -566,7 +625,8 @@ class _StatusDetailState extends State<StatusDetail>
                   _buildInfoCard(
                     icon: Icons.notifications_active_rounded,
                     title: 'Notification à venir',
-                    description: 'Vous serez notifié lorsque le statut de votre transaction changera.',
+                    description:
+                        'Vous serez notifié lorsque le statut de votre transaction changera.',
                     color: Color.fromRGBO(16, 162, 228, 1),
                   ),
                   const SizedBox(height: 16),
@@ -575,14 +635,16 @@ class _StatusDetailState extends State<StatusDetail>
                 // Message de confirmation
                 _buildInfoCard(
                   icon: Icons.verified_rounded,
-                  title: widget.status == 'PENDING' || widget.status == 'PROCESSING'
-                      ? 'Traitement en cours' 
+                  title:
+                      widget.status == 'PENDING' ||
+                          widget.status == 'PROCESSING'
+                      ? 'Traitement en cours'
                       : 'Transaction sécurisée',
                   description: widget.status == 'PENDING'
                       ? 'Votre transaction est en cours de traitement et sera bientôt complétée.'
                       : 'Votre transaction a été traitée avec succès et de manière sécurisée.',
-                  color: widget.status == 'PENDING' 
-                      ? _pendingColor 
+                  color: widget.status == 'PENDING'
+                      ? _pendingColor
                       : _successColor,
                 ),
 
@@ -651,10 +713,7 @@ class _StatusDetailState extends State<StatusDetail>
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.grey.shade200,
-                      width: 1,
-                    ),
+                    border: Border.all(color: Colors.grey.shade200, width: 1),
                   ),
                   child: Center(
                     child: Text(

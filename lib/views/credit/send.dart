@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +7,7 @@ import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/widets/CustomTextField.dart';
+import 'package:robus/widets/contact_helper.dart';
 import 'package:robus/widets/custom_payment_button.dart';
 import 'package:robus/widets/fee_row.dart';
 import 'package:robus/widets/solde.dart';
@@ -15,6 +15,10 @@ import '../../constant.dart';
 import '../../db/databaseHelper.dart';
 import '../../widets/decimal.dart';
 import '../../widets/lock.dart';
+
+// Nouveaux imports
+import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 
 class SendOperatorPage extends StatefulWidget {
   final Map<String, dynamic> item;
@@ -38,7 +42,10 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   String _amountErrorText = '';
   Timer? _debounce;
   bool _isPageReady = false;
-  bool _isLoadingData = false; 
+  bool _isLoadingData = false;
+
+  // Nouvelle variable pour gérer le chargement des contacts
+  bool _isLoadingContact = false;
 
   @override
   void initState() {
@@ -46,11 +53,15 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     _initializePageData();
   }
 
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
+@override
+void dispose() {
+  _debounce?.cancel();
+    phone.dispose();
+  montant.dispose();
+  montantRecevoir.dispose();
+  
+  super.dispose();
+}
 
   Future<void> _initializePageData() async {
     if (!mounted) return;
@@ -61,10 +72,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     });
 
     try {
-      // Pré-charger les données initiales si nécessaire
       await Future.delayed(const Duration(milliseconds: 100));
 
-      // Initialiser les contrôleurs avec des valeurs par défaut si nécessaire
       if (widget.item['default_phone'] != null) {
         phone.text = widget.item['default_phone'].toString();
       }
@@ -72,9 +81,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       debugPrint('Erreur d\'initialisation: $e');
     } finally {
       if (mounted) {
-        await Future.delayed(
-          const Duration(milliseconds: 300),
-        ); // Délai minimal pour éviter le flash
+        await Future.delayed(const Duration(milliseconds: 300));
         setState(() {
           _isLoadingData = false;
           _isPageReady = true;
@@ -82,6 +89,32 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       }
     }
   }
+
+
+
+
+void _selectContact() {
+  pickContact(
+    context: context,
+    onPhoneSelected: (number) {
+      setState(() {
+        phone.text = number;
+      });
+    },
+    onError: (message) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+        ),
+      );
+    },
+    onLoading: (loading) {
+      setState(() => _isLoadingContact = loading);
+    },
+  );
+}
+
 
   Future<void> search({isReceived = false}) async {
     _debounce?.cancel();
@@ -196,7 +229,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    // Afficher un écran de chargement pendant l'initialisation
     if (!_isPageReady) {
       return Scaffold(
         appBar: const NavBar(back: true),
@@ -250,11 +282,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
           child: Column(
             children: [
               const Solde(),
-
-              // En-tête de la page - version optimisée
               _buildHeader(colorScheme),
-
-              // Formulaire de recharge - version optimisée
               Container(
                 margin: const EdgeInsets.all(20),
                 padding: const EdgeInsets.all(24),
@@ -271,7 +299,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
                 ),
                 child: _buildForm(combineProvider),
               ),
-
               const SizedBox(height: 20),
             ],
           ),
@@ -407,8 +434,8 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         children: [
           const SizedBox(height: 10),
 
-          // Numéro de téléphone
-          _buildPhoneField(combineProvider),
+          // Numéro de téléphone AVEC BOUTON CONTACTS
+          _buildPhoneFieldWithContact(combineProvider),
 
           const SizedBox(height: 20),
 
@@ -419,7 +446,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
           // Montant à recevoir
           _buildAmountToReceiveField(),
-          
+
           if (_hasAmountError)
             Padding(
               padding: const EdgeInsets.only(top: 8, left: 4),
@@ -450,27 +477,60 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     );
   }
 
-  Widget _buildPhoneField(CombineProvider combineProvider) {
+  // ✅ NOUVEAU WIDGET : Champ téléphone avec bouton contacts
+  Widget _buildPhoneFieldWithContact(CombineProvider combineProvider) {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.shade300, width: 1),
       ),
-      child: CustomTextField(
-        controller: phone,
-        label: 'Numéro de téléphone',
-        prefix: '${combineProvider.user['indicative']} ',
-        keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Veuillez entrer un numéro';
-          }
-          return null;
-        },
+      child: Row(
+        children: [
+          Expanded(
+            child: CustomTextField(
+              controller: phone,
+              label: 'Numéro de téléphone',
+              prefix: '${combineProvider.user['indicative']} ',
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Veuillez entrer un numéro';
+                }
+                return null;
+              },
+            ),
+          ),
+          Container(width: 1, height: 50, color: Colors.grey.shade300),
+          InkWell(
+            onTap: _isLoadingContact ? null : _selectContact,
+            child: Container(
+              width: 60,
+              height: 60,
+              child: _isLoadingContact
+                  ? Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.purpleColor,
+                        ),
+                      ),
+                    )
+                  : Icon(
+                      Icons.contacts_rounded,
+                      color: AppColors.purpleColor,
+                      size: 28,
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }
+
+
 
   Widget _buildAmountField() {
     return Container(
