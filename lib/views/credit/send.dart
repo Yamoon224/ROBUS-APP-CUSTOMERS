@@ -490,7 +490,7 @@ void _selectContact() {
             child: CustomTextField(
               controller: phone,
               label: 'Numéro de téléphone',
-              prefix: '${combineProvider.user['indicative']} ',
+              // prefix: '${combineProvider.user['indicative']} ',
               keyboardType: TextInputType.phone,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               validator: (value) {

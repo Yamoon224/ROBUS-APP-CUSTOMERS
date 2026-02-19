@@ -1437,9 +1437,9 @@ void _selectContact() {
              label: widget.item['name'] == 'Robus'
                   ? 'Numéro du wallet'
                   : 'Numéro de retrait',
-              prefix: widget.item['name'] == 'Robus'
-                  ? ''
-                  : '${combineProvider.user['indicative']} ',
+              // prefix: widget.item['name'] == 'Robus'
+              //     ? ''
+              //     : '${combineProvider.user['indicative']} ',
               sufix: widget.item['name'] == 'Robus' ? wallet : '',
               keyboardType: TextInputType.phone,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],

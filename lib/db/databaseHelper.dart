@@ -1270,6 +1270,8 @@ class DatabaseHelper extends ChangeNotifier {
     String? typeChoixFacture,
   ) async {
     try {
+
+  
       final String myUrl = "${apiUrl}user/inters/store";
       final request = http.MultipartRequest('POST', Uri.parse(myUrl));
 
@@ -1289,8 +1291,8 @@ class DatabaseHelper extends ChangeNotifier {
       else {
         request.fields['phone'] = number;
 
-        if (nameCustomer != null)
-          request.fields['name_customer'] = nameCustomer;
+        if (nameCustomer != null) 
+          request.fields['name_custumer'] = nameCustomer;
         if (numberCustomer != null)
           request.fields['number_customer'] = numberCustomer;
         if (datePiece != null) request.fields['date_piece'] = datePiece;

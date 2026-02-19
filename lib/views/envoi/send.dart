@@ -839,10 +839,10 @@ Widget _buildPhoneFieldWithContact(CombineProvider combineProvider) {
               label: widget.item['name'] == 'Robus'
                     ? 'N° de compte'
                     : 'Numéro de téléphone',
-                prefix: widget.item['name'] == 'Robus'
-                    ? ''
-                    : '${combineProvider.user['indicative']} ',
-                sufix: widget.item['name'] == 'Robus' ? wallet : '',
+                // prefix: widget.item['name'] == 'Robus'
+                //     ? ''
+                //     : '${combineProvider.user['indicative']} ',
+              sufix: widget.item['name'] == 'Robus' ? wallet : '',
               keyboardType: TextInputType.phone,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               validator: (value) {

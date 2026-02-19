@@ -1332,7 +1332,7 @@ class _HomePageState extends State<HomePage>
       'wallet-tresort-choose-created': 'Option Tresort',
       'wallet-push-choose-created': 'Option Push',
       'wallet-djamo-choose-created': 'Option Djamo',
-      'wallet-drawal-choose-created': '⚠️ Veuillez confirmer le retrait',
+      'wallet-drawal-choose-created': '⚠️ Veuillez confirmer le retrait SVP',
 
       // Canaux de création (nouvelle transaction)
       'wallet-phone-created': '📱 Nouvelle recharge',
@@ -1650,7 +1650,7 @@ class _HomePageState extends State<HomePage>
       'tresort': 'transaction Tresort',
       'push': 'transaction Push',
       'djamo': 'transaction Djamo',
-      'drawal': 'retrait',
+      'drawal': 'Confirmation du retrait',
     };
 
     for (final key in operationTypes.keys) {
@@ -1662,7 +1662,7 @@ class _HomePageState extends State<HomePage>
     return 'opération';
   }
 
-  Future<void> _playNotificationSound(String status) async {
+  Future<void> _playNotificationSound(String status , String type) async {
     // Vibrations différentes selon l'importance
     HapticFeedback.heavyImpact();
 
@@ -1679,7 +1679,8 @@ class _HomePageState extends State<HomePage>
     // Petite pause
     await Future.delayed(const Duration(milliseconds: 100));
     final soundType = statusToSound[status] ?? 'info';
-    await NotificationService().playSound(soundType);
+    final soundTypeNotification = type ?? 'info';
+    await NotificationService().playSound(soundType , soundTypeNotification);
   }
 
   void _showTopNotification(
@@ -1691,9 +1692,10 @@ class _HomePageState extends State<HomePage>
 
     final nestedData = data?['data'];
     final status = nestedData?['status']?.toString() ?? '';
+    final typeNotification = nestedData?['type']?.toString() ?? '';
 
     // Effets sonores et haptiques
-    _playNotificationSound(status);
+    _playNotificationSound(status , typeNotification);
 
     // Créer l'overlay avec SafeArea
     _notificationOverlay = OverlayEntry(

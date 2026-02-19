@@ -1205,7 +1205,7 @@ void _selectContact() {
             const SizedBox(height: 12),
 
             CustomTextField(
-              controller: nameReceiver,
+              controller: full_name_push,
               keyboardType: TextInputType.text,
               label: 'Nom et prénoms du bénéficiaire',
               onChanged: (value) => _search(value),

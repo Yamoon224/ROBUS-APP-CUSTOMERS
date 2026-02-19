@@ -302,8 +302,10 @@ class _DetailHistoryState extends State<DetailHistory> {
 
     final Color amountColor = isReceiver ? Colors.green : Colors.red;
 
-    final String prefix =
-        isReceiverDepot ||
+    final String prefix = (widget.item.status == "ERROR" || widget.item.status == "error")
+        ? ''
+        : 
+      (  isReceiverDepot ||
             widget.item.provider == "Paystack" ||
             (widget.item.provider == "Push" && widget.item.choiseType == 2) ||
             (widget.item.provider == "Djamo" && widget.item.choiseType == 2) ||
@@ -315,9 +317,7 @@ class _DetailHistoryState extends State<DetailHistory> {
             (widget.item.provider == "Push" && isWithdrawAuther) ||
             (widget.item.provider == "Djamo" && isWithdrawAuther) ||
             (widget.item.provider == "Tresort Money" && isWithdrawAuther) ||
-            (widget.item.provider == "1Xbet" && widget.item.type == 'Retrait 1Xbet') ||
-            widget.item.status == "ERROR" ||
-            widget.item.status == "error"
+            (widget.item.provider == "1Xbet" && widget.item.type == 'Retrait 1Xbet'))
         ? '+'
         : '-';
 
