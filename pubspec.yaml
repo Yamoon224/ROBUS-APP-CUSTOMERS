@@ -81,6 +81,7 @@ dependencies:
   google_fonts: ^4.0.4
   search_page: ^2.3.0
   device_info_plus: ^9.1.2
+  wakelock_plus: ^1.4.0
   flutter_localizations:
     sdk: flutter
   infinite_scroll_pagination: ^4.0.0

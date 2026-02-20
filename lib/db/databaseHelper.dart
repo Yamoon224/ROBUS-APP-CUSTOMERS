@@ -2586,11 +2586,11 @@ class DatabaseHelper extends ChangeNotifier {
       if (data['amount_wallet'] != null) {
         final currentSolde = int.tryParse(history.solde.toString()) ?? 0;
         final amount = int.tryParse(data['amount_wallet'].toString()) ?? 0;
-        final newSolde = currentSolde - amount;
+        // final newSolde = currentSolde - amount;
 
-        if (newSolde >= 0) {
-          history.changeSolde(newSolde);
-        } else {}
+        // if (newSolde >= 0) {
+        //   history.changeSolde(newSolde);
+        // } else {}
       }
     } catch (e) {
       debugPrint('❌ Erreur calcul solde: $e');

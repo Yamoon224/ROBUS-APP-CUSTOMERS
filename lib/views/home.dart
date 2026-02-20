@@ -1145,7 +1145,6 @@ class _HomePageState extends State<HomePage>
     // Rafraîchir l'historique
     _refreshHistoryInRealTime();
 
-    _updateBalanceFromPusherEvent(channel, data);
     // Vérifier si c'est un événement système
     if (channel.startsWith('pusher:')) {
       return;
@@ -1259,50 +1258,7 @@ class _HomePageState extends State<HomePage>
     });
   }
 
-  void _updateBalanceFromPusherEvent(
-    String channel,
-    Map<String, dynamic> data,
-  ) {
-    final combineProvider = Provider.of<CombineProvider>(
-      context,
-      listen: false,
-    );
-
-    try {
-      if (data.containsKey('amount_wallet')) {
-        final newBalance = data['amount_wallet'];
-        final status = data['status']?.toString() ?? '';
-        final transactionId = data['id'] ?? 'N/A';
-
-        // Récupérer solde actuel pour comparaison
-        final currentBalance = combineProvider.solde?.toString() ?? '0';
-        // 🔥 PAS DE CALCUL, DIRECTEMENT amount_wallet
-        final newBalanceStr = newBalance.toString();
-
-        // Mettre à jour seulement si différent
-        if (newBalanceStr != currentBalance) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            try {
-              combineProvider.changeSolde(newBalanceStr);
-
-              if (mounted) {
-                setState(() {});
-              }
-            } catch (e) {
-              debugPrint('❌ Erreur changeSolde: $e');
-            }
-          });
-        } else {
-          debugPrint('⚠️ Même solde ($newBalanceStr), pas de mise à jour');
-        }
-      } else {
-        debugPrint('❌ Pas de amount_wallet dans les données');
-      }
-    } catch (e) {
-      debugPrint('❌ Erreur mise à jour solde: $e');
-    }
-  }
-
+ 
   String _getNotificationTitle(String channel) {
     // 🔥 Version améliorée avec emojis et titres plus précis
     const Map<String, String> titleMap = {

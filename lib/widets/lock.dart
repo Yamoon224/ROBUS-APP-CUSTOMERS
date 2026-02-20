@@ -207,7 +207,7 @@ class _LockState extends State<Lock> {
           'Tresort drawal':
         return 'Retrait - ${widget.amountRetrait ?? widget.montantEnvoyer} ${combineProvider.currencie} sur le numero ${widget.phoneEnvoyer}';
       case 'Retrait 1XBET' || 'Dépôt 1XBET':
-        return '${widget.type} 1XBET - ${widget.amountGame} ${combineProvider.currencie}';
+        return '${widget.type} - ${widget.amountGame} ${combineProvider.currencie} sur le numéro ${widget.codeGame ?? widget.idGame}';
       default:
         return 'Transaction ${widget.type}';
     }
