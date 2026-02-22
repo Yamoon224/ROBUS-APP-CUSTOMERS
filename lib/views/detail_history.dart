@@ -416,6 +416,9 @@ class _DetailHistoryState extends State<DetailHistory> {
     final bool isReceiverDrawal =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type == 'Retrait';
+    final bool isReceiverDrawalUnder =
+        widget.item.walletReceiverEnvoi == provider.wallet &&
+        widget.item.type == 'Retrait' &&  widget.item.type_received != null;
     final bool isReceiverCustmerWallet =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type_received == 'Transfert';
@@ -425,6 +428,9 @@ class _DetailHistoryState extends State<DetailHistory> {
     final bool isReceiverNoCustmerWallet =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type_received != 'Transfert';
+       final bool isPaiementUnderWallet =
+          widget.item.walletReceiverEnvoi != provider.wallet &&
+        widget.item.type_received == 'Paiement';
     final bool isReceiverDrawalCustmerWallet =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type_received == 'Depot';
@@ -518,7 +524,7 @@ class _DetailHistoryState extends State<DetailHistory> {
       if (widget.item.solde != null &&
           widget.item.solde != '' &&
           isReceiverNoCustmerWallet &&
-          isReceiverNoDrawalCustmerWallet &&
+          isReceiverNoDrawalCustmerWallet &&  !isReceiverDrawal &&
           widget.item.type != 'Réequilibrage') {
         details.add(
           _buildInfoCard(
@@ -566,6 +572,7 @@ class _DetailHistoryState extends State<DetailHistory> {
           widget.item.provider == 'Robus' &&
           isReceiverNoCustmerWallet &&
           isReceiverNoDrawalCustmerWallet &&
+          !isReceiverDrawalUnder &&
           widget.item.type != 'Réequilibrage' &&
           (isReceiverDepot || isReceiverDrawal)) {
         details.add(
@@ -584,6 +591,53 @@ class _DetailHistoryState extends State<DetailHistory> {
             value: isReceiverDepot
                 ? widget.item.amountDrawal
                 : widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
+       if (widget.item.solde != null &&
+          widget.item.solde != '' &&
+          widget.item.provider == 'Robus' &&
+          isReceiverNoCustmerWallet &&
+          isReceiverNoDrawalCustmerWallet &&
+          isReceiverDrawalUnder &&
+          widget.item.type != 'Réequilibrage' &&
+          (isReceiverDepot || isReceiverDrawal)) {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value:  widget.item.amount_solde_before_drawal,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value:  widget.item.amountDrawal,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
+
+       if (widget.item.solde != null &&
+          widget.item.solde != '' &&
+          widget.item.provider == 'Robus' && isPaiementUnderWallet) {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value:  widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value:  widget.item.solde,
             icon: Icons.account_balance_wallet,
             iconColor: CommonVariable.color,
           ),
