@@ -94,4 +94,7 @@ If you have run out of energy or time for your project, put a note at the top of
 <!-- export LIBGL_DRI3_DISABLE=1
 ./genymotion -->
 
+<!-- token : glpat-i-PZ3_mLTBE0KoV8t52kP286MQp1OmtzcmJvCw.01.1205o6i0n -->
+
+<!-- glpat-T5-FzsioI_ME2EglM6bd6286MQp1OmtzcmlxCw.01.1213785sm -->
 
