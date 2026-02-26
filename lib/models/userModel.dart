@@ -13,6 +13,7 @@ class SousDistributeur {
   final String? city;
   final int isCustumers;
   final int isUnderDistributer;
+  
 
   SousDistributeur({
     required this.id,

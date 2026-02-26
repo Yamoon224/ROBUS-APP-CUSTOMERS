@@ -38,6 +38,7 @@ class _SharePaiementOperatorPageState extends State<SharePaiementOperatorPage> {
   double frais = 0.0;
   String paiementSend = '';
   double paiementReceived = 0.0;
+  double paiementCfa = 0.0;
   late CombineProvider _combineProvider;
   // Variables pour Paystack
   String? _transactionReference;
@@ -94,6 +95,7 @@ Téléchargez Robus pour gérer vos finances facilement!
 
         frais = double.parse('${data['data']['amount_pay']}');
         paiementSend = data['data']['amount_receive'];
+        paiementCfa = double.parse('${data['data']['amount_cfa']}');
         paiementReceived = double.parse('${data['data']['amount_send']}');
       } catch (e) {
         debugPrint('Erreur lors de la recherche: $e');
@@ -102,6 +104,8 @@ Téléchargez Robus pour gérer vos finances facilement!
       }
     } else {
       frais = 0.0;
+      paiementCfa = 0.0;
+      paiementReceived = 0.0;
       _amountController.text = '';
       setState(() {});
     }
@@ -158,10 +162,7 @@ Téléchargez Robus pour gérer vos finances facilement!
     if (!_formKey.currentState!.validate()) return;
 
     final amount = double.tryParse(_amountController.text) ?? 0;
-    if (amount < 100) {
-      Toast().errorToast(context, 'Le montant minimum est de 100 FCFA');
-      return;
-    }
+   
 
     if (amount > 1000000) {
       Toast().errorToast(context, 'Le montant maximum est de 1,000,000 FCFA');
@@ -183,7 +184,7 @@ Téléchargez Robus pour gérer vos finances facilement!
       }
 
       final paystackResult = await _databaseHelper.initiatePaystackPayment(
-        amount: amount,
+        amount: paiementCfa,
         email: email,
         reference: _transactionReference!,
         metadata: {

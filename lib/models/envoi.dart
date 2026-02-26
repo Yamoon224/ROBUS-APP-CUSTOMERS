@@ -71,6 +71,7 @@ class EnvoiModel {
   late String guichet_code;
   late String num_authers;
   late String type_piece;
+  late String provider_type;
 
 
   EnvoiModel({
@@ -145,6 +146,7 @@ class EnvoiModel {
     this.guichet_code = '',
     this.num_authers = '',
     this.type_piece = '',
+    this.provider_type = '',
 
 
   });

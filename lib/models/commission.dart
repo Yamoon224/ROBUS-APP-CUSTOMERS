@@ -61,10 +61,12 @@ class CommissionModel {
   late String guichet_code;
   late String num_authers;
   late String type_piece;
+  late String provider_type;
 
 
   CommissionModel({
     required this.id,
+    this.provider_type = '',
     this.provider ='',
     required this.amount,
     required this.solde,

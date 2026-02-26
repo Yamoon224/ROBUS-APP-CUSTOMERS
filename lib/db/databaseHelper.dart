@@ -1498,7 +1498,7 @@ class DatabaseHelper extends ChangeNotifier {
   }
 
   sendTransfertInternationalRechargement(
-    int carte,
+    String carte,
     dynamic montantEnvoyer,
     String fullname,
     int countryId,
@@ -1513,7 +1513,7 @@ class DatabaseHelper extends ChangeNotifier {
         body: {
           "provider": '$providerId',
           "amount": '$montantEnvoyer',
-          "account_number": '$carte',
+          "account_number": carte,
           "country": '$countryId',
           "name": fullname,
           "provider_type": '8',

@@ -71,6 +71,7 @@ class TresortModel {
   late String guichet_code;
   late String num_authers;
   late String type_piece;
+  late String provider_type;
 
   TresortModel({
     required this.id,
@@ -144,6 +145,7 @@ class TresortModel {
     this.guichet_code = '',
     this.num_authers = '',
     this.type_piece = '',
+      this.provider_type = '',
 
   });
 

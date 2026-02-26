@@ -70,6 +70,7 @@ class TransfertModel {
   late String idInvoice;
   late String numberContract;
   late String offer;
+  late String provider_type;
   TransfertModel({
     required this.id,
     required this.provider,
@@ -141,6 +142,7 @@ class TransfertModel {
     this.guichet_code = '',
     this.num_authers = '',
     this.type_piece = '',
+    this.provider_type = '',
   });
 
   factory TransfertModel.fromJson(Map<String, dynamic> json) {
@@ -149,6 +151,7 @@ class TransfertModel {
       provider: json['provider'] ?? '',
       type: json['type'] ?? '',
       amount: json['amount'] ?? '',
+      provider_type: json['provider_type'] ?? '',
       userSenderTransfert: json['name_user_send'] ?? '',
       userPhoneSenderTransfert: json['phone_user_send'] ?? '',
       countrySenderTransfert: json['country_send'] ?? '',

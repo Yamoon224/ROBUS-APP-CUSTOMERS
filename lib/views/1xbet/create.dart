@@ -733,7 +733,7 @@ class CreatedSubDistributorState extends State<Create1xbet> {
             children: [
               CustomTextField(
                 controller: montantRecevoir,
-                label: 'Montant à recevoir',
+                label: 'Montant à recevoir ${combineProvider.currencie}',
                 readOnly: true,
                 keyboardType: Decimal().keyboardType,
                 validator: (value) {

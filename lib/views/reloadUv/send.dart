@@ -37,6 +37,11 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   // Variables pour les calculs
   double _fees = 0.0;
   double _amountToReceive = 0.0;
+
+  double _feesConversion = 0.0;
+  double _amountToReceiveConversion = 0.0;
+  double _amountConversion = 0.0;
+
   bool _isLoading = false;
   bool _isCalculating = false;
   String _paiementSend = '';
@@ -106,6 +111,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       setState(() {
         _fees = 0.0;
         _amountToReceive = 0.0;
+        _amountConversion = 0.0;
         _paiementSend = '';
         _paymentMethodInfo = '';
         _isCalculating = false;
@@ -134,35 +140,36 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-Future<void> _calculatePaystackAmounts(double amount) async {
-  try {
+  Future<void> _calculatePaystackAmounts(double amount) async {
+    try {
+      final res = await _databaseHelper.search(
+        'reload_uv',
+        _amountController.text,
+      );
 
-    final res = await _databaseHelper.search(
-      'reload_uv',
-      _amountController.text,
-    );
+      final data = res['data'];
 
-    final data = res['data'];
+      if (!mounted) return;
 
-    if (!mounted) return;
+      setState(() {
+        // Frais (number)
+        _fees = (data['amount_pay'] as num).toDouble();
+        _feesConversion = (data['amount_pay_cfa'] as num).toDouble();
+        
+        // Montant à recevoir (number)
+        _amountToReceive = (data['amount_send'] as num).toDouble();
+        _amountToReceiveConversion = (data['amount_send_cfa'] as num).toDouble();
+        _amountConversion = (data['amount_cfa'] as num).toDouble();
+        // Message informatif (string)
+        _paymentMethodInfo = data['amount_receive']?.toString() ?? '';
 
-    setState(() {
-      // Frais (number)
-      _fees = (data['amount_pay'] as num).toDouble();
-
-      // Montant à recevoir (number)
-      _amountToReceive = (data['amount_send'] as num).toDouble();
-
-      // Message informatif (string)
-      _paymentMethodInfo = data['amount_receive']?.toString() ?? '';
-
-      _isCalculating = false;
-    });
-  } catch (e) {
-    debugPrint('Erreur Paystack: $e');
-    _calculateDefaultPaystackFees(amount);
+        _isCalculating = false;
+      });
+    } catch (e) {
+      debugPrint('Erreur Paystack: $e');
+      _calculateDefaultPaystackFees(amount);
+    }
   }
-}
 
   void _calculateDefaultPaystackFees(double amount) {
     double fees = 0;
@@ -379,13 +386,9 @@ Future<void> _calculatePaystackAmounts(double amount) async {
     if (!_formKey.currentState!.validate()) return;
 
     final amount = double.tryParse(_amountController.text) ?? 0;
-    if (amount < 100) {
-      Toast().errorToast(context, 'Le montant minimum est de 100 FCFA');
-      return;
-    }
 
     if (amount > 1000000) {
-      Toast().errorToast(context, 'Le montant maximum est de 1,000,000 FCFA');
+      Toast().errorToast(context, 'Le montant maximum est de 1,000,000');
       return;
     }
 
@@ -393,9 +396,9 @@ Future<void> _calculatePaystackAmounts(double amount) async {
     if (!confirm) return;
 
     if (widget.item['name'] == "Paystack") {
-      await _initiatePaystackPayment(amount);
+      await _initiatePaystackPayment(_amountConversion);
     } else {
-      await _initiatePixelnnovPayment(amount);
+      await _initiatePixelnnovPayment(_amountConversion);
     }
   }
 
@@ -620,7 +623,7 @@ Future<void> _calculatePaystackAmounts(double amount) async {
               children: [
                 Icon(Icons.payment, color: Theme.of(context).primaryColor),
                 const SizedBox(width: 10),
-                Text('Confirmer la recharge'),
+                Text('Confirmer l\'achat d\'UV'),
               ],
             ),
             content: Container(
@@ -632,11 +635,15 @@ Future<void> _calculatePaystackAmounts(double amount) async {
                   const SizedBox(height: 8),
                   _buildInfoRow(
                     'Montant à payer:',
-                    '${amount} FCFA',
+                    '${amount} ${_combineProvider.currencie}',
                     Icons.money,
                   ),
                   const SizedBox(height: 8),
-                  _buildInfoRow('Frais:', '${_fees} FCFA', Icons.money_off),
+                  _buildInfoRow(
+                    'Frais:',
+                    '${_fees}  ${_combineProvider.currencie}',
+                    Icons.money_off,
+                  ),
                   const SizedBox(height: 8),
                   _buildInfoRow(
                     'Montant à recevoir:',
@@ -855,7 +862,7 @@ Future<void> _calculatePaystackAmounts(double amount) async {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Montant à recharger (FCFA)',
+                            'Montant à recharger (${_combineProvider.currencie}):',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -924,11 +931,9 @@ Future<void> _calculatePaystackAmounts(double amount) async {
                                 return 'Veuillez entrer un montant';
                               }
                               final amount = double.tryParse(value) ?? 0;
-                              if (amount < 100) {
-                                return 'Minimum 100 FCFA';
-                              }
+
                               if (amount > 1000000) {
-                                return 'Maximum 1,000,000 FCFA';
+                                return 'Maximum 1,000,000 ${_combineProvider.currencie}';
                               }
                               return null;
                             },

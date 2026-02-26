@@ -67,6 +67,7 @@ class VirementModel {
   late String idInvoice;
   late String offer;
   late String numberContract;
+  late String provider_type;
 
   VirementModel({
     required this.id,
@@ -137,6 +138,7 @@ class VirementModel {
     this.num_authers = '',
     this.type_piece = '',
     this.amountReceiver = '',
+    this.provider_type = '',
   });
 
   factory VirementModel.fromJson(Map<String, dynamic> json) {

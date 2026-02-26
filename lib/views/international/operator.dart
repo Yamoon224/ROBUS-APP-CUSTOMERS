@@ -47,6 +47,7 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
   Timer? _debounce;
   String IdTransactionOneXBet = '';
   String AccoumpteOneXBet = '';
+  String currencie = '';
 
   // Getter pour les éléments filtrés de 1XBET
   List<Map<String, dynamic>> get filteredXbetItems {
@@ -161,6 +162,7 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
         if (element['name'] == choice) {
           indicatif = element['indecative'];
           countryId = element['id'];
+          currencie = element['currencie'];
           break;
         }
       }
@@ -1026,6 +1028,7 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
             userCountry: userCountry,
             countryId: countryId,
             indicatif: indicatif,
+            currencie: currencie,
           ),
         );
         break;
@@ -1036,7 +1039,8 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
             item: item,
             userCountry: userCountry,
             countryId: countryId,
-            indicatif: indicatif,
+            indicatif: indicatif
+
           ),
         );
         break;
@@ -1048,6 +1052,7 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
             userCountry: userCountry,
             countryId: countryId,
             indicatif: indicatif,
+            currencie: currencie,
           ),
         );
         break;
@@ -1070,6 +1075,7 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
             userCountry: userCountry,
             countryId: countryId,
             indicatif: indicatif,
+            currencie: currencie,
           ),
         );
         break;
@@ -1084,19 +1090,19 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
           ),
         );
         break;
-      case 'Xbets':
+      // case 'Xbets':
 
-        Helper.nextPage(
-          context,
-          XbetTransaction(
-            item: item,
-            userCountry: userCountry,
-            countryId: countryId,
-            indicatif: indicatif,
-            onTap: () => Helper.nextPage(context, item['link']),
-          ),
-        );
-        break;
+      //   Helper.nextPage(
+      //     context,
+      //     XbetTransaction(
+      //       item: item,
+      //       userCountry: userCountry,
+      //       countryId: countryId,
+      //       indicatif: indicatif,
+      //       onTap: () => Helper.nextPage(context, item['link']),
+      //     ),
+      //   );
+      //   break;
     }
   }
 
@@ -1189,8 +1195,8 @@ class _TransfertOperatorPageState extends State<TransfertOperatorPage> {
         return Icons.account_balance_rounded;
       case 'Rechargement de carte':
         return Icons.credit_card_rounded;
-      case 'Xbets':
-        return Icons.casino_rounded;
+      // case 'Xbets':
+      //   return Icons.casino_rounded;
       default:
         return Icons.public_rounded;
     }

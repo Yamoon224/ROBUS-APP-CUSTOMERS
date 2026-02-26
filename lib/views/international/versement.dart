@@ -96,8 +96,7 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
         isReceived ? montantRecevoir.text : montantEnvoyer.text,
         country: cid.toString(),
       );
-
-
+      montantRecevoir.text = '${data['data']['amount_receive']}';
       frais1 = double.parse('${data['data']['amount_pay']}');
       commission = double.parse('${data['data']['amount_commission']}');
 
@@ -625,7 +624,7 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
           const SizedBox(height: 24),
 
           CustomPaymentButton(
-            onPressed:  _submitVersment,
+            onPressed: _submitVersment,
             label: 'Recharger maintenant',
             icon: Icons.payment,
           ),
@@ -1002,8 +1001,6 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
       ),
     );
   }
-
-  
 
   Widget _buildFeesDetails(CombineProvider combineProvider) {
     return Container(

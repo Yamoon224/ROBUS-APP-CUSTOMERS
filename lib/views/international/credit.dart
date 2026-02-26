@@ -21,11 +21,13 @@ class SendCreditOperatorPage extends StatefulWidget {
   final userCountry;
   final countryId;
   final indicatif;
+  final currencie;
 
   const SendCreditOperatorPage({
     super.key,
     required this.item,
     this.userCountry,
+    this.currencie,
     this.countryId,
     this.indicatif,
   });
@@ -45,6 +47,7 @@ class _SendCreditOperatorPageState extends State<SendCreditOperatorPage> {
   late List itemsPays;
   late String userCountry = 'Pays du destinataire';
   var indicatif;
+    var currencie;
   late int countryId;
 
   Future<void> search({isReceived = false}) async {
@@ -56,9 +59,9 @@ class _SendCreditOperatorPageState extends State<SendCreditOperatorPage> {
       frais = double.parse('${data['data']['amount_pay']}');
       commission = double.parse('${data['data']['amount_commission']}');
       if (!isReceived)
-        montantRecevoir.text = '${data['data']['amount_receive']}';
+        montantRecevoir.text = '${data['data']['amount_receive']} ${widget.currencie}';
       else
-        montant.text = '${data['data']['amount_receive']}';
+        montant.text = '${data['data']['amount_receive']} ${widget.currencie}';
       setState(() {});
     } else {
       frais = 0.0;
@@ -76,6 +79,7 @@ class _SendCreditOperatorPageState extends State<SendCreditOperatorPage> {
     );
     if (combineProvider.user['country'] == "Côte d'Ivoire") {
       final data = await _databaseHelper.getCountryWhenUserInCI();
+
       setState((() => itemsPays = data));
     } else {
       final data = await _databaseHelper.getCountryWhenUserNotInCI();
@@ -90,6 +94,7 @@ class _SendCreditOperatorPageState extends State<SendCreditOperatorPage> {
         if (element['name'] == choice) {
           indicatif = element['indecative'];
           countryId = element['id'];
+          currencie = element['currencie'];
         }
       }
     });
@@ -152,12 +157,14 @@ class _SendCreditOperatorPageState extends State<SendCreditOperatorPage> {
   void initState() {
     super.initState();
     getPays();
+      
     if (widget.userCountry != null &&
         widget.countryId != null &&
         widget.indicatif != null) {
       userCountry = widget.userCountry;
       countryId = widget.countryId;
       indicatif = widget.indicatif;
+      currencie = widget.currencie;
     }
   }
 
@@ -556,8 +563,8 @@ class _SendCreditOperatorPageState extends State<SendCreditOperatorPage> {
           const SizedBox(height: 12),
 
           CustomTextField(
-            controller: montantRecevoir,
-            label: 'Montant à recevoir',
+            controller: montantRecevoir ,
+            label: 'Montant à recevoir (${widget.currencie})',
             readOnly: true,
             keyboardType: Decimal().keyboardType,
             onChanged: (value) => value.isEmpty

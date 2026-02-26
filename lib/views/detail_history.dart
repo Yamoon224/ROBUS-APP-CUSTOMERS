@@ -301,23 +301,28 @@ class _DetailHistoryState extends State<DetailHistory> {
     final bool isWithdrawAuther = widget.item.choiseType == 'Retrait';
 
     final Color amountColor = isReceiver ? Colors.green : Colors.red;
+    final bool isWithdrawMessage =
+        widget.item.type == 'Retrait' &&
+        widget.item.walletReceiverEnvoi != null;
 
-    final String prefix = (widget.item.status == "ERROR" || widget.item.status == "error")
+    final String prefix =
+        (widget.item.status == "ERROR" || widget.item.status == "error")
         ? ''
-        : 
-      (  isReceiverDepot ||
-            widget.item.provider == "Paystack" ||
-            (widget.item.provider == "Push" && widget.item.choiseType == 2) ||
-            (widget.item.provider == "Djamo" && widget.item.choiseType == 2) ||
-            (widget.item.provider == "Tresort Money" &&
-                widget.item.choiseType == 2) ||
-            (widget.item.provider == "Orange" && isWithdraw) ||
-            (widget.item.provider == "Mtn" && isWithdraw) ||
-            (widget.item.provider == "Moov" && isWithdraw) ||
-            (widget.item.provider == "Push" && isWithdrawAuther) ||
-            (widget.item.provider == "Djamo" && isWithdrawAuther) ||
-            (widget.item.provider == "Tresort Money" && isWithdrawAuther) ||
-            (widget.item.provider == "1Xbet" && widget.item.type == 'Retrait 1Xbet'))
+        : (isReceiverDepot ||
+              widget.item.provider == "Paystack" ||
+              (widget.item.provider == "Push" && widget.item.choiseType == 2) ||
+              (widget.item.provider == "Djamo" &&
+                  widget.item.choiseType == 2) ||
+              (widget.item.provider == "Tresort Money" &&
+                  widget.item.choiseType == 2) ||
+              (widget.item.provider == "Orange" && isWithdraw) ||
+              (widget.item.provider == "Mtn" && isWithdraw) ||
+              (widget.item.provider == "Moov" && isWithdraw) ||
+              (widget.item.provider == "Push" && isWithdrawAuther) ||
+              (widget.item.provider == "Djamo" && isWithdrawAuther) ||
+              (widget.item.provider == "Tresort Money" && isWithdrawAuther) ||
+              (widget.item.provider == "1Xbet" &&
+                  widget.item.type == 'Retrait 1Xbet'))
         ? '+'
         : '-';
 
@@ -326,7 +331,9 @@ class _DetailHistoryState extends State<DetailHistory> {
     String title;
 
     // 🔹 TITRE
-    if (isWithdraw) {
+    if (isWithdrawMessage) {
+      title = 'Montant reçu';
+    } else if (isWithdraw) {
       title = 'Montant retiré';
     } else if (isReceiver) {
       title = 'Montant reçu';
@@ -340,10 +347,12 @@ class _DetailHistoryState extends State<DetailHistory> {
       subTitle = widget.item.description ?? '';
     } else if (isReceiver &&
         (widget.item.type == 'Transfert' ||
-            widget.item.type == 'Transfert international' ||
             widget.item.type == 'Depot' ||
             widget.item.type == 'Réequilibrage')) {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
+      subTitle = widget.item.descbodyription ?? '';
+    } else if (isReceiver && (widget.item.type == 'Transfert international')) {
+      amountText = '${widget.item.amountReceiver}';
       subTitle = widget.item.description ?? '';
     } else {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
@@ -418,7 +427,8 @@ class _DetailHistoryState extends State<DetailHistory> {
         widget.item.type == 'Retrait';
     final bool isReceiverDrawalUnder =
         widget.item.walletReceiverEnvoi == provider.wallet &&
-        widget.item.type == 'Retrait' &&  widget.item.type_received != null;
+        widget.item.type == 'Retrait' &&
+        widget.item.type_received != null;
     final bool isReceiverCustmerWallet =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type_received == 'Transfert';
@@ -428,8 +438,8 @@ class _DetailHistoryState extends State<DetailHistory> {
     final bool isReceiverNoCustmerWallet =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type_received != 'Transfert';
-       final bool isPaiementUnderWallet =
-          widget.item.walletReceiverEnvoi != provider.wallet &&
+    final bool isPaiementUnderWallet =
+        widget.item.walletReceiverEnvoi != provider.wallet &&
         widget.item.type_received == 'Paiement';
     final bool isReceiverDrawalCustmerWallet =
         widget.item.walletReceiverEnvoi == provider.wallet &&
@@ -437,6 +447,16 @@ class _DetailHistoryState extends State<DetailHistory> {
     final bool isReceiverNoDrawalCustmerWallet =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type_received != 'Depot';
+
+    // Provider type
+
+    int? providerTypeInt;
+    if (widget.item.provider_type is String) {
+      providerTypeInt = int.tryParse(widget.item.provider_type);
+    } else if (widget.item.provider_type is int) {
+      providerTypeInt = widget.item.provider_type;
+    }
+
     // Informations de base
     if (widget.item.type != 'COMMISSION') {
       details.add(_buildSectionHeader('Détails de la transaction'));
@@ -447,9 +467,14 @@ class _DetailHistoryState extends State<DetailHistory> {
             widget.item.walletReceiverTransfert == provider.wallet_id;
 
         final bool isWithdraw = widget.item.type == 'Retrait';
+        final bool isWithdrawMessage =
+            widget.item.type == 'Retrait' &&
+            widget.item.walletReceiverEnvoi != null;
 
         String title;
-        if (isWithdraw) {
+        if (isWithdrawMessage) {
+          title = 'Montant reçu';
+        } else if (isWithdraw) {
           title = 'Montant retiré';
         } else if (isIncoming) {
           title = 'Montant envoyé';
@@ -524,7 +549,8 @@ class _DetailHistoryState extends State<DetailHistory> {
       if (widget.item.solde != null &&
           widget.item.solde != '' &&
           isReceiverNoCustmerWallet &&
-          isReceiverNoDrawalCustmerWallet &&  !isReceiverDrawal &&
+          isReceiverNoDrawalCustmerWallet &&
+          !isReceiverDrawal &&
           widget.item.type != 'Réequilibrage') {
         details.add(
           _buildInfoCard(
@@ -597,7 +623,7 @@ class _DetailHistoryState extends State<DetailHistory> {
         );
       }
 
-       if (widget.item.solde != null &&
+      if (widget.item.solde != null &&
           widget.item.solde != '' &&
           widget.item.provider == 'Robus' &&
           isReceiverNoCustmerWallet &&
@@ -608,7 +634,7 @@ class _DetailHistoryState extends State<DetailHistory> {
         details.add(
           _buildInfoCard(
             title: 'Solde avant opération',
-            value:  widget.item.amount_solde_before_drawal,
+            value: widget.item.amount_solde_before_drawal,
             icon: Icons.account_balance_wallet,
             iconColor: CommonVariable.color,
           ),
@@ -616,20 +642,21 @@ class _DetailHistoryState extends State<DetailHistory> {
         details.add(
           _buildInfoCard(
             title: 'Solde après opération',
-            value:  widget.item.amountDrawal,
+            value: widget.item.amountDrawal,
             icon: Icons.account_balance_wallet,
             iconColor: CommonVariable.color,
           ),
         );
       }
 
-       if (widget.item.solde != null &&
+      if (widget.item.solde != null &&
           widget.item.solde != '' &&
-          widget.item.provider == 'Robus' && isPaiementUnderWallet) {
+          widget.item.provider == 'Robus' &&
+          isPaiementUnderWallet) {
         details.add(
           _buildInfoCard(
             title: 'Solde avant opération',
-            value:  widget.item.balance_before,
+            value: widget.item.balance_before,
             icon: Icons.account_balance_wallet,
             iconColor: CommonVariable.color,
           ),
@@ -637,14 +664,36 @@ class _DetailHistoryState extends State<DetailHistory> {
         details.add(
           _buildInfoCard(
             title: 'Solde après opération',
-            value:  widget.item.solde,
+            value: widget.item.solde,
             icon: Icons.account_balance_wallet,
             iconColor: CommonVariable.color,
           ),
         );
       }
 
-      
+      if (widget.item.solde != null &&
+          widget.item.provider != 'Robus' &&
+          widget.item.type == "Transfert international" &&
+          providerTypeInt != null &&
+          providerTypeInt >= 1 &&
+          providerTypeInt <= 13) {
+        details.add(
+          _buildInfoCard(
+            title: 'Solde avant opération',
+            value: widget.item.balance_before,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+        details.add(
+          _buildInfoCard(
+            title: 'Solde après opération',
+            value: widget.item.solde,
+            icon: Icons.account_balance_wallet,
+            iconColor: CommonVariable.color,
+          ),
+        );
+      }
 
       if (widget.item.solde != null &&
               widget.item.solde != '' &&
@@ -656,7 +705,8 @@ class _DetailHistoryState extends State<DetailHistory> {
           widget.item.type == "Djamo" ||
           widget.item.type == "Tresort Money" ||
           widget.item.type == "Achat UV par Wave" ||
-          (widget.item.type == "Transfert international" && widget.item.type_received == null ) ||
+          (widget.item.type == "Transfert international" &&
+              widget.item.type_received == null) ||
           widget.item.type == 'Virement') {
         details.add(
           _buildInfoCard(
@@ -990,7 +1040,7 @@ class _DetailHistoryState extends State<DetailHistory> {
         _addIfNotEmpty(
           info,
           'Operateur',
-          'Paystack',
+          'Robus',
           Icons.account_balance,
           iconColor: Colors.blue,
         );

@@ -25,11 +25,13 @@ class SendRechargementOperatorPage extends StatefulWidget {
   final userCountry;
   final countryId;
   final indicatif;
+  final currencie;
 
   const SendRechargementOperatorPage({
     super.key,
     required this.item,
     this.userCountry,
+    this.currencie,
     this.countryId,
     this.indicatif,
   });
@@ -71,9 +73,9 @@ class _SendRechargementOperatorPageState
       frais = double.parse('${data['data']['amount_pay']}');
       commission = double.parse('${data['data']['amount_commission']}');
       if (!isReceived)
-        montantRecevoir.text = '${data['data']['amount_receive']}';
+        montantRecevoir.text = '${data['data']['amount_receive']} ${widget.currencie}';
       else
-        montant.text = '${data['data']['amount_receive']}';
+        montant.text = '${data['data']['amount_receive']} ${widget.currencie}';
       setState(() {});
     } else {
       frais = 0.0;
@@ -228,7 +230,7 @@ class _SendRechargementOperatorPageState
           montantEnvoyer: null,
           providerEnvoiId: null,
           nameFacture: null,
-          rectoCommander: File(_image!.path),
+          rectoCommander: null,
           identifiantFacture: null,
           montantFacture: null,
           offreFacture: null,

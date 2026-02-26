@@ -25,6 +25,7 @@ class SendFactureOperatorPage extends StatefulWidget {
   final userCountry;
   final countryId;
   final indicatif;
+  final currencie;
 
   const SendFactureOperatorPage({
     super.key,
@@ -32,6 +33,7 @@ class SendFactureOperatorPage extends StatefulWidget {
     this.userCountry,
     this.countryId,
     this.indicatif,
+    this.currencie,
   });
 
   @override
@@ -59,6 +61,7 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
   late int countryId;
   int _groupValue = 0;
   int canalAmount = 0;
+  double canalAmountConversion = 0;
   bool _isCalculating = false;
   bool _hasAmountError = false;
   String _amountErrorText = '';
@@ -131,11 +134,16 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
             offerId != 0 ? offerId : montant.text,
           );
           frais = double.parse('${data['data']['amount_pay']}');
+          canalAmountConversion = double.parse(
+            '${data['data']['amount_conversion']}',
+          );
           commission = double.parse('${data['data']['amount_commission']}');
           if (!isReceived)
-            montantRecevoir.text = '${data['data']['amount_receive']}';
+            montantRecevoir.text =
+                '${data['data']['amount_receive']} ${widget.currencie}';
           else
-            montant.text = '${data['data']['amount_receive']}';
+            montant.text =
+                '${data['data']['amount_receive']} ${widget.currencie}';
           fraisNegatif = double.parse('${data['data']['amount_receive']}');
 
           if (fraisNegatif < 0) {
@@ -155,6 +163,9 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
           );
           frais = double.parse('${data['data']['amount_pay']}');
           commission = double.parse('${data['data']['amount_commission']}');
+          canalAmountConversion = double.parse(
+            '${data['data']['amount_conversion']}',
+          );
           if (!isReceived)
             montantRecevoir.text = '${data['data']['amount_receive']}';
           else
@@ -225,7 +236,9 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
           providerEnvoiId: null,
           nameFacture: nom.text,
           identifiantFacture: identifiant.text,
-          montantFacture: montant.text,
+          montantFacture: widget.item['name'] == 'CANAL'
+              ? canalAmountConversion
+              : montant.text,
           offreFacture: _groupValue,
           typeChoixFacture: selectedId,
           providerFactureId: widget.item['id'],
@@ -275,7 +288,9 @@ class _SendFactureOperatorPageState extends State<SendFactureOperatorPage> {
           providerEnvoiId: null,
           nameFacture: nom.text,
           identifiantFacture: identifiant.text,
-          montantFacture: canalAmount,
+          montantFacture: widget.item['name'] == 'CANAL'
+              ? canalAmountConversion
+              : montant.text,
           offreFacture: _groupValue,
           typeChoixFacture: selectedIdCanal,
           providerFactureId: widget.item['id'],

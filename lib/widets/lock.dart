@@ -175,19 +175,19 @@ class _LockState extends State<Lock> {
       // case 'Envoi':
       // return 'Transfert à ${widget.phoneEnvoyer ?? ""} le montant  ${widget.montantEnvoyer} ${combineProvider.currencie}';
       case 'Transfert Money':
-        return 'Transfert à ${widget.phoneTransfert ?? ""} montant  ${widget.montantEnvoyerTransfert} ${combineProvider.currencie}';
+        return 'Transfert du montant ${widget.montantEnvoyerTransfert} ${combineProvider.currencie} à ${widget.phoneTransfert ?? ""}';
       case 'Facture':
       case 'Transfert Facture':
-        return 'Facture ${widget.nameFacture ?? widget.identifiantFacture} - ${widget.montantFacture} ${combineProvider.currencie}';
+        return 'Facture ${widget.nameFacture ?? ""} identifiant :  ${widget.identifiantFacture ?? widget.identifiantFacture} - ${widget.montantFacture} ${combineProvider.currencie}';
       case 'Versement':
-      case 'Transfert Versement':
-        return 'Versement de ${widget.montantVirement} ${combineProvider.currencie}';
+      case 'Transfert Versement' || 'Versement inter':
+        return 'Versement de ${widget.montantVirement} ${combineProvider.currencie} sur le numéro ${widget.numeroCompteVirement}';
       case 'Rechargement':
       case 'Transfert Rechargement':
-        return 'Rechargement ${widget.nomRechargement} - ${widget.montantRechargement} ${combineProvider.currencie}';
+        return 'Rechargement de  ${widget.nomRechargement} numero ${widget.identifiantRechargement}  - ${widget.montantRechargement} ${combineProvider.currencie}';
       case 'Credit':
       case 'Transfert Credit':
-        return 'Rechargement crédit ${widget.montantCredit} ${combineProvider.currencie}';
+        return 'Rechargement crédit de ${widget.montantCredit} ${combineProvider.currencie} sur le numéro ${widget.phoneCredit}';
       case 'Retrait':
         return 'Retrait de ${widget.amountRetrait} ${combineProvider.currencie}';
       case 'Wave':
@@ -487,12 +487,13 @@ class _LockState extends State<Lock> {
           break;
 
         case 'Transfert Rechargement':
+
           data = await _databaseHelper.sendTransfertInternationalRechargement(
             widget.identifiantRechargement,
-            widget.montantEnvoyer,
+            widget.montantRechargement,
             widget.nomRechargement,
             widget.countryRechargementId,
-            widget.providerEnvoiId,
+            widget.providerRechargementId,
           );
           break;
 

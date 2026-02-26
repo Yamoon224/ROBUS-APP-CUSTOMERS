@@ -66,6 +66,7 @@ class FactureModel {
   late String guichet_code;
   late String num_authers;
   late String type_piece;
+  late String provider_type;
 
 
   FactureModel({
@@ -135,6 +136,7 @@ class FactureModel {
     this.guichet_code = '',
     this.num_authers = '',
     this.type_piece = '',
+    this.provider_type = '',
 
   });
 

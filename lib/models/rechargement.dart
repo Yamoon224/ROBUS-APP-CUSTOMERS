@@ -63,6 +63,7 @@ class RechargeModel {
   late String num_authers;
   late String type_piece;
   late String amountReceiver;
+  late String provider_type;
 
   RechargeModel({
     required this.id,
@@ -128,6 +129,7 @@ class RechargeModel {
     this.num_authers = '',
     this.type_piece = '',
     this.amountReceiver = '',
+    this.provider_type = '',
   });
 
   factory RechargeModel.fromJson(Map<String, dynamic> json) {

@@ -410,9 +410,9 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
                     return 'Le champ ne peut pas être vide!';
                   }
                   final montant = double.tryParse(value) ?? 0;
-                  if (montant < 100) {
-                    return 'Minimum 100 ${combineProvider.currencie}';
-                  }
+                  // if (montant < 100) {
+                  //   return 'Minimum 100 ${combineProvider.currencie}';
+                  // }
                   if (montant > 1000000) {
                     return 'Maximum 1,000,000 ${combineProvider.currencie}';
                   }

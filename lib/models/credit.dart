@@ -63,6 +63,7 @@ class CreditModel {
   late String num_authers;
   late String type_piece;
   late String amountReceiver;
+  late String provider_type;
 
 
   CreditModel({
@@ -128,7 +129,8 @@ class CreditModel {
     this.guichet_code = '',
     this.num_authers = '',
     this.type_piece = '',
-    this.amountReceiver = ''
+    this.amountReceiver = '',
+    this.provider_type = ''
 
   });
 
