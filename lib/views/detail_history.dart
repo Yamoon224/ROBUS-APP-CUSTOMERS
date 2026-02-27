@@ -926,7 +926,21 @@ class _DetailHistoryState extends State<DetailHistory> {
         _addIfNotEmpty(
           info,
           'Numéro de télephone',
-          widget.item.phone,
+          widget.item.phone ??  widget.item.phoneCredit,
+          Icons.phone,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Nom & Prénom',
+          widget.item.nameRechargement,
+          Icons.person,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Numéro de compte',
+          widget.item.numCarteRechargement,
           Icons.business,
         );
 
@@ -950,6 +964,20 @@ class _DetailHistoryState extends State<DetailHistory> {
           'Numéro pièce',
           widget.item.num_piece,
           Icons.confirmation_number,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Numéro bénéficiaire',
+          widget.item.phone_benef,
+          Icons.confirmation_number,
+        );
+
+        _addIfNotEmpty(
+          info,
+          'Nom & Prénom du bénéficiaire',
+          widget.item.name_benef,
+          Icons.person,
         );
 
         _addIfNotEmpty(
@@ -1014,10 +1042,10 @@ class _DetailHistoryState extends State<DetailHistory> {
         );
       }
 
-      if (widget.item.provider == "CANAL" ||
+      if ((widget.item.provider == "CANAL" ||
           widget.item.provider == "CIE" ||
           widget.item.provider == "1Xbet" ||
-          widget.item.provider == "SODECI") {
+          widget.item.provider == "SODECI") && widget.item.type != 'Transfert international') {
         _addIfNotEmpty(
           info,
           'Nom & Prénom',

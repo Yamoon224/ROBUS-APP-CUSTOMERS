@@ -194,7 +194,8 @@ class _LockState extends State<Lock> {
         return 'Transfert Wave ${widget.montantCredit} ${combineProvider.currencie}';
       case '1XBET':
         return '${widget.type} 1XBET - ${widget.amountGame} ${combineProvider.currencie}';
-
+ case 'Push Inter' || 'Djamo Inter':
+        return 'Rechargement de carte ${widget.type} sur ${widget.phoneEnvoyer} montant de  ${widget.montantEnvoyer} ${combineProvider.currencie}';
       case 'Bank send':
         return 'Bank send sur IBAN ${widget.numeroCompteVirement} montant de  ${widget.montantEnvoyer} ${combineProvider.currencie}';
       case 'Rechargement carte':
