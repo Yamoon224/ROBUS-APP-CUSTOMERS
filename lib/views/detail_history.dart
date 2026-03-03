@@ -292,6 +292,8 @@ class _DetailHistoryState extends State<DetailHistory> {
 
   Widget _buildAmountSection(CombineProvider provider) {
     final bool isReceiver = widget.item.walletReceiverEnvoi != provider.wallet;
+    final bool isBankSendReceiver =
+        widget.item.walletReceiverEnvoi != provider.wallet;
 
     final bool isReceiverDepot =
         widget.item.walletReceiverEnvoi == provider.wallet &&
@@ -341,8 +343,12 @@ class _DetailHistoryState extends State<DetailHistory> {
       title = 'Montant envoyé';
     }
 
+
     // 🔹 MONTANT
-    if (widget.item.type == 'Compense') {
+    if (widget.item.type == 'Bank Send' && widget.item.provider == "Bank send") {
+      amountText = '${widget.item.amountReceiver}';
+      subTitle = widget.item.description ?? '';
+    } else if (widget.item.type == 'Compense') {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
       subTitle = widget.item.description ?? '';
     } else if (isReceiver &&
@@ -354,7 +360,7 @@ class _DetailHistoryState extends State<DetailHistory> {
     } else if (isReceiver && (widget.item.type == 'Transfert international')) {
       amountText = '${widget.item.amountReceiver}';
       subTitle = widget.item.description ?? '';
-    } else {
+    }  else {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
       subTitle = widget.item.description ?? widget.item.type;
     }
@@ -926,7 +932,7 @@ class _DetailHistoryState extends State<DetailHistory> {
         _addIfNotEmpty(
           info,
           'Numéro de télephone',
-          widget.item.phone ??  widget.item.phoneCredit,
+          widget.item.phone ?? widget.item.phoneCredit,
           Icons.phone,
         );
 
@@ -1043,9 +1049,10 @@ class _DetailHistoryState extends State<DetailHistory> {
       }
 
       if ((widget.item.provider == "CANAL" ||
-          widget.item.provider == "CIE" ||
-          widget.item.provider == "1Xbet" ||
-          widget.item.provider == "SODECI") && widget.item.type != 'Transfert international') {
+              widget.item.provider == "CIE" ||
+              widget.item.provider == "1Xbet" ||
+              widget.item.provider == "SODECI") &&
+          widget.item.type != 'Transfert international') {
         _addIfNotEmpty(
           info,
           'Nom & Prénom',

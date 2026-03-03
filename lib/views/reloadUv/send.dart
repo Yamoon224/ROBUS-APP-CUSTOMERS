@@ -227,10 +227,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   }
 
   Future<void> _calculateStandardAmounts(double amount) async {
-    // Calcul standard avec frais fixes
     if (mounted) {
       setState(() {
-        _fees = amount * 0.015; // 1.5% de frais
+        _fees = amount * 0.015;
         _amountToReceive = amount - _fees;
         _paymentMethodInfo = 'Paiement standard';
         _isCalculating = false;

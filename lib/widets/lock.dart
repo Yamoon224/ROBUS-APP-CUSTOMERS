@@ -534,6 +534,25 @@ class _LockState extends State<Lock> {
           break;
 
         case 'Bank send':
+        print('=== DÉBUT TRANSACTION BANK SEND ===');
+  print('Type: Bank send');
+  print('Nom du widget: ${widget.name}');
+  print('Téléphone expéditeur: ${widget.phoneEnvoyer}');
+  print('Nom complet: ${widget.fullName}');
+  print('Téléphone virement: ${widget.phoneVirement}');
+  print('Numéro de compte virement: ${widget.numeroCompteVirement}');
+  print('Identifiant rechargement: ${widget.identifiantRechargement}');
+  print('Nom rechargement: ${widget.nomRechargement}');
+  print('Adresse commande: ${widget.addressCommander}');
+  print('Verso commande: ${widget.versoCommander}');
+  print('Country rechargement ID: ${widget.countryRechargementId}');
+  print('Numéro commande: ${widget.numeroCommander}');
+  print('Recto commande: ${widget.rectoCommander}');
+  print('Montant à envoyer: ${widget.montantEnvoyer}');
+  print('Provider envoi ID: ${widget.providerEnvoiId}');
+  print('Email commande: ${widget.emailCommander}');
+  print('Type choix facture: ${widget.typeChoixFacture}');
+  print('=== APPEL À LA BASE DE DONNÉES ===');
           data = await _databaseHelper.sendBankSend(
             widget.name,
             widget.phoneEnvoyer,

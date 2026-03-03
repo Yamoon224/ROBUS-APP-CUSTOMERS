@@ -162,8 +162,7 @@ Téléchargez Robus pour gérer vos finances facilement!
     if (!_formKey.currentState!.validate()) return;
 
     final amount = double.tryParse(_amountController.text) ?? 0;
-   
-
+  
     if (amount > 1000000) {
       Toast().errorToast(context, 'Le montant maximum est de 1,000,000 FCFA');
       return;
@@ -668,11 +667,8 @@ Téléchargez Robus pour gérer vos finances facilement!
                                                 value.isEmpty) {
                                               return 'Veuillez entrer un montant';
                                             }
-                                            final amount =
-                                                double.tryParse(value) ?? 0;
-                                            if (amount < 100) {
-                                              return 'Minimum 100 FCFA';
-                                            }
+                                            final amount =   double.tryParse(value) ?? 0;
+                          
                                             if (amount > 1000000) {
                                               return 'Maximum 1,000,000 FCFA';
                                             }
