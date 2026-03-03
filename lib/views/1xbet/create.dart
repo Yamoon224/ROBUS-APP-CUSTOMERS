@@ -95,12 +95,20 @@ class CreatedSubDistributorState extends State<Create1xbet> {
         isReceived ? montantRecevoir.text : amount.text,
       );
 
-      frais = double.parse('${data['data']['amount_pay']}');
+      if (data['success'] == true && data['data'] != null) {
+        frais = double.parse('${data['data']['amount_pay']}');
 
-      if (!isReceived) {
-        montantRecevoir.text = '${data['data']['amount_receive']}';
+        if (!isReceived) {
+          montantRecevoir.text = '${data['data']['amount_receive']}';
+        } else {
+          amount.text = '${data['data']['amount_receive']}';
+        }
       } else {
-        amount.text = '${data['data']['amount_receive']}';
+        frais1 = 0.0;
+        montantRecevoir.text = '';
+        _hasAmountError = true;
+        _amountErrorText = 'Erreur de connexion';
+        setState(() {});
       }
     } catch (e) {
       _hasAmountError = true;
@@ -733,7 +741,7 @@ class CreatedSubDistributorState extends State<Create1xbet> {
             children: [
               CustomTextField(
                 controller: montantRecevoir,
-                label: 'Montant à recevoir ${combineProvider.currencie}',
+                label: 'Montant à recevoir (FCFA)',
                 readOnly: true,
                 keyboardType: Decimal().keyboardType,
                 validator: (value) {

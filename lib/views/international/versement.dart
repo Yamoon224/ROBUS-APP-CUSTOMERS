@@ -84,35 +84,93 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
     }
   }
 
-  Future<void> searchForVersement({
-    isReceived = false,
-    String name = '',
-  }) async {
-    if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
-      final cid = selectedCountryId;
-      if (cid == null) return;
+ Future<void> searchForVersement({
+  isReceived = false,
+  String name = '',
+}) async {
+  if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
+    final cid = selectedCountryId;
+    if (cid == null) return;
+    
+    setState(() {
+      _isCalculating = true;
+      _hasAmountError = false;
+      _amountErrorText = '';
+    });
+    
+    try {
+
       final data = await _databaseHelper.search(
         isReceived ? 'received_inter_versment' : 'versment_inter',
         isReceived ? montantRecevoir.text : montantEnvoyer.text,
         country: cid.toString(),
       );
-      montantRecevoir.text = '${data['data']['amount_receive']}';
-      frais1 = double.parse('${data['data']['amount_pay']}');
-      commission = double.parse('${data['data']['amount_commission']}');
 
-      if (!isReceived)
-        montantRecevoir.text = '${data['data']['amount_receive']}';
-      else
-        montantEnvoyer.text = '${data['data']['amount_receive']}';
-      setState(() {});
-    } else {
+      if (data['success'] == true && data['data'] != null) {
+        final amountReceive = data['data']['amount_receive'];
+        
+        if (amountReceive is String && 
+            (amountReceive.contains('minimum') || 
+             amountReceive.contains('maximum') ||
+             amountReceive.contains('min') || 
+             amountReceive.contains('max'))) {
+          
+          setState(() {
+            _hasAmountError = true;
+            _amountErrorText = amountReceive;
+            montantRecevoir.text = '';
+            frais1 = 0.0;
+            commission = 0.0;
+            _isCalculating = false;
+          });
+          
+          // Afficher un toast avec le message d'erreur
+          Toast().errorToast(context, amountReceive);
+          return;
+        }
+        
+        // Sinon, traiter normalement
+        setState(() {
+          montantRecevoir.text = amountReceive.toString();
+          frais1 = double.parse('${data['data']['amount_pay']}');
+          commission = double.parse('${data['data']['amount_commission']}');
+          _hasAmountError = false;
+          _isCalculating = false;
+        });
+
+        if (!isReceived) {
+          montantRecevoir.text = amountReceive.toString();
+        } else {
+          montantEnvoyer.text = amountReceive.toString();
+        }
+      } else {
+        setState(() {
+          _hasAmountError = true;
+          _amountErrorText = 'Erreur de calcul du montant';
+          _isCalculating = false;
+        });
+      }
+    } catch (e) {
+      print('Erreur dans searchForVersement: $e');
+      setState(() {
+        _hasAmountError = true;
+        _amountErrorText = 'Une erreur est survenue';
+        _isCalculating = false;
+      });
+    }
+    
+    setState(() {});
+  } else {
+    setState(() {
       frais1 = 0.0;
       commission = 0.0;
       montantEnvoyer.text = '';
       montantRecevoir.text = '';
-      setState(() {});
-    }
+      _hasAmountError = false;
+      _isCalculating = false;
+    });
   }
+}
 
   Future<void> getPays() async {
     final combineProvider = Provider.of<CombineProvider>(

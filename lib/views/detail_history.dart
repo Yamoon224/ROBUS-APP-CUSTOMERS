@@ -159,7 +159,7 @@ class _DetailHistoryState extends State<DetailHistory> {
       );
     }
 
-    if (widget.item.status == 'SUCCESS') {
+    if (widget.item.status == 'SUCCESS' || widget.item.status == 'success') {
       return Container(
         width: size,
         height: size,
@@ -292,8 +292,6 @@ class _DetailHistoryState extends State<DetailHistory> {
 
   Widget _buildAmountSection(CombineProvider provider) {
     final bool isReceiver = widget.item.walletReceiverEnvoi != provider.wallet;
-    final bool isBankSendReceiver =
-        widget.item.walletReceiverEnvoi != provider.wallet;
 
     final bool isReceiverDepot =
         widget.item.walletReceiverEnvoi == provider.wallet &&
@@ -343,9 +341,9 @@ class _DetailHistoryState extends State<DetailHistory> {
       title = 'Montant envoyé';
     }
 
-
     // 🔹 MONTANT
-    if (widget.item.type == 'Bank Send' && widget.item.provider == "Bank send") {
+    if (widget.item.type == 'Bank Send' &&
+        widget.item.provider == "Bank send") {
       amountText = '${widget.item.amountReceiver}';
       subTitle = widget.item.description ?? '';
     } else if (widget.item.type == 'Compense') {
@@ -360,7 +358,7 @@ class _DetailHistoryState extends State<DetailHistory> {
     } else if (isReceiver && (widget.item.type == 'Transfert international')) {
       amountText = '${widget.item.amountReceiver}';
       subTitle = widget.item.description ?? '';
-    }  else {
+    } else {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
       subTitle = widget.item.description ?? widget.item.type;
     }
@@ -710,6 +708,7 @@ class _DetailHistoryState extends State<DetailHistory> {
           widget.item.type == "Push" ||
           widget.item.type == "Djamo" ||
           widget.item.type == "Tresort Money" ||
+          widget.item.type == "ACHAT D'UV" ||
           widget.item.type == "Achat UV par Wave" ||
           (widget.item.type == "Transfert international" &&
               widget.item.type_received == null) ||

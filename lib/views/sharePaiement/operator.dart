@@ -349,6 +349,7 @@ Téléchargez Robus pour gérer vos finances facilement!
     final size = MediaQuery.of(context).size;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final combineProvider = Provider.of<CombineProvider>(context);
 
     return Scaffold(
       appBar: const NavBar(back: true),
@@ -581,7 +582,7 @@ Téléchargez Robus pour gérer vos finances facilement!
                                       Row(
                                         children: [
                                           Text(
-                                            'Montant à recharger (FCFA)',
+                                            'Montant à recharger ${combineProvider.currencie}',
                                             style: TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w600,

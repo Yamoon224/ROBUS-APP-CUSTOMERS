@@ -53,15 +53,15 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     _initializePageData();
   }
 
-@override
-void dispose() {
-  _debounce?.cancel();
+  @override
+  void dispose() {
+    _debounce?.cancel();
     phone.dispose();
-  montant.dispose();
-  montantRecevoir.dispose();
-  
-  super.dispose();
-}
+    montant.dispose();
+    montantRecevoir.dispose();
+
+    super.dispose();
+  }
 
   Future<void> _initializePageData() async {
     if (!mounted) return;
@@ -90,31 +90,24 @@ void dispose() {
     }
   }
 
-
-
-
-void _selectContact() {
-  pickContact(
-    context: context,
-    onPhoneSelected: (number) {
-      setState(() {
-        phone.text = number;
-      });
-    },
-    onError: (message) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Colors.red,
-        ),
-      );
-    },
-    onLoading: (loading) {
-      setState(() => _isLoadingContact = loading);
-    },
-  );
-}
-
+  void _selectContact() {
+    pickContact(
+      context: context,
+      onPhoneSelected: (number) {
+        setState(() {
+          phone.text = number;
+        });
+      },
+      onError: (message) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message), backgroundColor: Colors.red),
+        );
+      },
+      onLoading: (loading) {
+        setState(() => _isLoadingContact = loading);
+      },
+    );
+  }
 
   Future<void> search({isReceived = false}) async {
     _debounce?.cancel();
@@ -132,16 +125,24 @@ void _selectContact() {
         isReceived ? montantRecevoir.text : montant.text,
       );
 
-      frais = double.parse('${data['data']['amount_pay']}');
-      frais1 = double.parse('${data['data']['amount_send']}');
+      if (data['success'] == true && data['data'] != null) {
+        frais = double.parse('${data['data']['amount_pay']}');
+        frais1 = double.parse('${data['data']['amount_send']}');
 
-      if (!isReceived) {
-        montantRecevoir.text = '${data['data']['amount_receive']}';
+        if (!isReceived) {
+          montantRecevoir.text = '${data['data']['amount_receive']}';
+        } else {
+          montant.text = '${data['data']['amount_receive']}';
+        }
+
+        _hasAmountError = false;
       } else {
-        montant.text = '${data['data']['amount_receive']}';
+        frais1 = 0.0;
+        montantRecevoir.text = '';
+        _hasAmountError = true;
+        _amountErrorText = 'Erreur de connexion';
+        setState(() {});
       }
-
-      _hasAmountError = false;
     } catch (e) {
       _hasAmountError = true;
       _amountErrorText = 'Erreur de connexion';
@@ -529,8 +530,6 @@ void _selectContact() {
       ),
     );
   }
-
-
 
   Widget _buildAmountField() {
     return Container(

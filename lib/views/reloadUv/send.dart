@@ -583,7 +583,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       // Vérifier la transaction avec le backend
       final verificationResult = await _databaseHelper
           .verifyPaystackTransaction(reference: _transactionReference!);
-
+ 
       if (verificationResult['status'] == 'success') {
         // Transaction vérifiée avec succès
         final transactionData = verificationResult['paystack_data'];
