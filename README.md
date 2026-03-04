@@ -94,6 +94,8 @@ If you have run out of energy or time for your project, put a note at the top of
 <!-- export LIBGL_DRI3_DISABLE=1
 ./genymotion -->
 
+<!-- password : XNF!j9xcwE@Ms2V -->
+
 
 <!-- token projet_2026 -->
 <!-- glpat-EEUjVk56cGyuIt3BuR6QhW86MQp1OjZjcGl4Cw.01.1212njgrc -->

@@ -61,6 +61,8 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
   String _amountErrorText = '';
   Timer? _debounce;
   int? get selectedCountryId => widget.countryId ?? _countryId;
+  Timer? _popupDebounce;
+  bool _shouldShowPopup = false;
 
   Future<void> search({isReceived = false}) async {
     if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
@@ -84,93 +86,101 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
     }
   }
 
- Future<void> searchForVersement({
-  isReceived = false,
-  String name = '',
-}) async {
-  if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
-    final cid = selectedCountryId;
-    if (cid == null) return;
-    
-    setState(() {
-      _isCalculating = true;
-      _hasAmountError = false;
-      _amountErrorText = '';
-    });
-    
-    try {
+  Future<void> searchForVersement({
+    isReceived = false,
+    String name = '',
+  }) async {
+    if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
+      final cid = selectedCountryId;
+      if (cid == null) return;
 
-      final data = await _databaseHelper.search(
-        isReceived ? 'received_inter_versment' : 'versment_inter',
-        isReceived ? montantRecevoir.text : montantEnvoyer.text,
-        country: cid.toString(),
-      );
+      setState(() {
+        _isCalculating = true;
+        _hasAmountError = false;
+        _amountErrorText = '';
+      });
 
-      if (data['success'] == true && data['data'] != null) {
-        final amountReceive = data['data']['amount_receive'];
-        
-        if (amountReceive is String && 
-            (amountReceive.contains('minimum') || 
-             amountReceive.contains('maximum') ||
-             amountReceive.contains('min') || 
-             amountReceive.contains('max'))) {
-          
+      try {
+        final data = await _databaseHelper.search(
+          isReceived ? 'received_inter_versment' : 'versment_inter',
+          isReceived ? montantRecevoir.text : montantEnvoyer.text,
+          country: cid.toString(),
+        );
+
+        if (data['success'] == true && data['data'] != null) {
+          final amountReceive = data['data']['amount_receive'];
+
+          if (amountReceive is String &&
+              (amountReceive.contains('minimum') ||
+                  amountReceive.contains('maximum') ||
+                  amountReceive.contains('min') ||
+                  amountReceive.contains('max'))) {
+            setState(() {
+              _hasAmountError = true;
+              _amountErrorText = amountReceive;
+              montantRecevoir.text = '';
+              frais1 = 0.0;
+              commission = 0.0;
+              _isCalculating = false;
+            });
+
+            // Afficher un toast avec le message d'erreur
+            _popupDebounce = Timer(const Duration(milliseconds: 1000), () {
+              if (mounted && _shouldShowPopup) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(amountReceive),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            });
+
+            return;
+          }
+
+          // Sinon, traiter normalement
           setState(() {
-            _hasAmountError = true;
-            _amountErrorText = amountReceive;
-            montantRecevoir.text = '';
-            frais1 = 0.0;
-            commission = 0.0;
+            montantRecevoir.text = amountReceive.toString();
+            frais1 = double.parse('${data['data']['amount_pay']}');
+            commission = double.parse('${data['data']['amount_commission']}');
+            _hasAmountError = false;
             _isCalculating = false;
           });
-          
-          // Afficher un toast avec le message d'erreur
-          Toast().errorToast(context, amountReceive);
-          return;
-        }
-        
-        // Sinon, traiter normalement
-        setState(() {
-          montantRecevoir.text = amountReceive.toString();
-          frais1 = double.parse('${data['data']['amount_pay']}');
-          commission = double.parse('${data['data']['amount_commission']}');
-          _hasAmountError = false;
-          _isCalculating = false;
-        });
 
-        if (!isReceived) {
-          montantRecevoir.text = amountReceive.toString();
+          if (!isReceived) {
+            montantRecevoir.text = amountReceive.toString();
+          } else {
+            montantEnvoyer.text = amountReceive.toString();
+          }
         } else {
-          montantEnvoyer.text = amountReceive.toString();
+          setState(() {
+            _hasAmountError = true;
+            _amountErrorText = 'Erreur de calcul du montant';
+            _isCalculating = false;
+          });
         }
-      } else {
+      } catch (e) {
+        print('Erreur dans searchForVersement: $e');
         setState(() {
           _hasAmountError = true;
-          _amountErrorText = 'Erreur de calcul du montant';
+          _amountErrorText = 'Une erreur est survenue';
           _isCalculating = false;
         });
       }
-    } catch (e) {
-      print('Erreur dans searchForVersement: $e');
+
+      setState(() {});
+    } else {
       setState(() {
-        _hasAmountError = true;
-        _amountErrorText = 'Une erreur est survenue';
+        frais1 = 0.0;
+        commission = 0.0;
+        montantEnvoyer.text = '';
+        montantRecevoir.text = '';
+        _hasAmountError = false;
         _isCalculating = false;
       });
     }
-    
-    setState(() {});
-  } else {
-    setState(() {
-      frais1 = 0.0;
-      commission = 0.0;
-      montantEnvoyer.text = '';
-      montantRecevoir.text = '';
-      _hasAmountError = false;
-      _isCalculating = false;
-    });
   }
-}
 
   Future<void> getPays() async {
     final combineProvider = Provider.of<CombineProvider>(
@@ -617,22 +627,19 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
             keyboardType: Decimal().keyboardType,
             isRequired: true,
             onChanged: (value) {
-              _debounce?.cancel();
-
               if (value.isEmpty) {
                 setState(() {
                   montantRecevoir.text = '';
-                  frais = 0.0;
-                  _isCalculating = false;
+                  frais1 = 0.0;
+                  commission = 0.0;
                   _hasAmountError = false;
+                  _shouldShowPopup = false;
+                  _popupDebounce?.cancel();
                 });
                 return;
               }
 
-              _debounce = Timer(const Duration(milliseconds: 500), () {
-                if (!mounted) return;
-                searchForVersement();
-              });
+              searchForVersement();
             },
             validator: (value) {
               if (value == null || value.isEmpty) {
@@ -682,8 +689,10 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
           const SizedBox(height: 24),
 
           CustomPaymentButton(
-            onPressed: _submitVersment,
-            label: 'Recharger maintenant',
+            onPressed: _hasAmountError ? null : _submitVersment,
+            label: _hasAmountError
+                ? 'Montant non valide'
+                : 'Recharger maintenant',
             icon: Icons.payment,
           ),
         ],
