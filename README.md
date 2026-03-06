@@ -96,11 +96,16 @@ If you have run out of energy or time for your project, put a note at the top of
 
 <!-- password : XNF!j9xcwE@Ms2V -->
 
-
 <!-- token projet_2026 -->
 <!-- glpat-EEUjVk56cGyuIt3BuR6QhW86MQp1OjZjcGl4Cw.01.1212njgrc -->
 
-
 https://gitlab.com/abdoulsdb/coach_academic.git
 
-git remote set-url origin https://abdoulsdb@gitlab.com/abdoulsdb/coach_academic.git
+git remote set-url origin https://abdoulsdb@gitlab.com/abdoulsdb/coach_academic.git 
+
+<!--ssh 4.253.14.18 -->
+
+<!-- Windseuf -->
+
+<!-- password:  szgqpWQyf*4EMRZ -->
+

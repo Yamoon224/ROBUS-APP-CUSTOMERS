@@ -90,6 +90,8 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
     isReceived = false,
     String name = '',
   }) async {
+    _debounce?.cancel();
+    _popupDebounce?.cancel();
     if (montantEnvoyer.text.isNotEmpty || montantRecevoir.text.isNotEmpty) {
       final cid = selectedCountryId;
       if (cid == null) return;
@@ -98,6 +100,7 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
         _isCalculating = true;
         _hasAmountError = false;
         _amountErrorText = '';
+        _shouldShowPopup = false;
       });
 
       try {
@@ -108,6 +111,8 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
         );
 
         if (data['success'] == true && data['data'] != null) {
+          frais1 = double.parse('${data['data']['amount_pay']}');
+
           final amountReceive = data['data']['amount_receive'];
 
           if (amountReceive is String &&
@@ -122,6 +127,7 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
               frais1 = 0.0;
               commission = 0.0;
               _isCalculating = false;
+              _shouldShowPopup = true;
             });
 
             // Afficher un toast avec le message d'erreur
@@ -146,6 +152,7 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
             commission = double.parse('${data['data']['amount_commission']}');
             _hasAmountError = false;
             _isCalculating = false;
+            _shouldShowPopup = false;
           });
 
           if (!isReceived) {
@@ -161,15 +168,12 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
           });
         }
       } catch (e) {
-        print('Erreur dans searchForVersement: $e');
         setState(() {
           _hasAmountError = true;
           _amountErrorText = 'Une erreur est survenue';
           _isCalculating = false;
         });
       }
-
-      setState(() {});
     } else {
       setState(() {
         frais1 = 0.0;
@@ -178,6 +182,7 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
         montantRecevoir.text = '';
         _hasAmountError = false;
         _isCalculating = false;
+        _shouldShowPopup = false;
       });
     }
   }
@@ -631,7 +636,6 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
                 setState(() {
                   montantRecevoir.text = '';
                   frais1 = 0.0;
-                  commission = 0.0;
                   _hasAmountError = false;
                   _shouldShowPopup = false;
                   _popupDebounce?.cancel();
@@ -657,6 +661,7 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
                 label: 'Montant à recevoir',
                 readOnly: true,
                 keyboardType: Decimal().keyboardType,
+
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Veuillez d\'abord saisir un montant';
@@ -667,19 +672,6 @@ class _SendVersementOperatorPageState extends State<SendVersementOperatorPage> {
                   return null;
                 },
               ),
-              if (_isCalculating)
-                Positioned(
-                  right: 16,
-                  top: 16,
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.purpleColor,
-                    ),
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: 24),
