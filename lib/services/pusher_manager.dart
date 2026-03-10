@@ -28,7 +28,7 @@ class PusherManager {
   PusherManager._internal();
 
   // Configuration avec VOS CLÉS - À METTRE À JOUR !
-  static const String pusherAppKey = '1b59c82b6a43f178073f'; // ← À REMPLACER
+  static const String pusherAppKey = '6def2bf59050804f7478'; // ← À REMPLACER
   static const String pusherAppCluster = 'eu';
 
   late PusherChannelsFlutter _pusher;
@@ -67,15 +67,15 @@ class PusherManager {
     'wallet-push-choose-created',
     'wallet-djamo-choose-created',
     'wallet-drawal-choose-created',
-    'updated_bank_send'
-    'update_wallet_bank_send'
-    'updated_djamo'
-    'update_wallet_djamo'
-    'updated_push'
-    'update_wallet_push'
-    'updated_tresort'
-    'update_wallet_tresort'
-    'updated_versment'
+    'updated_bank_send',
+    'update_wallet_bank_send',
+    'updated_djamo',
+    'update_wallet_djamo',
+    'updated_push',
+    'update_wallet_push',
+    'updated_tresort',
+    'update_wallet_tresort',
+    'updated_versment',
     'update_wallet_versment',
     'wallet-phone-created',
     'wallet-bank-created',
@@ -93,17 +93,15 @@ class PusherManager {
   ];
 
   final List<String> _privateChannels = [
-    'user', // Sera transformé en private-user.{userId}
+    'App.Models.Sid.SidUser', // Sera transformé en private-user.{userId}
   ];
-
-
 
   // Streams publics
   Stream<Map<String, dynamic>> get eventStream => _eventStreamController.stream;
   Stream<bool> get connectionStateStream => _connectionStateController.stream;
   Stream<String> get connectionLogStream => _connectionLogController.stream;
 
-  Future<void> initialize(BuildContext context) async {
+  Future<void> initialize(BuildContext? context) async {
     if (_isInitialized) {
       return;
     }
@@ -128,7 +126,7 @@ class PusherManager {
       await _pusher.init(
         apiKey: pusherAppKey,
         cluster: pusherAppCluster,
-        authEndpoint: '${baseUrl}/api/broadcasting/auth',
+        authEndpoint: '${baseUrl}/broadcasting/auth',
         authParams: {
           'headers': {
             'Accept': 'application/json',
@@ -137,7 +135,14 @@ class PusherManager {
           },
         },
         onConnectionStateChange: _handleConnectionStateChange,
-        onError: _handleError,
+        onError: (message, code, e) {
+          if (message.contains('403')) {
+            debugPrint(
+              '🔑 Problème de token - vérifiez votre authentification',
+            );
+          }
+          _handleError(message, code, e);
+        },
         onEvent: _handleEvent,
         onSubscriptionSucceeded: _handleSubscriptionSucceeded,
         onSubscriptionError: _handleSubscriptionError,
@@ -275,7 +280,16 @@ class PusherManager {
   }
 
   void _handleEvent(PusherEvent event) {
+    
     try {
+      if (event.eventName.startsWith('pusher:')) {
+        return;
+      }
+
+      if (event.channelName == null || event.channelName.isEmpty) {
+        return;
+      }
+
       // Vérifier si c'est un événement de heartbeart (ignorer)
       if (event.eventName.startsWith('pusher:') ||
           event.eventName.startsWith('pusher_internal:')) {
@@ -456,29 +470,6 @@ class PusherManager {
     }
   }
 
-  void _updateBalanceFromEvent(
-    Map<String, dynamic> data,
-    CombineProvider history,
-  ) {
-    try {
-      debugPrint('🔔 Notifications mises wallet amount');
-
-      debugPrint(data['amount_wallet']);
-
-      if (data['amount_wallet'] != null) {
-        final currentSolde = int.tryParse(history.solde.toString()) ?? 0;
-        final amount = int.tryParse(data['amount_wallet'].toString()) ?? 0;
-        final newSolde = currentSolde - amount;
-
-        if (newSolde >= 0) {
-          history.changeSolde(newSolde);
-        } else {}
-      }
-    } catch (e) {
-      debugPrint('❌ Erreur calcul solde: $e');
-    }
-  }
-
   void _handleUserEvent(Map<String, dynamic> data, CombineProvider provider) {
     try {
       if (data['notifications'] != null &&
@@ -498,7 +489,7 @@ class PusherManager {
   }
 
   void _handleSubscriptionSucceeded(String channelName, dynamic data) {
-    _log('✅ Abonnement réussi: $channelName');
+    // _log('✅ Abonnement réussi: $channelName');
   }
 
   void _handleSubscriptionError(String message, dynamic e) {

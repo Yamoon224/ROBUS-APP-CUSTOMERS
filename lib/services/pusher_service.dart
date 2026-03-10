@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
+import 'package:robus/config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
@@ -13,13 +14,14 @@ class PusherService {
   PusherService._internal();
 
   // VOS CLÉS - Configuration Laravel
-  static const String _appKey = '1b59c82b6a43f178073f';
+  static const String _appKey = '6def2bf59050804f7478';
   static const String _cluster = 'eu';
   
   late PusherChannelsFlutter _pusher;
   bool _isConnected = false;
   bool _isInitialized = false;
   bool _isConnecting = false;
+  String? _authToken;
   String? _socketId;
   Timer? _reconnectTimer;
   int _reconnectAttempts = 0;
@@ -52,11 +54,14 @@ class PusherService {
       await _pusher.init(
         apiKey: _appKey,
         cluster: _cluster,
-        
-        // IMPORTANT: Pas de authEndpoint pour canaux publics
-        // authEndpoint: 'https://votre-domaine.com/api/broadcasting/auth',
-        // authParams: {...},
-        
+        // authEndpoint: '${baseUrl}/broadcasting/auth',
+        // authParams: {
+        //   'headers': {
+        //     'Accept': 'application/json',
+        //     'Content-Type': 'application/json',
+        //     'Authorization': 'Bearer $_authToken',
+        //   },
+        // },
         onConnectionStateChange: _handleConnectionState,
         onError: _handleError,
         onEvent: _handleEvent,

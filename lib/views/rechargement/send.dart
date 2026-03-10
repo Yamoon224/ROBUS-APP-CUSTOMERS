@@ -48,47 +48,135 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
   Timer? _debounce;
   bool _isPageReady = false;
   bool _isLoadingData = false;
-  
-  Future<void> search({isReceived = false}) async {
-    _debounce?.cancel();
-    _isCalculating = false;
+  bool _isButtonDisabled = false;
+  String? _lastErrorMessage;
+  bool _isSearching = false;
+  Timer? _searchDebounceTimer;
 
-    _debounce = Timer(const Duration(milliseconds: 120), () {
-      if (mounted) {
-        setState(() => _isCalculating = true);
-      }
-    });
+  Future<void> search({bool isReceived = false}) async {
+    final montantValue = isReceived ? montantRecevoir.text : montant.text;
+
+    if (montantValue.isEmpty) {
+      _resetFields();
+      return;
+    }
+
+    // Éviter les recherches simultanées
+    if (_isSearching) return;
+
+    setState(() => _isSearching = true);
 
     try {
       final data = await _databaseHelper.search(
         isReceived ? 'received_rechargement' : 'rechargement',
-        isReceived ? montantRecevoir.text : montant.text,
-        providerId: widget.item['id'],
+        montantValue,
       );
 
-      frais = double.parse('${data['data']['amount_pay']}');
-      frais1 = double.parse('${data['data']['amount_send']}');
+      if (!mounted) return;
 
-      if (!isReceived) {
-        montantRecevoir.text = '${data['data']['amount_receive']}';
-      } else {
-        montant.text = '${data['data']['amount_receive']}';
+      // Vérifier le succès de la requête
+      if (data['success'] == false) {
+        _handleError(data['message']);
+        return;
       }
 
-      _hasAmountError = false;
+      // Vérifier que data['data'] existe
+      if (data['data'] == null) {
+        _handleError('Données invalides, vérifiez le montant saisi');
+        return;
+      }
+
+      final responseData = data['data'];
+
+      // Fonction utilitaire pour parser en toute sécurité
+      double parseAmount(dynamic value, {double defaultValue = 0.0}) {
+        if (value == null) return defaultValue;
+
+        String stringValue = value.toString().trim();
+
+        if (stringValue.isEmpty || stringValue.contains(RegExp(r'[a-zA-Z]'))) {
+          return defaultValue;
+        }
+
+        try {
+          return double.parse(stringValue);
+        } catch (e) {
+          return defaultValue;
+        }
+      }
+
+      setState(() {
+        // Parser en toute sécurité
+        frais = parseAmount(responseData['amount_pay']);
+        frais1 = parseAmount(responseData['amount_send']);
+
+        // Vérifier que les montants parsés sont > 0 pour activer le bouton
+        _isButtonDisabled = frais <= 0 || frais1 <= 0;
+
+        // Mettre à jour les champs de texte
+        if (!isReceived) {
+          String receiveValue =
+              responseData['amount_receive']?.toString() ?? '';
+          if (receiveValue.isNotEmpty &&
+              !receiveValue.contains(RegExp(r'[a-zA-Z]'))) {
+            montantRecevoir.text = receiveValue;
+          }
+        } else {
+          String sendValue = responseData['amount_receive']?.toString() ?? '';
+          if (sendValue.isNotEmpty &&
+              !sendValue.contains(RegExp(r'[a-zA-Z]'))) {
+            montant.text = sendValue;
+          }
+        }
+
+        // Réinitialiser le message d'erreur
+        _lastErrorMessage = null;
+      });
     } catch (e) {
-      _hasAmountError = true;
-      _amountErrorText = 'Erreur de connexion';
-    } finally {
-      _debounce?.cancel();
       if (mounted) {
-        setState(() {
-          _isCalculating = false;
-        });
+        _handleError('Erreur de traitement des données');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSearching = false);
       }
     }
   }
+  
 
+    void _resetFields() {
+    setState(() {
+      frais = 0.0;
+      frais1 = 0.0;
+      montant.text = '';
+      montantRecevoir.text = '';
+      _isButtonDisabled = true;
+      _lastErrorMessage = null;
+    });
+  }
+
+    void _handleError(String message) {
+    // Réinitialiser les frais
+    setState(() {
+      frais = 0.0;
+      frais1 = 0.0;
+    });
+
+    // Afficher le message seulement s'il est différent du dernier
+    if (_lastErrorMessage != message && mounted) {
+      _lastErrorMessage = message;
+      ScaffoldMessenger.of(context).clearSnackBars(); // Important : efface les anciens messages
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+  
   Future<void> searchForPush({isReceived = false, String name = ''}) async {
     _debounce?.cancel();
     _isCalculating = false;
@@ -445,7 +533,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     name = TextEditingController();
     montantRecevoir = TextEditingController();
     _initializePageData();
-
   }
 
   @override
@@ -456,10 +543,9 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     _debounce?.cancel();
     montantRecevoir.dispose();
     super.dispose();
-    
   }
 
-   Future<void> _initializePageData() async {
+  Future<void> _initializePageData() async {
     if (!mounted) return;
 
     setState(() {
@@ -492,7 +578,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-     if (!_isPageReady) {
+    if (!_isPageReady) {
       return Scaffold(
         appBar: const NavBar(back: true),
         backgroundColor: Colors.white,
@@ -911,7 +997,7 @@ Il doit contenir exactement 10 caractères.
 
           if (widget.item['name'] == 'Djamo') ...[
             CustomPaymentButton(
-              onPressed:  _submitDjamo,
+              onPressed: _submitDjamo,
               label: widget.item['name'] == 'Djamo'
                   ? 'Recharger Djamo'
                   : widget.item['name'] == 'Push'

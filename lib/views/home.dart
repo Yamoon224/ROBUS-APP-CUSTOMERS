@@ -309,7 +309,7 @@ class _HomePageState extends State<HomePage>
   ) {
     final hasImage = card['image'] != null && card['image'].isNotEmpty;
     final imageUrl = hasImage
-        ? 'http://api2.robus.africa/public/${card['image']}'
+        ? 'https://manager.robus.africa/public/${card['image']}'
         : null;
     final isUnread = card['read_at'] == null;
     final title = card['title'] ?? card['title'] ?? 'Notification';
@@ -1059,7 +1059,6 @@ class _HomePageState extends State<HomePage>
           });
         })
         .catchError((error) {
-          debugPrint('Erreur lors du chargement initial: $error');
           if (context.loaderOverlay.visible) {
             context.loaderOverlay.hide();
           }
@@ -1118,8 +1117,11 @@ class _HomePageState extends State<HomePage>
   }
 
   void _handlePusherEvent(Map<String, dynamic> event) {
-    final channel = event['channel'];
+    final String channel = event['channel'] ?? '';
+    final String eventName = event['event'] ?? ''; // Ajout du nom de l'event
     dynamic rawData = event['data'];
+
+    debugPrint('🏠 HOME_RECEIVE: Channel=$channel | Event=$eventName');
 
     Map<String, dynamic> data = {};
 
@@ -1147,12 +1149,18 @@ class _HomePageState extends State<HomePage>
 
     // Vérifier si c'est un événement système
     if (channel.startsWith('pusher:')) {
+      print('----------- erreur systeme channel----------');
       return;
     }
 
     // Traiter la notification
     if (_shouldShowNotification(channel)) {
+      debugPrint('🔔 SHOULD_SHOW: OK pour le canal $channel');
       _processPusherNotification(channel, data);
+    } else {
+      debugPrint(
+        '⚠️ SHOULD_SHOW: Ignoré (canal non listé dans importantChannels)',
+      );
     }
   }
 
@@ -1194,14 +1202,14 @@ class _HomePageState extends State<HomePage>
       'updated_transfers',
       'updated_inter',
       'updated_card',
-      'updated_djamo'
-          'update_wallet_djamo'
-          'updated_push'
-          'update_wallet_push'
-          'updated_tresort'
-          'update_wallet_tresort'
-          'updated_versment'
-          'update_wallet_versment',
+      'updated_djamo',
+      'update_wallet_djamo',
+      'updated_push',
+      'update_wallet_push',
+      'updated_tresort',
+      'update_wallet_tresort',
+      'updated_versment',
+      'update_wallet_versment',
 
       // Autres canaux
       'user-single',
@@ -1218,11 +1226,23 @@ class _HomePageState extends State<HomePage>
   }
 
   void _processPusherNotification(String channel, Map<String, dynamic> data) {
-    final userId = data['userId']?.toString();
     final combineProvider = Provider.of<CombineProvider>(
       context,
       listen: false,
     );
+
+    // 1. On cherche l'ID de plusieurs façons
+    final String? incomingUserId =
+        data['userId']?.toString() ?? data['user_id']?.toString();
+    final String? currentUserId = combineProvider.user?['id']?.toString();
+
+    // Si incomingUserId est null, c'est peut-être un événement global (public), on laisse passer.
+    if (incomingUserId != null && incomingUserId != currentUserId) {
+      return;
+    }
+
+    final userId = data['userId']?.toString();
+ 
 
     // Vérifier que c'est pour l'utilisateur courant
     if (userId != combineProvider.user?['id']?.toString()) {
@@ -1258,7 +1278,6 @@ class _HomePageState extends State<HomePage>
     });
   }
 
- 
   String _getNotificationTitle(String channel) {
     // 🔥 Version améliorée avec emojis et titres plus précis
     const Map<String, String> titleMap = {
@@ -1618,7 +1637,7 @@ class _HomePageState extends State<HomePage>
     return 'opération';
   }
 
-  Future<void> _playNotificationSound(String status , String type) async {
+  Future<void> _playNotificationSound(String status, String type) async {
     // Vibrations différentes selon l'importance
     HapticFeedback.heavyImpact();
 
@@ -1636,7 +1655,7 @@ class _HomePageState extends State<HomePage>
     await Future.delayed(const Duration(milliseconds: 100));
     final soundType = statusToSound[status] ?? 'info';
     final soundTypeNotification = type ?? 'info';
-    await NotificationService().playSound(soundType , soundTypeNotification);
+    await NotificationService().playSound(soundType, soundTypeNotification);
   }
 
   void _showTopNotification(
@@ -1651,7 +1670,7 @@ class _HomePageState extends State<HomePage>
     final typeNotification = nestedData?['type']?.toString() ?? '';
 
     // Effets sonores et haptiques
-    _playNotificationSound(status , typeNotification);
+    _playNotificationSound(status, typeNotification);
 
     // Créer l'overlay avec SafeArea
     _notificationOverlay = OverlayEntry(

@@ -1006,7 +1006,7 @@ class DatabaseHelper extends ChangeNotifier {
           : type == 'received_credit'
           ? "${apiUrl}user/search_phone_credit/$amount"
           : type == 'rechargement'
-          ? "${apiUrl}user/search_reload_card/$providerId/$amount"
+          ? "${apiUrl}user/search_reload_card/$amount"
           : type == 'received_rechargement'
           ? "${apiUrl}user/search_reload_card_received/$providerId/$amount"
           : type == 'inter-payment-canal'
@@ -2211,7 +2211,7 @@ class DatabaseHelper extends ChangeNotifier {
       await pusher.init(
         apiKey: '1b59c82b6a43f178073f',
         cluster: 'eu',
-        authEndpoint: 'https://robus.home.ci/api/broadcasting/auth',
+        authEndpoint: 'https://manager.robus.africa/broadcasting/auth',
         authParams: {
           'headers': {
             'Accept': 'application/json',

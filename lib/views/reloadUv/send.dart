@@ -76,9 +76,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     _combineProvider = Provider.of<CombineProvider>(context);
   }
 
-  // Calcul instantané avec debounce pour éviter les appels API excessifs
   void _onAmountChanged() {
-    // Annuler le timer précédent
     _debounceTimer?.cancel();
 
     if (_amountController.text.isEmpty) {
@@ -148,25 +146,22 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       );
 
       final data = res['data'];
-
       if (!mounted) return;
 
       setState(() {
         // Frais (number)
-        _fees = (data['amount_pay'] as num).toDouble();
-        _feesConversion = (data['amount_pay_cfa'] as num).toDouble();
-        
-        // Montant à recevoir (number)
-        _amountToReceive = (data['amount_send'] as num).toDouble();
-        _amountToReceiveConversion = (data['amount_send_cfa'] as num).toDouble();
-        _amountConversion = (data['amount_cfa'] as num).toDouble();
+      _fees = double.tryParse(data['amount_pay']?.toString() ?? '0') ?? 0;
+      _feesConversion = double.tryParse(data['amount_pay_cfa']?.toString() ?? '0') ?? 0;
+      _amountToReceive = double.tryParse(data['amount_send']?.toString() ?? '0') ?? 0;
+      _amountToReceiveConversion = double.tryParse(data['amount_send_cfa']?.toString() ?? '0') ?? 0;
+      _amountConversion = double.tryParse(data['amount_cfa']?.toString() ?? '0') ?? 0;
         // Message informatif (string)
         _paymentMethodInfo = data['amount_receive']?.toString() ?? '';
 
         _isCalculating = false;
       });
     } catch (e) {
-      debugPrint('Erreur Paystack: $e');
+       print('❌ Erreur: $e');
       _calculateDefaultPaystackFees(amount);
     }
   }
@@ -426,9 +421,13 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       await _databaseHelper.saveTransaction(transactionData);
 
       // 3. Initialiser le paiement Paystack
-      final email = _combineProvider.user['email'] ?? '';
+      final email =
+          _combineProvider.user['email'] ?? _combineProvider.user['phone'];
       if (email.isEmpty) {
-        Toast().errorToast(context, 'Email requis pour le paiement');
+        Toast().errorToast(
+          context,
+          'Email ou numero est requis pour le paiement',
+        );
         setState(() => _isProcessingPayment = false);
         return;
       }
@@ -446,6 +445,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         },
         callbackUrl: '${path}payment/callback',
       );
+
 
       if (paystackResult['status'] == true) {
         // 4. Ouvrir l'interface de paiement Paystack
@@ -583,7 +583,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
       // Vérifier la transaction avec le backend
       final verificationResult = await _databaseHelper
           .verifyPaystackTransaction(reference: _transactionReference!);
- 
+
       if (verificationResult['status'] == 'success') {
         // Transaction vérifiée avec succès
         final transactionData = verificationResult['paystack_data'];

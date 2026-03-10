@@ -91,21 +91,8 @@ For open source projects, say how it is licensed.
 
 ## Project status
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+
 <!-- export LIBGL_DRI3_DISABLE=1
 ./genymotion -->
 
-<!-- password : XNF!j9xcwE@Ms2V -->
-
-<!-- token projet_2026 -->
-<!-- glpat-EEUjVk56cGyuIt3BuR6QhW86MQp1OjZjcGl4Cw.01.1212njgrc -->
-
-https://gitlab.com/abdoulsdb/coach_academic.git
-
-git remote set-url origin https://abdoulsdb@gitlab.com/abdoulsdb/coach_academic.git 
-
-<!--ssh 4.253.14.18 -->
-
-<!-- Windseuf -->
-
-<!-- password:  szgqpWQyf*4EMRZ -->
 

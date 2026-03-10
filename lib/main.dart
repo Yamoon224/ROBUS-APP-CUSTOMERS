@@ -16,6 +16,7 @@ import 'package:robus/constant.dart';
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/providers/combine.dart';
 import 'package:robus/services/app_state_manager.dart';
+import 'package:robus/services/pusher_manager.dart';
 import 'package:robus/services/pusher_service.dart';
 import 'package:robus/settings/theme_provider.dart';
 
@@ -37,7 +38,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await PusherService().initialize();
+  await PusherManager().initialize(null);
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
