@@ -175,7 +175,7 @@ class _LockState extends State<Lock> {
       // case 'Envoi':
       // return 'Transfert à ${widget.phoneEnvoyer ?? ""} le montant  ${widget.montantEnvoyer} ${combineProvider.currencie}';
       case 'Transfert Money':
-        return 'Transfert du montant ${widget.montantEnvoyerTransfert} ${combineProvider.currencie} à ${widget.phoneTransfert ?? ""}';
+        return 'Transfert du montant ${widget.montantEnvoyerTransfert} ${combineProvider.currencie} à  ${widget.providerTransfertId == 99 ? widget.numberReceiver : widget.phoneTransfert ?? ""}';
       case 'Facture':
       case 'Transfert Facture':
         return 'Facture ${widget.nameFacture ?? ""} identifiant :  ${widget.identifiantFacture ?? widget.identifiantFacture} - ${widget.montantFacture} ${combineProvider.currencie}';

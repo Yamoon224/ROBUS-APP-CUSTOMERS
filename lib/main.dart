@@ -68,7 +68,6 @@ class MyApp extends StatelessWidget {
       overlayColor: Colors.black.withOpacity(0.4),
       overlayWidget: _buildLoaderOverlay(),
       child: MaterialApp(
-        showPerformanceOverlay: true,
         title: appTitle,
         debugShowCheckedModeBanner: false,
         theme: _buildAppTheme(),
