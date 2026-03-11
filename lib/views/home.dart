@@ -68,6 +68,7 @@ import 'package:audioplayers/audioplayers.dart';
 
 // 🔹 Déclaration du typedef en top-level, avant toute classe
 typedef HistoryParser = dynamic Function(dynamic);
+const Duration providerCacheDuration = Duration(minutes: 5);
 
 class HomePage extends StatefulWidget {
   static const routeName = '/home';
@@ -101,6 +102,13 @@ class _HomePageState extends State<HomePage>
   OverlayEntry? _notificationOverlay;
   bool _isShowingNotification = false;
   Timer? _notificationTimer;
+
+  DateTime _lastProviderUpdate = DateTime.now().subtract(
+    const Duration(minutes: 10),
+  );
+  bool _isLoadingProviders = false;
+  Timer? _periodicProviderRefreshTimer;
+
   // 🔄 Mappers
   final Map<String, HistoryParser> _historyMappers = {
     "Rechargement d'UV": (e) => UvModel.fromJson(e),
@@ -139,6 +147,7 @@ class _HomePageState extends State<HomePage>
   int page = 1;
   Set<int> _currentPageIds = {};
   List<dynamic> _currentPageItems = [];
+  final Map<String, List<Map<String, dynamic>>> _categorizedProviders = {};
 
   /// Parsing DateTime robuste (String ou DateTime)
   DateTime _parseDate(dynamic value) {
@@ -899,7 +908,7 @@ class _HomePageState extends State<HomePage>
     );
 
     try {
-      await Future.delayed(const Duration(milliseconds: 300));
+      // await Future.delayed(const Duration(milliseconds: 300));
 
       // 🔹 Charger les données non essentielles en parallèle
       await Future.wait([
@@ -909,6 +918,7 @@ class _HomePageState extends State<HomePage>
         combineService.getBlackCommission(context),
         combineService.getTransactionJournalier(context),
         combineService.getKYCFile(context),
+        getProvider(),
       ], eagerError: false);
 
       _buildInfoCardsFromNotifications();
@@ -956,82 +966,141 @@ class _HomePageState extends State<HomePage>
     });
   }
 
-  getProvider() async {
+  Future<void> getProvider({bool forceRefresh = false}) async {
+    // Vérifier le cache
+    if (!forceRefresh) {
+      final cacheAge = DateTime.now().difference(_lastProviderUpdate);
+      if (cacheAge < providerCacheDuration && menuItem.isNotEmpty) {
+        return;
+      }
+    }
+
+    // Éviter les appels multiples
+    if (_isLoadingProviders && !forceRefresh) {
+      return;
+    }
+
+    setState(() => _isLoadingProviders = true);
+
     try {
       final data = await _databaseHelper.getProvider();
 
-      setState(() {
-        final combineProvider = Provider.of<CombineProvider>(
-          context,
-          listen: false,
-        );
-        combineProvider.providerItems.clear();
-        menuItem.clear();
+      if (!mounted) return;
 
-        data.forEach((k, v) {
-          if (k != "Achat d'UV") {
-            try {
-              Widget? page;
-              String imagePath = '';
-
-              switch (k) {
-                case "Transfert national":
-                  page = _createEnvoiOperatorPage(v);
-                  imagePath = '${CommonVariable.imgRoute}share.png';
-                  break;
-                case "Factures":
-                  page = FactureOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}paid.png';
-                  break;
-                case "Transfert international":
-                  page = TransfertOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}transfert.png';
-                  break;
-                case "Versement bancaire":
-                  page = VersementOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}virement-bancaire.png';
-                  break;
-                case "Rechargement de carte":
-                case "Commande de carte":
-                case "Rechargement & commande de carte":
-                  page = RechargementOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}credit-card.png';
-                  break;
-                case "Crédit téléphonique":
-                  page = CreditOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}phone-call.png';
-                  break;
-                case "Retrait":
-                  page = DrawalOperatorPage(items: _toList(v));
-                  imagePath = '${CommonVariable.imgRoute}retrait.png';
-                  break;
-                case "Xbets":
-                  page = GameOperatorPage();
-                  imagePath = '${CommonVariable.imgRoute}exchange.png';
-                  break;
-                case "Achat UV":
-                  page = SendOperatorPage(item: {"name": "Paystack"});
-                  imagePath = '${CommonVariable.imgRoute}reload-uv.png';
-                  break;
-                default:
-                  debugPrint('Catégorie inconnue: $k');
-              }
-
-              if (page != null) {
-                menuItem.add({'title': k, 'image': imagePath, 'link': page});
-              }
-            } catch (e) {
-              debugPrint('Erreur traitement catégorie $k: $e');
-            }
-          }
-        });
-      });
-    } catch (e) {
-      debugPrint('Erreur dans getProvider: $e');
-    } finally {
-      if (_isRefreshing) {
-        setState(() => _isRefreshing = false);
+      if (data == null) {
+        if (mounted && forceRefresh) {
+          Toast().errorToast(context, 'Impossible de charger les services');
+        }
+        return;
       }
+
+      final tempMenuItems = <Map<String, dynamic>>[];
+      final tempCategorized = <String, List<Map<String, dynamic>>>{};
+
+      final futures = <Future>[];
+
+      await Future.forEach<MapEntry<String, dynamic>>(data.entries.toList(), (
+        entry,
+      ) async {
+        final k = entry.key;
+        final v = entry.value;
+
+        try {
+          Widget? page;
+          String imagePath = '';
+
+          // Mapping rapide
+          switch (k) {
+            case "Transfert national":
+              page = _createEnvoiOperatorPage(v);
+              imagePath = '${CommonVariable.imgRoute}share.png';
+              break;
+            case "Factures":
+              page = FactureOperatorPage(items: _toList(v));
+              imagePath = '${CommonVariable.imgRoute}paid.png';
+              break;
+            case "Transfert international":
+              page = TransfertOperatorPage(items: _toList(v));
+              imagePath = '${CommonVariable.imgRoute}transfert.png';
+              break;
+            case "Versement bancaire":
+              page = VersementOperatorPage(items: _toList(v));
+              imagePath = '${CommonVariable.imgRoute}virement-bancaire.png';
+              break;
+            case "Rechargement de carte":
+            case "Commande de carte":
+            case "Rechargement & commande de carte":
+              page = RechargementOperatorPage(items: _toList(v));
+              imagePath = '${CommonVariable.imgRoute}credit-card.png';
+              break;
+            case "Crédit téléphonique":
+              page = CreditOperatorPage(items: _toList(v));
+              imagePath = '${CommonVariable.imgRoute}phone-call.png';
+              break;
+            case "Retrait":
+              page = DrawalOperatorPage(items: _toList(v));
+              imagePath = '${CommonVariable.imgRoute}retrait.png';
+              break;
+            case "Xbets":
+              page = GameOperatorPage();
+              imagePath = '${CommonVariable.imgRoute}exchange.png';
+              break;
+            case "Achat UV":
+              page = SendOperatorPage(item: {"name": "Paystack"});
+              imagePath = '${CommonVariable.imgRoute}reload-uv.png';
+              break;
+          }
+
+          if (page != null) {
+            final menuItem = {
+              'title': k,
+              'image': imagePath,
+              'link': page,
+              'category': _getCategory(k),
+              'updatedAt': DateTime.now().toIso8601String(),
+            };
+            tempMenuItems.add(menuItem);
+
+            final category = _getCategory(k);
+            if (!tempCategorized.containsKey(category)) {
+              tempCategorized[category] = [];
+            }
+            tempCategorized[category]!.add(menuItem);
+          }
+        } catch (e) {
+          debugPrint('Erreur catégorie $k: $e');
+        }
+      });
+
+      if (mounted) {
+        setState(() {
+          menuItem = tempMenuItems;
+          _categorizedProviders.clear();
+          _categorizedProviders.addAll(tempCategorized);
+          _lastProviderUpdate = DateTime.now();
+        });
+      }
+    } catch (e) {
+      debugPrint('❌ Erreur getProvider: $e');
+      Toast().errorToast(context, 'Impossible de rafraîchir les services');
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingProviders = false);
+      }
+    }
+  }
+
+  String _getCategory(String title) {
+    if (title.contains('Transfert') || title.contains('Retrait')) {
+      return 'Transferts';
+    } else if (title.contains('Facture') || title.contains('Paiement')) {
+      return 'Paiements';
+    } else if (title.contains('Carte') || title.contains('Rechargement')) {
+      return 'Cartes';
+    } else if (title.contains('Crédit') || title.contains('Téléphonique')) {
+      return 'Télécom';
+    } else {
+      return 'Autres';
     }
   }
 
@@ -1087,7 +1156,6 @@ class _HomePageState extends State<HomePage>
 
       _startAutoReconnectTimer();
     } catch (e) {
-      debugPrint('❌ Erreur initialisation Pusher: $e');
       _schedulePusherReconnect();
     }
   }
@@ -1096,9 +1164,7 @@ class _HomePageState extends State<HomePage>
     // Reconnexion automatique toutes les 5 minutes si déconnecté
     _autoReconnectTimer = Timer.periodic(const Duration(minutes: 5), (timer) {
       if (!_isPusherConnected && !_isPusherConnecting) {
-        debugPrint('🔄 Reconnexion automatique périodique...');
         _pusherManager.connect().catchError((e) {
-          debugPrint('❌ Reconnexion automatique échouée: $e');
         });
       }
     });
@@ -1107,9 +1173,7 @@ class _HomePageState extends State<HomePage>
   void _schedulePusherReconnect() {
     Future.delayed(const Duration(seconds: 10), () {
       if (!_isPusherConnected) {
-        debugPrint('🔄 Reconnexion programmée...');
         _pusherManager.connect().catchError((e) {
-          debugPrint('❌ Reconnexion échouée: $e');
           _schedulePusherReconnect();
         });
       }
@@ -1120,8 +1184,6 @@ class _HomePageState extends State<HomePage>
     final String channel = event['channel'] ?? '';
     final String eventName = event['event'] ?? ''; // Ajout du nom de l'event
     dynamic rawData = event['data'];
-
-    debugPrint('🏠 HOME_RECEIVE: Channel=$channel | Event=$eventName');
 
     Map<String, dynamic> data = {};
 
@@ -1149,18 +1211,13 @@ class _HomePageState extends State<HomePage>
 
     // Vérifier si c'est un événement système
     if (channel.startsWith('pusher:')) {
-      print('----------- erreur systeme channel----------');
       return;
     }
 
     // Traiter la notification
     if (_shouldShowNotification(channel)) {
-      debugPrint('🔔 SHOULD_SHOW: OK pour le canal $channel');
       _processPusherNotification(channel, data);
     } else {
-      debugPrint(
-        '⚠️ SHOULD_SHOW: Ignoré (canal non listé dans importantChannels)',
-      );
     }
   }
 
@@ -1242,7 +1299,6 @@ class _HomePageState extends State<HomePage>
     }
 
     final userId = data['userId']?.toString();
- 
 
     // Vérifier que c'est pour l'utilisateur courant
     if (userId != combineProvider.user?['id']?.toString()) {
@@ -2575,33 +2631,42 @@ class _HomePageState extends State<HomePage>
                                   vertical: 15,
                                   horizontal: 1,
                                 ),
-                                child: GridView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  padding: EdgeInsets.zero,
-                                  gridDelegate:
-                                      SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: crossAxisCount,
-                                        crossAxisSpacing: spacing,
-                                        mainAxisSpacing: spacing,
-                                        childAspectRatio: childAspectRatio,
-                                      ),
-                                  itemCount: menuItem.length,
-                                  itemBuilder: (context, index) {
-                                    final item = menuItem[index];
-                                    final bool isActive =
-                                        combineProvider.user != null &&
-                                        combineProvider.user['is_active'] == 1;
+                                child: _isLoadingProviders && menuItem.isEmpty
+                                    ? _buildServiceSkeleton(
+                                        8,
+                                        gridWidth,
+                                      ) // ← AJOUTEZ CETTE LIGNE
+                                    : GridView.builder(
+                                        shrinkWrap: true,
+                                        physics:
+                                            const NeverScrollableScrollPhysics(),
+                                        padding: EdgeInsets.zero,
+                                        gridDelegate:
+                                            SliverGridDelegateWithFixedCrossAxisCount(
+                                              crossAxisCount: crossAxisCount,
+                                              crossAxisSpacing: spacing,
+                                              mainAxisSpacing: spacing,
+                                              childAspectRatio:
+                                                  childAspectRatio,
+                                            ),
+                                        itemCount: menuItem.length,
+                                        itemBuilder: (context, index) {
+                                          final item = menuItem[index];
+                                          final bool isActive =
+                                              combineProvider.user != null &&
+                                              combineProvider
+                                                      .user['is_active'] ==
+                                                  1;
 
-                                    return _buildServiceItem(
-                                      context: context,
-                                      index: index,
-                                      item: item,
-                                      isActive: isActive,
-                                      gridWidth: gridWidth,
-                                    );
-                                  },
-                                ),
+                                          return _buildServiceItem(
+                                            context: context,
+                                            index: index,
+                                            item: item,
+                                            isActive: isActive,
+                                            gridWidth: gridWidth,
+                                          );
+                                        },
+                                      ),
                               );
                             },
                           ),
@@ -3366,6 +3431,104 @@ class _HomePageState extends State<HomePage>
           ),
         ),
       ),
+    );
+  }
+}
+
+Widget _buildServiceSkeleton(int count, double gridWidth) {
+  return GridView.builder(
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 4,
+      crossAxisSpacing: 8,
+      mainAxisSpacing: 8,
+      childAspectRatio: 0.85,
+    ),
+    itemCount: count,
+    itemBuilder: (context, index) {
+      return _AnimatedSkeletonItem(gridWidth: gridWidth);
+    },
+  );
+}
+
+// Widget animé pour le skeleton
+class _AnimatedSkeletonItem extends StatefulWidget {
+  final double gridWidth;
+
+  const _AnimatedSkeletonItem({required this.gridWidth});
+
+  @override
+  State<_AnimatedSkeletonItem> createState() => _AnimatedSkeletonItemState();
+}
+
+class _AnimatedSkeletonItemState extends State<_AnimatedSkeletonItem>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+
+    _animation = Tween<double>(
+      begin: 0.3,
+      end: 0.8,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Container pour l'icône
+            Container(
+              width: widget.gridWidth * 0.65,
+              height: widget.gridWidth * 0.65,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200.withOpacity(_animation.value),
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // Container pour le texte
+            Container(
+              width: widget.gridWidth * 0.8,
+              height: 12,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200.withOpacity(_animation.value),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+
+            // Deuxième ligne de texte
+            const SizedBox(height: 4),
+            Container(
+              width: widget.gridWidth * 0.5,
+              height: 8,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200.withOpacity(_animation.value),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -897,6 +897,10 @@ class _SoldeState extends State<Solde> with SingleTickerProviderStateMixin {
 
     String myUrlQrCode = "$pathPublic${provider.qrCode ?? ''}";
 
+   print('🔍 URL du QR code: $myUrlQrCode');
+    print('📁 qrCode value: ${provider.qrCode}');
+    print('🌐 pathPublic: $pathPublic');
+
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,

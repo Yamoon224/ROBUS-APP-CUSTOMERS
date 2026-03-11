@@ -48,8 +48,8 @@ class _HistoryPageState extends State<HistoryPage> {
     firstPageKey: 1,
   );
   final TextEditingController _searchController = TextEditingController();
-  final _numberOfPostsPerRequest = 10;
-  final int _pageSize = 10;
+  final _numberOfPostsPerRequest = 5;
+  final int _pageSize = 3;
   DateTime _parseDate(dynamic value) {
     if (value == null) return DateTime.fromMillisecondsSinceEpoch(0);
     if (value is DateTime) return value;

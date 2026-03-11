@@ -1220,20 +1220,7 @@ void _selectContact() {
           ],
 
           if (widget.item['name'] == 'Remittance Money') ...[
-            const SizedBox(height: 15),
-            CustomTextField(
-              controller: nameReceiver,
-              keyboardType: TextInputType.text,
-              label: 'Nom et prénoms du bénéficiaire',
-              onChanged: (value) => _search(value),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Le champs ne peut pas être vide!';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
+           
             CustomTextField(
               controller: numberReceiver,
               keyboardType: TextInputType.text,
