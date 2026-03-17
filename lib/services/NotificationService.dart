@@ -19,10 +19,7 @@ class NotificationService {
   Future<void> playSound(String type, String soundTypeNotification) async {
     try {
       // Éviter les lectures simultanées
-      if (_isPlaying) {
-        print('🔊 Son déjà en cours de lecture');
-        return;
-      }
+     
 
       _isPlaying = true;
       print('🔊 Activation du son pour: $soundTypeNotification');

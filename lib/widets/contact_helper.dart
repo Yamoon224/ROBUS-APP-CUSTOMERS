@@ -55,3 +55,4 @@ Future<void> pickContact({
     if (onLoading != null) onLoading(false);
   }
 }
+

@@ -198,7 +198,7 @@ class _UpdatePinPageState extends State<UpdatePinPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  separator: const SizedBox(width: 10),
+                  // separator: const SizedBox(width: 10),
                   focusedPinTheme: PinTheme(
                     width: 60,
                     height: 60,

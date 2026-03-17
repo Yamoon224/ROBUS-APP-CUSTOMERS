@@ -1710,7 +1710,7 @@ class _HomePageState extends State<HomePage>
     // Petite pause
     await Future.delayed(const Duration(milliseconds: 100));
     final soundType = statusToSound[status] ?? 'info';
-    final soundTypeNotification = type ?? 'info';
+    final soundTypeNotification = type ;
     await NotificationService().playSound(soundType, soundTypeNotification);
   }
 

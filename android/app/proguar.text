@@ -1,0 +1,102 @@
+# ==========================================
+# RÈGLES DE BASE POUR FLUTTER
+# ==========================================
+
+# Garder toutes les classes Flutter
+-keep class io.flutter.app.** { *; }
+-keep class io.flutter.plugin.**  { *; }
+-keep class io.flutter.util.**  { *; }
+-keep class io.flutter.view.**  { *; }
+-keep class io.flutter.**  { *; }
+-keep class io.flutter.plugins.**  { *; }
+
+# Garder les classes Embedding
+-keep class io.flutter.embedding.** { *; }
+
+# ==========================================
+# PLAY CORE (MODULES DYNAMIQUES)
+# ==========================================
+
+# Solution 1: Garder tout le package play.core
+-keep class com.google.android.play.core.** { *; }
+-keep interface com.google.android.play.core.** { *; }
+
+# Solution 2: Plus spécifique (si vous voulez être plus précis)
+-dontwarn com.google.android.play.core.**
+-keep class com.google.android.play.core.splitcompat.** { *; }
+-keep class com.google.android.play.core.splitinstall.** { *; }
+-keep class com.google.android.play.core.tasks.** { *; }
+
+# ==========================================
+# ANDROIDX ET SUPPORT
+# ==========================================
+
+-keep class androidx.** { *; }
+-keep class android.support.** { *; }
+-keep interface androidx.** { *; }
+
+# ==========================================
+# VOS CLASSES MÉTIER
+# ==========================================
+
+# Remplacer par votre package
+-keep class com.votresite.robus.** { *; }  # ← ADAPTEZ CECI
+
+# Si vous utilisez des modèles JSON
+-keepclassmembers class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# ==========================================
+# RÈGLES POUR LES BIBLIOTHÈQUES COURANTES
+# ==========================================
+
+# Retrofit, OkHttp, Gson (si utilisés)
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class okhttp3.** { *; }
+-keep interface okhttp3.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**
+
+# ==========================================
+# RÈGLES POUR LA RÉFLEXION
+# ==========================================
+
+-keepattributes EnclosingMethod
+-keepattributes InnerClasses
+-keepattributes RuntimeVisibleAnnotations
+-keepattributes RuntimeVisibleParameterAnnotations
+-keepattributes RuntimeVisibleTypeAnnotations
+-keepattributes AnnotationDefault
+
+# ==========================================
+# RÈGLES DE LOG (optionnel)
+# ==========================================
+
+# Supprimer les logs en release (optimisation)
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+    public static int e(...);
+}
+
+# ==========================================
+# RÈGLES POUR LES PARCELABLES
+# ==========================================
+
+-keepclassmembers class * implements android.os.Parcelable {
+    public static final ** CREATOR;
+}
+
+# ==========================================
+# RÈGLES POUR LES ÉNUMÉRATIONS
+# ==========================================
+
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}

@@ -1,0 +1,96 @@
+import java.util.Properties
+import java.io.FileInputStream
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("dev.flutter.flutter-gradle-plugin")
+}
+
+android {
+    namespace = "com.carrementweb.robus"
+    compileSdk = 36
+    ndkVersion = "27.0.12077973"
+
+    defaultConfig {
+        applicationId = "com.carrementweb.robus"
+        minSdk = flutter.minSdkVersion
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+        multiDexEnabled = true
+    }
+
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties["keyAlias"] as String
+            keyPassword = keystoreProperties["keyPassword"] as String
+            storeFile = file(keystoreProperties["storeFile"] as String)
+            storePassword = keystoreProperties["storePassword"] as String
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            // 🔴 CORRECTION: Désactiver la minification en debug
+            isMinifyEnabled = false
+            // Optionnel: tu peux garder shrinkResources à false aussi
+            isShrinkResources = false
+            // Ajouter un suffixe pour identifier les builds debug
+            applicationIdSuffix = ".debug"
+        }
+
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            // ✅ Garder la minification pour la release
+            isMinifyEnabled = true
+            isShrinkResources = true  // 🔵 Activer aussi le shrink pour réduire la taille
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    // Déplacer packagingOptions en dehors de buildTypes
+    packagingOptions {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "META-INF/*.version"
+            excludes += "META-INF/*.properties"
+            // 🔵 Ajouter cette exclusion pour SLF4J
+            excludes += "META-INF/services/org.slf4j.impl.StaticLoggerBinder"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlin {
+        compilerOptions {
+            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        }
+    }
+}
+
+flutter {
+    source = "../.."
+}
+
+dependencies {
+    implementation("androidx.multidex:multidex:2.0.1")
+    
+    // 🔵 Ajouter SLF4J pour résoudre l'erreur
+    implementation("org.slf4j:slf4j-simple:2.0.9")
+    
+    // Alternative: si tu ne veux pas de logs SLF4J
+    // implementation("org.slf4j:slf4j-nop:2.0.9")
+}
