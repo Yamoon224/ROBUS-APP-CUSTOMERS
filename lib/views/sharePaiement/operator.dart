@@ -162,7 +162,8 @@ Téléchargez Robus pour gérer vos finances facilement!
     if (!_formKey.currentState!.validate()) return;
 
     final amount = double.tryParse(_amountController.text) ?? 0;
-  
+
+
     if (amount > 1000000) {
       Toast().errorToast(context, 'Le montant maximum est de 1,000,000 FCFA');
       return;
@@ -187,6 +188,7 @@ Téléchargez Robus pour gérer vos finances facilement!
         email: email,
         reference: _transactionReference!,
         metadata: {
+          'amount_normal': amount,
           'phone': _combineProvider.user['phone'],
           'operator': "Paystack",
           'type': 'operator_recharge',
@@ -629,7 +631,7 @@ Téléchargez Robus pour gérer vos finances facilement!
                                                 .digitsOnly,
                                           ],
                                           decoration: InputDecoration(
-                                            hintText: 'Entrez le montant',
+                                            hintText: 'Entrez le montant ',
                                             hintStyle: TextStyle(
                                               color: Colors.grey.shade500,
                                             ),
@@ -646,7 +648,7 @@ Téléchargez Robus pour gérer vos finances facilement!
                                               ),
                                               alignment: Alignment.centerLeft,
                                               child: Text(
-                                                'FCFA',
+                                                _combineProvider.currencie,
                                                 style: TextStyle(
                                                   color: colorScheme.primary,
                                                   fontWeight: FontWeight.w600,
@@ -668,8 +670,9 @@ Téléchargez Robus pour gérer vos finances facilement!
                                                 value.isEmpty) {
                                               return 'Veuillez entrer un montant';
                                             }
-                                            final amount =   double.tryParse(value) ?? 0;
-                          
+                                            final amount =
+                                                double.tryParse(value) ?? 0;
+
                                             if (amount > 1000000) {
                                               return 'Maximum 1,000,000 FCFA';
                                             }

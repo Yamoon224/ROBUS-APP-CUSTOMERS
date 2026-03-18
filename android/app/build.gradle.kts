@@ -22,9 +22,9 @@ android {
 
     defaultConfig {
         applicationId = "com.carrementweb.robus"
-        minSdk = flutter.minSdkVersion  // Android 6.0 minimum (couverture ~95% des appareils)
+        minSdk = flutter.minSdkVersion // Android 6.0 minimum (couverture ~95% des appareils)
         targetSdk = 36
-        versionCode = 17  // À incrémenter à chaque mise à jour
+        versionCode = 19  // À incrémenter à chaque mise à jour
         versionName = "1.0.0"  // Version sémantique
         multiDexEnabled = true
         

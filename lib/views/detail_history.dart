@@ -346,6 +346,9 @@ class _DetailHistoryState extends State<DetailHistory> {
         widget.item.provider == "Bank send") {
       amountText = '${widget.item.amountReceiver}';
       subTitle = widget.item.description ?? '';
+    }  else if (widget.item.provider == 'Compense') {
+      amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
+      subTitle = widget.item.description ?? '';
     } else if (widget.item.type == 'Compense') {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
       subTitle = widget.item.description ?? '';

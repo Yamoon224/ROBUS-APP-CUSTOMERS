@@ -150,18 +150,22 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
 
       setState(() {
         // Frais (number)
-      _fees = double.tryParse(data['amount_pay']?.toString() ?? '0') ?? 0;
-      _feesConversion = double.tryParse(data['amount_pay_cfa']?.toString() ?? '0') ?? 0;
-      _amountToReceive = double.tryParse(data['amount_send']?.toString() ?? '0') ?? 0;
-      _amountToReceiveConversion = double.tryParse(data['amount_send_cfa']?.toString() ?? '0') ?? 0;
-      _amountConversion = double.tryParse(data['amount_cfa']?.toString() ?? '0') ?? 0;
+        _fees = double.tryParse(data['amount_pay']?.toString() ?? '0') ?? 0;
+        _feesConversion =
+            double.tryParse(data['amount_pay_cfa']?.toString() ?? '0') ?? 0;
+        _amountToReceive =
+            double.tryParse(data['amount_send']?.toString() ?? '0') ?? 0;
+        _amountToReceiveConversion =
+            double.tryParse(data['amount_send_cfa']?.toString() ?? '0') ?? 0;
+        _amountConversion =
+            double.tryParse(data['amount_cfa']?.toString() ?? '0') ?? 0;
         // Message informatif (string)
         _paymentMethodInfo = data['amount_receive']?.toString() ?? '';
 
         _isCalculating = false;
       });
     } catch (e) {
-       print('❌ Erreur: $e');
+      print('❌ Erreur: $e');
       _calculateDefaultPaystackFees(amount);
     }
   }
@@ -390,13 +394,13 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     if (!confirm) return;
 
     if (widget.item['name'] == "Paystack") {
-      await _initiatePaystackPayment(_amountConversion);
+      await _initiatePaystackPayment(_amountConversion , amount);
     } else {
-      await _initiatePixelnnovPayment(_amountConversion);
+      await _initiatePixelnnovPayment(_amountConversion , amount);
     }
   }
 
-  Future<void> _initiatePaystackPayment(double amount) async {
+  Future<void> _initiatePaystackPayment(double amount , double amount_senders) async {
     setState(() => _isProcessingPayment = true);
 
     try {
@@ -432,11 +436,13 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         return;
       }
 
+
       final paystackResult = await _databaseHelper.initiatePaystackPayment(
         amount: amount,
         email: email,
         reference: _transactionReference!,
         metadata: {
+          'amount_normal': amount_senders,
           'phone': _combineProvider.user['phone'],
           'operator': widget.item['name'],
           'type': 'operator_recharge',
@@ -445,7 +451,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         },
         callbackUrl: '${path}payment/callback',
       );
-
 
       if (paystackResult['status'] == true) {
         // 4. Ouvrir l'interface de paiement Paystack
@@ -464,7 +469,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> _initiatePixelnnovPayment(double amount) async {
+  Future<void> _initiatePixelnnovPayment(double amount, double amount_senders) async {
     setState(() => _isProcessingPayment = true);
 
     try {
