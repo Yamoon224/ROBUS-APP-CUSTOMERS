@@ -13,6 +13,7 @@ class RechargeModel {
   late String dateCreated;
   late String dateTreatment;
   late String solde;
+  late String provider_type;
   // Command
   late String cardIdCommand;
   late String phoneCommand;
@@ -63,7 +64,12 @@ class RechargeModel {
   late String num_authers;
   late String type_piece;
   late String amountReceiver;
-  late String provider_type;
+  late String cost_conversion;
+  late String amount_conversion;
+  late String numberDecoder;
+  late String offer;
+  late String idInvoice;
+  late String numberContract;
 
   RechargeModel({
     required this.id,
@@ -129,7 +135,14 @@ class RechargeModel {
     this.num_authers = '',
     this.type_piece = '',
     this.amountReceiver = '',
+    this.cost_conversion = '',
+    this.amount_conversion = '',
     this.provider_type = '',
+    this.offer = '',
+    // Command
+    this.numberDecoder = '',
+    this.idInvoice = '',
+    this.numberContract = '',
   });
 
   factory RechargeModel.fromJson(Map<String, dynamic> json) {

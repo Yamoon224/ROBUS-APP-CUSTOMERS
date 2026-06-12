@@ -736,6 +736,7 @@ class _DetailHistoryState extends State<DetailHistory> {
           widget.item.type == "Djamo" ||
           widget.item.type == "Tresort Money" ||
           widget.item.type == "ACHAT D'UV" ||
+          widget.item.type == "Achat UV" ||
           widget.item.type == "Achat UV par Wave" ||
           (widget.item.type == "Transfert international" &&
               widget.item.type_received == null) ||

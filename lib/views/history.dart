@@ -49,7 +49,7 @@ class _HistoryPageState extends State<HistoryPage> {
   );
   final TextEditingController _searchController = TextEditingController();
   final _numberOfPostsPerRequest = 5;
-  final int _pageSize = 3;
+  final int _pageSize = 2;
   DateTime _parseDate(dynamic value) {
     if (value == null) return DateTime.fromMillisecondsSinceEpoch(0);
     if (value is DateTime) return value;
@@ -68,6 +68,8 @@ class _HistoryPageState extends State<HistoryPage> {
   final Set<String> _historyKeys = {}; // Clés uniques pour éviter les doublons
 
   String _historyKey(dynamic item) => '${item.type}_${item.id}';
+
+  // ── Filtre par date ───────────────────────────────────────
   String _selectedDate = 'Toutes les dates';
   DateTime? _selectedFilterDate;
   List<String> _dateFilterOptions = [
@@ -76,9 +78,31 @@ class _HistoryPageState extends State<HistoryPage> {
     'Cette semaine',
     'Ce mois',
   ];
+  final List<String> _customDates = [];
+
+  // ── Filtre par type de paiement ───────────────────────────
+  String _selectedType = 'Tous les types';
+
+  final List<String> _typeFilterOptions = [
+    'Tous les types',
+    'Paiement facture',
+    'Credit téléphonique',
+    'Virement',
+    'Rechargement de carte',
+    'Commande de carte',
+    'Transferts',
+    'Commission',
+    'Transfert international',
+    'Djamo',
+    'Bank Send',
+    'Push',
+    'Tresort Money',
+    'Depot 1Xbet',
+    'Retrait 1Xbet'
+  ];
+
   List<dynamic> _historiqueItems = [];
   bool _isRefreshing = false;
-  final List<String> _customDates = [];
 
   // 🔄 Mappers
   final Map<String, HistoryParser> _historyMappers = {
@@ -99,6 +123,31 @@ class _HistoryPageState extends State<HistoryPage> {
     "1xbet": (e) => xbetModel.fromJson(e),
     "Achat UV wave": (e) => SameModel.fromJson(e),
   };
+
+  String translateStatus(String? status) {
+    if (status == null) return 'Inconnu';
+
+    switch (status.toLowerCase()) {
+      case 'success':
+        return 'Réussi';
+      case 'failed':
+        return 'Échoué';
+      case 'error':
+        return 'Échoué';
+      case 'abandoned':
+        return 'Annulé';
+      case 'cancelled':
+        return 'Annulé';
+      case 'pending':
+        return 'En attente';
+      case 'PROCESSING':
+        return 'En cours';
+      case 'processing':
+        return 'En cours';
+      default:
+        return 'Inconnu';
+    }
+  }
 
   Future<void> _getHistories(int pageKey) async {
     try {
@@ -144,8 +193,9 @@ class _HistoryPageState extends State<HistoryPage> {
         }
       }
 
-      // Filtrer par date
+      // Filtrer par date puis par type de paiement
       List<dynamic> filteredItems = _applyDateFilter(newItems);
+      filteredItems = _applyTypeFilter(filteredItems);
 
       // Trier par date et type si besoin
       filteredItems.sort((a, b) {
@@ -187,31 +237,6 @@ class _HistoryPageState extends State<HistoryPage> {
     });
   }
 
-  String translateStatus(String? status) {
-    if (status == null) return 'Inconnu';
-
-    switch (status.toLowerCase()) {
-      case 'success':
-        return 'Réussi';
-      case 'failed':
-        return 'Échoué';
-      case 'error':
-        return 'Échoué';
-      case 'abandoned':
-        return 'Annulé';
-      case 'cancelled':
-        return 'Annulé';
-      case 'pending':
-        return 'En attente';
-      case 'PROCESSING':
-        return 'En cours';
-      case 'processing':
-        return 'En cours';
-      default:
-        return 'Inconnu';
-    }
-  }
-
   List<dynamic> _applyDateFilter(List<dynamic> items) {
     if (_selectedDate == 'Toutes les dates') return items;
 
@@ -251,6 +276,23 @@ class _HistoryPageState extends State<HistoryPage> {
       final itemDate = _parseDate(item.dateCreated);
       return itemDate.isAfter(start.subtract(const Duration(seconds: 1))) &&
           itemDate.isBefore(end);
+    }).toList();
+  }
+
+  // ── Filtre par type de paiement ───────────────────────────
+  List<dynamic> _applyTypeFilter(List<dynamic> items) {
+    if (_selectedType == 'Tous les types') return items;
+
+    return items.where((item) {
+      final itemType = (item.type ?? '').toString();
+
+      // Gère la double orthographe "international" / "internationnal"
+      if (_selectedType == 'Transfert international') {
+        return itemType == 'Transfert international' ||
+            itemType == 'Transfert internationnal';
+      }
+
+      return itemType == _selectedType;
     }).toList();
   }
 
@@ -300,6 +342,14 @@ class _HistoryPageState extends State<HistoryPage> {
     });
   }
 
+  // ── Handler du filtre par type ────────────────────────────
+  void _onTypeFilterChanged(String value) {
+    setState(() {
+      _selectedType = value;
+    });
+    _refreshData();
+  }
+
   Future<void> _refreshData() async {
     _currentPage = 1;
     _historiqueItems.clear();
@@ -320,7 +370,6 @@ class _HistoryPageState extends State<HistoryPage> {
       await Future.wait([
         combineService.getOffers(context),
         combineService.getNotifications(context),
-        combineService.getNotificationMessages(context),
         combineService.getBlackCommission(context),
         combineService.getTransactionJournalier(context),
         combineService.getStateJournalier(context),
@@ -383,6 +432,7 @@ class _HistoryPageState extends State<HistoryPage> {
       case 'PENDING':
       case 'EN ATTENTE':
         return const Color(0xFFF59E0B);
+      case 'PROCESSING':
       case 'EN COURS':
       case 'EN COURS DE TRAITEMENT':
         return const Color(0xFF3B82F6);
@@ -547,6 +597,8 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget _buildFilters(BuildContext context, ThemeData theme, bool isDarkMode) {
     // Combiner les options prédéfinies avec les dates personnalisées
     final allOptions = [..._dateFilterOptions, ..._customDates];
+    final hasActiveFilters =
+        _selectedDate != 'Toutes les dates' || _selectedType != 'Tous les types';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -556,110 +608,199 @@ class _HistoryPageState extends State<HistoryPage> {
           bottom: BorderSide(color: Colors.grey.withOpacity(0.1), width: 1),
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: isDarkMode
-                    ? const Color(0xFF2D2D2D)
-                    : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _selectedDate,
-                  isExpanded: true,
-                  icon: Icon(
-                    Icons.expand_more_rounded,
-                    color: theme.colorScheme.primary,
+          // Ligne 1 : Filtre de date + sélecteur de date personnalisée
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isDarkMode
+                        ? const Color(0xFF2D2D2D)
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  dropdownColor: isDarkMode
-                      ? const Color(0xFF2D2D2D)
-                      : Colors.white,
-                  items: allOptions.map((String value) {
-                    return DropdownMenuItem<String>(
-                      value: value,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          value,
-                          style: TextStyle(
-                            color: isDarkMode
-                                ? Colors.white
-                                : Colors.grey.shade800,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _selectedDate,
+                      isExpanded: true,
+                      icon: Icon(
+                        Icons.expand_more_rounded,
+                        color: theme.colorScheme.primary,
                       ),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      _onDateFilterChanged(value);
-                    }
-                  },
+                      dropdownColor: isDarkMode
+                          ? const Color(0xFF2D2D2D)
+                          : Colors.white,
+                      items: allOptions.map((String value) {
+                        return DropdownMenuItem<String>(
+                          value: value,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              value,
+                              style: TextStyle(
+                                color: isDarkMode
+                                    ? Colors.white
+                                    : Colors.grey.shade800,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          _onDateFilterChanged(value);
+                        }
+                      },
+                    ),
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 12),
+              InkWell(
+                onTap: () async {
+                  final pickedDate = await showDatePicker(
+                    context: context,
+                    locale: const Locale("fr", "FR"),
+                    initialDate: _selectedFilterDate ?? DateTime.now(),
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2100),
+                    builder: (context, child) {
+                      return Theme(
+                        data: isDarkMode
+                            ? ThemeData.dark().copyWith(
+                                colorScheme: ColorScheme.dark(
+                                  primary: theme.colorScheme.primary,
+                                  onPrimary: Colors.white,
+                                ),
+                              )
+                            : ThemeData.light().copyWith(
+                                colorScheme: ColorScheme.light(
+                                  primary: theme.colorScheme.primary,
+                                ),
+                              ),
+                        child: child!,
+                      );
+                    },
+                  );
+
+                  if (pickedDate != null) {
+                    final formattedDate =
+                        '${pickedDate.day}/${pickedDate.month}/${pickedDate.year}';
+                    _onDateFilterChanged(formattedDate);
+                  }
+                },
+                child: Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.colorScheme.primary.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    _selectedFilterDate != null
+                        ? Icons.calendar_month_rounded
+                        : Icons.calendar_today_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          InkWell(
-            onTap: () async {
-              final pickedDate = await showDatePicker(
-                context: context,
-                locale: const Locale("fr", "FR"),
-                initialDate: _selectedFilterDate ?? DateTime.now(),
-                firstDate: DateTime(2020),
-                lastDate: DateTime(2100),
-                builder: (context, child) {
-                  return Theme(
-                    data: isDarkMode
-                        ? ThemeData.dark().copyWith(
-                            colorScheme: ColorScheme.dark(
-                              primary: theme.colorScheme.primary,
-                              onPrimary: Colors.white,
-                            ),
-                          )
-                        : ThemeData.light().copyWith(
-                            colorScheme: ColorScheme.light(
-                              primary: theme.colorScheme.primary,
+
+          const SizedBox(height: 12),
+
+          // Ligne 2 : Filtre par type de paiement
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isDarkMode
+                        ? const Color(0xFF2D2D2D)
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _selectedType,
+                      isExpanded: true,
+                      icon: Icon(
+                        Icons.expand_more_rounded,
+                        color: theme.colorScheme.primary,
+                      ),
+                      dropdownColor: isDarkMode
+                          ? const Color(0xFF2D2D2D)
+                          : Colors.white,
+                      items: _typeFilterOptions.map((String value) {
+                        return DropdownMenuItem<String>(
+                          value: value,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              value,
+                              style: TextStyle(
+                                color: isDarkMode
+                                    ? Colors.white
+                                    : Colors.grey.shade800,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                    child: child!,
-                  );
-                },
-              );
-
-              if (pickedDate != null) {
-                final formattedDate =
-                    '${pickedDate.day}/${pickedDate.month}/${pickedDate.year}';
-                _onDateFilterChanged(formattedDate);
-              }
-            },
-            child: Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: theme.colorScheme.primary.withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          _onTypeFilterChanged(value);
+                        }
+                      },
+                    ),
                   ),
-                ],
+                ),
               ),
-              child: Icon(
-                _selectedFilterDate != null
-                    ? Icons.calendar_month_rounded
-                    : Icons.calendar_today_rounded,
-                color: Colors.white,
-                size: 22,
-              ),
-            ),
+              if (hasActiveFilters) ...[
+                const SizedBox(width: 12),
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _selectedDate = 'Toutes les dates';
+                      _selectedFilterDate = null;
+                      _selectedType = 'Tous les types';
+                    });
+                    _refreshData();
+                  },
+                  child: Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: isDarkMode
+                          ? const Color(0xFF2D2D2D)
+                          : const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.filter_alt_off_rounded,
+                      color: theme.colorScheme.primary,
+                      size: 22,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),
@@ -686,7 +827,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   context,
                   StatusDetail(
                     description: item.description,
-                    montant: '${item.amount}',
+                    montant: item.provider == "Paystack" ? '${item.amountReceiver}' : '${item.amount}',
                     status: item.status,
                   ),
                 )
@@ -832,7 +973,7 @@ class _HistoryPageState extends State<HistoryPage> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${item.amount ?? '0'} ${item.devise ?? ''}',
+                                 item.provider == "Paystack" ? '${item.amountReceiver ?? '0'} ${item.devise ?? ''}' : '${item.amount ?? '0'} ${item.devise ?? ''}',
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,

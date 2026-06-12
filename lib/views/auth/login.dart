@@ -2,6 +2,7 @@
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
 import 'package:local_auth/local_auth.dart';
@@ -137,9 +138,11 @@ class _LoginPageState extends State<LoginPage> {
             child: const Text('Plus tard'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
-              _authenticateWithBiometrics();
+              // Laisser Android terminer la fermeture du dialog avant d'afficher le prompt biométrique
+              await Future.delayed(const Duration(milliseconds: 400));
+              if (mounted) _authenticateWithBiometrics();
             },
             child: const Text('Utiliser'),
           ),
@@ -189,9 +192,8 @@ class _LoginPageState extends State<LoginPage> {
       final bool didAuthenticate = await _localAuth.authenticate(
         localizedReason:
             'Utilisez votre ${_getBiometricTypeName()} pour vous connecter',
-        // stickyAuth: true,         // Anciennement dans AuthenticationOptions
-        biometricOnly: true, // Anciennement dans AuthenticationOptions
-        // `useErrorDialogs` n'est plus un paramètre disponible dans cette version
+        biometricOnly: true,
+        persistAcrossBackgrounding: true,
       );
 
       if (didAuthenticate && mounted) {
@@ -218,6 +220,23 @@ class _LoginPageState extends State<LoginPage> {
         await _submit();
       } else if (mounted) {
         Toast().errorToast(context, 'Authentification échouée');
+      }
+    } on PlatformException catch (e) {
+      print('Erreur biométrique PlatformException: ${e.code} - ${e.message}');
+      if (mounted) {
+        if (e.code == 'uiUnavailable' || e.code == 'NotAvailable') {
+          Toast().errorToast(
+            context,
+            'Biométrie indisponible. Utilisez votre code secret.',
+          );
+        } else if (e.code == 'LockedOut' || e.code == 'PermanentlyLockedOut') {
+          Toast().errorToast(
+            context,
+            'Biométrie bloquée. Utilisez votre code secret.',
+          );
+        } else {
+          Toast().errorToast(context, 'Erreur biométrique. Réessayez.');
+        }
       }
     } on Exception catch (e) {
       print('Erreur authentification biométrique: $e');
