@@ -221,19 +221,23 @@ class _LoginPageState extends State<LoginPage> {
       } else if (mounted) {
         Toast().errorToast(context, 'Authentification échouée');
       }
-    } on PlatformException catch (e) {
-      print('Erreur biométrique PlatformException: ${e.code} - ${e.message}');
+    } on LocalAuthException catch (e) {
+      print('Erreur biométrique LocalAuthException: ${e.code} - ${e.description}');
       if (mounted) {
-        if (e.code == 'uiUnavailable' || e.code == 'NotAvailable') {
+        if (e.code == LocalAuthExceptionCode.uiUnavailable) {
           Toast().errorToast(
             context,
             'Biométrie indisponible. Utilisez votre code secret.',
           );
-        } else if (e.code == 'LockedOut' || e.code == 'PermanentlyLockedOut') {
+        } else if (e.code == LocalAuthExceptionCode.biometricLockout ||
+            e.code == LocalAuthExceptionCode.temporaryLockout) {
           Toast().errorToast(
             context,
             'Biométrie bloquée. Utilisez votre code secret.',
           );
+        } else if (e.code == LocalAuthExceptionCode.userCanceled ||
+            e.code == LocalAuthExceptionCode.systemCanceled) {
+          // L'utilisateur a annulé — pas besoin d'afficher une erreur
         } else {
           Toast().errorToast(context, 'Erreur biométrique. Réessayez.');
         }
