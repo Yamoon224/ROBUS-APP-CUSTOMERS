@@ -24,7 +24,7 @@ android {
         applicationId = "com.carrementweb.robus"
         minSdk = flutter.minSdkVersion // Android 6.0 minimum (couverture ~95% des appareils)
         targetSdk = 36
-        versionCode = 21  
+        versionCode = 22  
         versionName = "1.0.0" 
         multiDexEnabled = true
         

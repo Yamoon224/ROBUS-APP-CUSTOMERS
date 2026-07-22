@@ -1,12 +1,12 @@
 const appTitle = 'Robus';
-// const apiUrl = 'https://api2.robus.africa/api/v1/';
-// const path = 'https://api2.robus.africa';
+// const apiUrl = 'https://manager.robus.africa/api/v1/';
+// const path = 'https://manager.robus.africa';
 // const path = 'http://10.0.2.2:9800';
 
-const apiUrl = 'https://api2.robus.africa/api/v1/';
-const path = 'https://api2.robus.africa';
-const pathPublic = 'https://api2.robus.africa/public';
-const baseUrl = 'https://api2.robus.africa';
+const apiUrl = 'https://manager.robus.africa/api/v1/';
+const path = 'https://manager.robus.africa';
+const pathPublic = 'https://manager.robus.africa/public';
+const baseUrl = 'https://manager.robus.africa';
 
 // Pusher
 const pusherAppId = '1475349';

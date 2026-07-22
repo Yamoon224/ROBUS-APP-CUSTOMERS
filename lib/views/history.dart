@@ -48,33 +48,24 @@ class _HistoryPageState extends State<HistoryPage> {
     firstPageKey: 1,
   );
   final TextEditingController _searchController = TextEditingController();
-
-  // 🔧 getDashHistories(page, perPage) renvoie LES 16 CATÉGORIES À LA FOIS,
-  // avec page/perPage appliqués globalement à chaque catégorie en parallèle
-  // (pas de pagination indépendante par catégorie côté serveur). L'ancien
-  // _pageSize = 2 était beaucoup trop bas : après filtrage (date/type), il
-  // ne restait souvent presque rien à afficher pour une page donnée alors
-  // qu'il y avait des centaines/milliers d'items correspondants plus loin.
-  // On monte donc à 30 pour avoir une marge confortable.
-  static const int _pageSize = 30;
+  final _numberOfPostsPerRequest = 5;
+  final int _pageSize = 2;
+  DateTime _parseDate(dynamic value) {
+    if (value == null) return DateTime.fromMillisecondsSinceEpoch(0);
+    if (value is DateTime) return value;
+    if (value is String) {
+      try {
+        return DateTime.parse(value);
+      } catch (e) {
+        debugPrint('Erreur getHistories: $e');
+      }
+    }
+    return DateTime.fromMillisecondsSinceEpoch(0);
+  }
 
   final combineService = CombineService();
+  int _currentPage = 1;
   final Set<String> _historyKeys = {}; // Clés uniques pour éviter les doublons
-
-  // 🔑 Catégorie d'origine de chaque item (clé du mapper), utilisée pour le
-  // filtre par type — voir _applyTypeFilter. On ne peut pas se fier à
-  // item.type qui varie selon le provider/backend pour une même catégorie
-  // fonctionnelle (ex: "Depot", "Réequilibrage", "COMMISSION", "Commission
-  // sur Transactions", "Commission sur International"...).
-  final Map<String, String> _itemCategory = {};
-
-  // Suit, pour la page globale courante, si chaque catégorie a encore des
-  // données à charger. Dès que toutes les catégories actives (compte tenu
-  // du filtre par type) sont épuisées, on arrête la pagination — c'est ce
-  // qui corrige le bug de l'ancien _isLastPage (qui testait `is List` sur
-  // une structure qui est en réalité toujours une Map, et retournait donc
-  // `true` à tort dès la première page).
-  final Map<String, bool> _categoryExhausted = {};
 
   String _historyKey(dynamic item) => '${item.type}_${item.id}';
 
@@ -92,46 +83,23 @@ class _HistoryPageState extends State<HistoryPage> {
   // ── Filtre par type de paiement ───────────────────────────
   String _selectedType = 'Tous les types';
 
-  // Mapping clé-du-mapper → libellé affiché dans le filtre. Basé sur la clé
-  // de _historyMappers (stable, sous notre contrôle), pas sur item.type.
-  static const Map<String, String> _categoryToFilterLabel = {
-    "Rechargement d'UV": 'Rechargement UV',
-    "Transactions": 'Transactions (dépôts/retraits)',
-    "Tresort Money": 'Tresort Money',
-    "Push": 'Push',
-    "Djamo": 'Djamo',
-    "Paiements": 'Paiement facture',
-    "Transfers inter": 'Transfert international',
-    "Versements": 'Versement',
-    "Virements": 'Virement',
-    "Bank send": 'Bank Send',
-    "Rechargement de carte": 'Rechargement de carte',
-    "Credit telephoniques": 'Credit téléphonique',
-    "Commande de carte": 'Commande de carte',
-    "Commission remonté": 'Commission',
-    "1xbet": '1xbet (dépôt/retrait)',
-    "Achat UV wave": 'Achat UV Wave',
-  };
-
-  List<String> get _typeFilterOptions => [
-        'Tous les types',
-        ..._categoryToFilterLabel.values,
-      ];
-
-  // Catégories à considérer pour savoir si on a atteint la fin de la
-  // pagination. Avec "Tous les types", toutes comptent. Avec un type
-  // précis sélectionné, seule la catégorie correspondante compte — les
-  // autres catégories peuvent être épuisées ou non, peu importe : on ne
-  // s'arrête que quand celle qui nous intéresse n'a plus rien.
-  List<String> get _relevantCategories {
-    if (_selectedType == 'Tous les types') {
-      return _historyMappers.keys.toList();
-    }
-    return _categoryToFilterLabel.entries
-        .where((e) => e.value == _selectedType)
-        .map((e) => e.key)
-        .toList();
-  }
+  final List<String> _typeFilterOptions = [
+    'Tous les types',
+    'Paiement facture',
+    'Credit téléphonique',
+    'Virement',
+    'Rechargement de carte',
+    'Commande de carte',
+    'Transferts',
+    'Commission',
+    'Transfert international',
+    'Djamo',
+    'Bank Send',
+    'Push',
+    'Tresort Money',
+    'Depot 1Xbet',
+    'Retrait 1Xbet'
+  ];
 
   List<dynamic> _historiqueItems = [];
   bool _isRefreshing = false;
@@ -155,19 +123,6 @@ class _HistoryPageState extends State<HistoryPage> {
     "1xbet": (e) => xbetModel.fromJson(e),
     "Achat UV wave": (e) => SameModel.fromJson(e),
   };
-
-  DateTime _parseDate(dynamic value) {
-    if (value == null) return DateTime.fromMillisecondsSinceEpoch(0);
-    if (value is DateTime) return value;
-    if (value is String) {
-      try {
-        return DateTime.parse(value);
-      } catch (e) {
-        debugPrint('Erreur getHistories: $e');
-      }
-    }
-    return DateTime.fromMillisecondsSinceEpoch(0);
-  }
 
   String translateStatus(String? status) {
     if (status == null) return 'Inconnu';
@@ -194,36 +149,6 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
-  // ── Détecte, pour CHAQUE catégorie de la réponse, si elle est épuisée
-  // (page courante >= last_page, ou liste reçue plus courte que demandé). ─
-  void _updateExhaustionState(Map<String, dynamic> data, int pageKey) {
-    for (final category in _historyMappers.keys) {
-      final raw = data[category];
-      int? lastPage;
-      int receivedLength = 0;
-
-      if (raw is List) {
-        receivedLength = raw.length;
-      } else if (raw is Map) {
-        final list = raw['data'];
-        if (list is List) receivedLength = list.length;
-        final pagination = raw['pagination'];
-        if (pagination is Map && pagination['last_page'] != null) {
-          lastPage = pagination['last_page'] as int;
-        }
-      }
-
-      final reachedLastPage = lastPage != null && pageKey >= lastPage;
-      final shortPage = receivedLength < _pageSize;
-
-      if (reachedLastPage || (lastPage == null && shortPage)) {
-        _categoryExhausted[category] = true;
-      } else {
-        _categoryExhausted[category] = false;
-      }
-    }
-  }
-
   Future<void> _getHistories(int pageKey) async {
     try {
       final data = await _databaseHelper.getDashHistories(
@@ -235,9 +160,10 @@ class _HistoryPageState extends State<HistoryPage> {
 
       final List<dynamic> newItems = [];
 
+      bool isLastPage = true;
+
       for (final entry in _historyMappers.entries) {
-        final category = entry.key;
-        final raw = data[category];
+        final raw = data[entry.key];
         List rawList = [];
 
         if (raw == null) continue;
@@ -248,6 +174,11 @@ class _HistoryPageState extends State<HistoryPage> {
             raw.containsKey('data') &&
             raw['data'] is List) {
           rawList = raw['data'];
+
+          final pagination = raw['pagination'];
+          if (pagination is Map && pagination.containsKey('last_page')) {
+            isLastPage = (pageKey + 1) >= pagination['last_page'];
+          }
         } else {
           continue;
         }
@@ -257,47 +188,37 @@ class _HistoryPageState extends State<HistoryPage> {
           final key = _historyKey(item);
 
           if (_historyKeys.add(key)) {
-            _itemCategory[key] = category;
             newItems.add(item);
           }
         }
       }
 
-      // Met à jour, pour chaque catégorie, si elle est épuisée à cette
-      // page — utilisé ensuite pour savoir si on doit proposer une page
-      // suivante ou arrêter la pagination.
-      _updateExhaustionState(data, pageKey);
-
       // Filtrer par date puis par type de paiement
       List<dynamic> filteredItems = _applyDateFilter(newItems);
       filteredItems = _applyTypeFilter(filteredItems);
 
-      // Trier par date
+      // Trier par date et type si besoin
       filteredItems.sort((a, b) {
-        return _parseDate(b.dateCreated).compareTo(_parseDate(a.dateCreated));
+        final dateCompare = _parseDate(
+          b.dateCreated,
+        ).compareTo(_parseDate(a.dateCreated));
+        if (dateCompare != 0) return dateCompare;
+        return 0;
       });
 
       if (pageKey == 1) {
         _historiqueItems.clear();
+        _historyKeys.clear();
         _historiqueItems.addAll(filteredItems);
-      } else {
-        _historiqueItems.addAll(filteredItems);
-      }
-
-      // 🔑 On ne s'arrête que lorsque TOUTES les catégories pertinentes
-      // (selon le filtre par type actif) sont épuisées. C'est la
-      // correction du bug : l'ancien _isLastPage testait `is List` sur une
-      // structure qui est toujours une Map ici, donc renvoyait `true` à
-      // tort dès la première page et coupait la pagination prématurément,
-      // même quand il restait des centaines d'items à charger.
-      final relevant = _relevantCategories;
-      final allExhausted =
-          relevant.every((cat) => _categoryExhausted[cat] ?? false);
-
-      if (allExhausted) {
-        _pagingController.appendLastPage(filteredItems);
-      } else {
         _pagingController.appendPage(filteredItems, pageKey + 1);
+      } else {
+        _historiqueItems.addAll(filteredItems);
+        final isLastPage = _isLastPage(data);
+        if (isLastPage) {
+          _pagingController.appendLastPage(filteredItems);
+        } else {
+          _pagingController.appendPage(filteredItems, pageKey + 1);
+        }
       }
     } catch (e) {
       debugPrint('Erreur lors du chargement des historiques: $e');
@@ -305,6 +226,15 @@ class _HistoryPageState extends State<HistoryPage> {
     } finally {
       if (_isRefreshing) setState(() => _isRefreshing = false);
     }
+  }
+
+  bool _isLastPage(Map<String, dynamic> data) {
+    return data.entries.every((entry) {
+      if (entry.value is List) {
+        return (entry.value as List).length < _numberOfPostsPerRequest;
+      }
+      return true;
+    });
   }
 
   List<dynamic> _applyDateFilter(List<dynamic> items) {
@@ -349,32 +279,30 @@ class _HistoryPageState extends State<HistoryPage> {
     }).toList();
   }
 
-  // Compare le libellé sélectionné à la CATÉGORIE de l'item (via
-  // _itemCategory), pas à item.type.
+  // ── Filtre par type de paiement ───────────────────────────
   List<dynamic> _applyTypeFilter(List<dynamic> items) {
     if (_selectedType == 'Tous les types') return items;
 
     return items.where((item) {
-      final key = _historyKey(item);
-      final category = _itemCategory[key];
-      if (category == null) return false;
+      final itemType = (item.type ?? '').toString();
 
-      final label = _categoryToFilterLabel[category];
-      return label == _selectedType;
+      // Gère la double orthographe "international" / "internationnal"
+      if (_selectedType == 'Transfert international') {
+        return itemType == 'Transfert international' ||
+            itemType == 'Transfert internationnal';
+      }
+
+      return itemType == _selectedType;
     }).toList();
-  }
-
-  void _resetPaginationState() {
-    _historyKeys.clear();
-    _itemCategory.clear();
-    _categoryExhausted.clear();
   }
 
   void _onDateFilterChanged(String value) {
     setState(() {
       _selectedDate = value;
 
+      // Si c'est une date personnalisée (format DD/MM/YYYY)
       if (value.contains('/')) {
+        // Essayer de parser la date
         try {
           final parts = value.split('/');
           if (parts.length == 3) {
@@ -383,6 +311,7 @@ class _HistoryPageState extends State<HistoryPage> {
             final year = int.parse(parts[2]);
             _selectedFilterDate = DateTime(year, month, day);
 
+            // Ajouter à la liste des dates personnalisées si ce n'est pas déjà fait
             if (!_customDates.contains(value)) {
               _customDates.add(value);
             }
@@ -391,6 +320,7 @@ class _HistoryPageState extends State<HistoryPage> {
           _selectedFilterDate = null;
         }
       } else {
+        // Pour les options prédéfinies
         switch (value) {
           case "Aujourd'hui":
             _selectedFilterDate = DateTime.now();
@@ -412,6 +342,7 @@ class _HistoryPageState extends State<HistoryPage> {
     });
   }
 
+  // ── Handler du filtre par type ────────────────────────────
   void _onTypeFilterChanged(String value) {
     setState(() {
       _selectedType = value;
@@ -420,9 +351,7 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Future<void> _refreshData() async {
-    // Changer de filtre invalide tout ce qui a été chargé/déduit
-    // précédemment : on réinitialise systématiquement.
-    _resetPaginationState();
+    _currentPage = 1;
     _historiqueItems.clear();
     _pagingController.refresh();
     unawaited(_loadBackgroundData());
@@ -437,15 +366,17 @@ class _HistoryPageState extends State<HistoryPage> {
     try {
       await Future.delayed(const Duration(milliseconds: 300));
 
+      // 🔹 Charger les données non essentielles en parallèle
       await Future.wait([
-        // combineService.getOffers(context),
-        // combineService.getNotifications(context),
+        combineService.getOffers(context),
+        combineService.getNotifications(context),
         combineService.getBlackCommission(context),
         combineService.getTransactionJournalier(context),
         combineService.getStateJournalier(context),
         combineService.getTransactionMonth(context),
       ], eagerError: false);
 
+      // 🔹 Charger uniquement le dashboard pour infos wallet / user
       final dashboardData = await _databaseHelper.getDashboard(context);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         setState(() {
@@ -543,8 +474,13 @@ class _HistoryPageState extends State<HistoryPage> {
       body: SafeArea(
         child: Column(
           children: [
+            // Header avec recherche
             _buildHeader(context, theme, isDarkMode),
+
+            // Filtres
             _buildFilters(context, theme, isDarkMode),
+
+            // Liste des transactions
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
@@ -595,6 +531,7 @@ class _HistoryPageState extends State<HistoryPage> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
         color: theme.colorScheme.primary,
+
         boxShadow: [
           BoxShadow(
             color: theme.colorScheme.primary.withOpacity(0.3),
@@ -658,6 +595,7 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _buildFilters(BuildContext context, ThemeData theme, bool isDarkMode) {
+    // Combiner les options prédéfinies avec les dates personnalisées
     final allOptions = [..._dateFilterOptions, ..._customDates];
     final hasActiveFilters =
         _selectedDate != 'Toutes les dates' || _selectedType != 'Tous les types';
@@ -673,6 +611,7 @@ class _HistoryPageState extends State<HistoryPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Ligne 1 : Filtre de date + sélecteur de date personnalisée
           Row(
             children: [
               Expanded(
@@ -783,6 +722,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
           const SizedBox(height: 12),
 
+          // Ligne 2 : Filtre par type de paiement
           Row(
             children: [
               Expanded(
@@ -910,6 +850,7 @@ class _HistoryPageState extends State<HistoryPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                // Icon avec badge de statut
                 Stack(
                   children: [
                     Container(
@@ -954,6 +895,8 @@ class _HistoryPageState extends State<HistoryPage> {
                   ],
                 ),
                 const SizedBox(width: 16),
+
+                // Détails de la transaction
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
