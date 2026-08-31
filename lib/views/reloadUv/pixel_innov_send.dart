@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/db/databaseHelper.dart';
+import 'package:robus/helpers/pixel_confirm_helper.dart';
 import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/home.dart';
@@ -26,6 +27,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _destinationController = TextEditingController();
+  final TextEditingController _otpController = TextEditingController();
 
   bool _isLoading = false;
   bool _isCalculating = false;
@@ -34,11 +36,20 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
 
   int get _serviceId => widget.service['service_id'] as int;
 
+  PixelConfirmInfo? get _confirmInfo => PixelConfirmHelper.getInfo(
+        widget.service['provider']?.toString(),
+        widget.service['country_iso2']?.toString(),
+        operationType: widget.service['operation_type']?.toString(),
+      );
+
+  bool get _requiresOtp => _confirmInfo?.requiresAppOtp ?? false;
+
   @override
   void dispose() {
     _debounce?.cancel();
     _amountController.dispose();
     _destinationController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
@@ -96,23 +107,25 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
         pixelServiceId: _serviceId,
         amount: amount,
         destination: destination,
+        omOtp: _requiresOtp ? _otpController.text.trim() : null,
       );
 
       if (result['status'] == true) {
+        final msg = result['message']?.toString().trim() ?? '';
         await _showResultDialog(
-          message: result['message']?.toString() ?? 'Transaction initiée avec succès',
+          message: msg.isNotEmpty ? msg : 'Transaction initiée avec succès',
           smsLink: result['sms_link']?.toString(),
           fees: (result['fees'] as num?)?.toDouble(),
           amountReceived: (result['amount_received'] as num?)?.toDouble(),
           provider: provider,
         );
       } else {
-        Toast().errorToast(
-          context,
-          result['message']?.toString() ??
-              result['errors']?.toString() ??
-              "Erreur lors de l'initialisation",
-        );
+        final errMsg = (result['message']?.toString().trim() ?? '').isNotEmpty
+            ? result['message'].toString()
+            : (result['errors']?.toString().trim() ?? '').isNotEmpty
+                ? result['errors'].toString()
+                : "Erreur lors de l'initialisation";
+        Toast().errorToast(context, errMsg);
       }
     } catch (e) {
       Toast().errorToast(context, 'Erreur: ${e.toString()}');
@@ -196,6 +209,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
   }) async {
     final currencie =
         Provider.of<CombineProvider>(context, listen: false).currencie;
+    final countryIso2 = widget.service['country_iso2']?.toString();
 
     await showDialog(
       context: context,
@@ -298,6 +312,20 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                 ),
               ),
             ],
+            // Bandeau confirmation USSD/OTP/QR selon opérateur + pays
+            Builder(builder: (_) {
+              final banner = PixelConfirmHelper.buildResultBanner(
+                  widget.service['provider']?.toString(),
+                  countryIso2,
+                  ctx,
+                  operationType: widget.service['operation_type']?.toString());
+              return banner is SizedBox
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: banner,
+                    );
+            }),
           ],
         ),
         actions: [
@@ -616,6 +644,53 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                         _calcPreview(currencie),
                       ],
 
+
+                      // Bandeau confirmation selon opérateur + pays
+                      Builder(builder: (_) {
+                        final provider =
+                            widget.service['provider']?.toString();
+                        final iso2 =
+                            widget.service['country_iso2']?.toString();
+                        final banner = PixelConfirmHelper.buildFormBanner(
+                            provider, iso2, context,
+                            operationType: widget.service['operation_type']?.toString());
+                        return banner is SizedBox
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 16),
+                                child: banner,
+                              );
+                      }),
+
+                      // Champ OTP — uniquement si le service l'exige (ussdOtp)
+                      if (_requiresOtp) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          'Code OTP (${_confirmInfo?.ussdCode ?? ''}) :',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.onSurface.withValues(alpha: 0.8),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _otpController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          decoration: _inputDecor(
+                            hint: 'Code reçu après composition du USSD',
+                            icon: Icons.lock_outline,
+                            colorScheme: colorScheme,
+                          ),
+                          validator: (v) {
+                            if (_requiresOtp && (v == null || v.trim().isEmpty)) {
+                              return 'Veuillez saisir le code OTP';
+                            }
+                            return null;
+                          },
+                        ),
+                      ],
 
                       const SizedBox(height: 28),
 

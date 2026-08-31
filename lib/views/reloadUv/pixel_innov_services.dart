@@ -38,6 +38,7 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
                 'image': s['image']?.toString() ?? '',
                 'service_id': s['service_id'],
                 'operation_type': s['operation_type'],
+                'country_iso2': s['country_iso2']?.toString() ?? '',
                 'amount_min': s['amount_min'],
                 'amount_max': s['amount_max'],
                 'currency': s['currency'],
