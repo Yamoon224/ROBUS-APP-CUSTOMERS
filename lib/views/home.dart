@@ -49,6 +49,8 @@ import 'package:robus/views/locationSds.dart';
 import 'package:robus/views/notification.dart';
 import 'package:robus/views/rechargement/operator.dart';
 import 'package:robus/views/international/operator.dart';
+import 'package:robus/views/reloadUv/operator.dart';
+import 'package:robus/views/reloadUv/pixel_innov_services.dart';
 import 'package:robus/views/reloadUv/send.dart';
 import 'package:robus/views/retrait/operator.dart';
 import 'package:robus/views/versement/operator.dart';
@@ -833,6 +835,64 @@ class _HomePageState extends State<HomePage>
     }
   }
 
+  String _providerName(dynamic item) {
+    if (item is Map) {
+      return item['name']?.toString().trim() ?? '';
+    }
+    return '';
+  }
+
+  bool _isProvider(dynamic item, String name) {
+    return _providerName(item).toLowerCase() == name.toLowerCase();
+  }
+
+  List<dynamic> _toReloadUvProviderList(dynamic data) {
+    if (data is List) return data;
+
+    if (data is Map<String, dynamic>) {
+      final providers = <dynamic>[];
+
+      data.forEach((key, value) {
+        if (value is List) {
+          providers.addAll(value);
+        } else if (value is Map<String, dynamic>) {
+          providers.add(
+            value['name'] == null ? {...value, 'name': key} : value,
+          );
+        }
+      });
+
+      if (providers.isNotEmpty) return providers;
+    }
+
+    return _toList(data);
+  }
+
+  Widget _createReloadUvPage(dynamic data) {
+    final items = _toReloadUvProviderList(data);
+    final hasPixelInnov = items.any((item) => _isProvider(item, 'Pixel Innov'));
+
+    if (hasPixelInnov) {
+      return const PixelInnovServicesPage();
+    }
+
+    dynamic paystackItem;
+    for (final item in items) {
+      if (_isProvider(item, 'Paystack')) {
+        paystackItem = item;
+        break;
+      }
+    }
+
+    if (paystackItem != null && items.length == 1) {
+      return SendOperatorPage(
+        item: Map<String, dynamic>.from(paystackItem as Map),
+      );
+    }
+
+    return ReloadUvOperatorPage(items: items);
+  }
+
   Future _refreshList() async {
     final combineProvider = Provider.of<CombineProvider>(
       context,
@@ -1045,7 +1105,7 @@ class _HomePageState extends State<HomePage>
               imagePath = '${CommonVariable.imgRoute}exchange.png';
               break;
             case "Achat UV":
-              page = SendOperatorPage(item: {"name": "Paystack"});
+              page = _createReloadUvPage(v);
               imagePath = '${CommonVariable.imgRoute}reload-uv.png';
               break;
           }

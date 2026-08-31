@@ -67,39 +67,44 @@ class DatabaseHelper extends ChangeNotifier {
     } catch (error) {}
   }
 
-  Future<Map<String, dynamic>> initiatePixelInnovPayment({
+  Future<Map<String, dynamic>> calculatePixelInnovAmount({
+    required int pixelServiceId,
     required double amount,
-    required String phone,
-    required String reference,
-    String? metadata,
-    String? callbackUrl,
   }) async {
     try {
-      String myUrl = "${apiUrl}pixelInnov/initialize";
-
       final response = await http.post(
-        Uri.parse(myUrl),
+        Uri.parse('${apiUrl}pixelInnov/calculate'),
         headers: {...await getHeader(), 'Content-Type': 'application/json'},
         body: jsonEncode({
-          'amount': (amount).toInt(),
-          'phone': phone,
-          'reference': reference,
-          // 'metadata': metadata,
-          // if (callbackUrl != null) 'callback_url': callbackUrl,
+          'pixel_service_id': pixelServiceId,
+          'amount': amount.toInt(),
         }),
       );
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
 
-      status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        // return data;
-        return data;
-      }
+  Future<Map<String, dynamic>> initiatePixelInnovPayment({
+    required int pixelServiceId,
+    required double amount,
+    required String destination,
+    String? omOtp,
+  }) async {
+    try {
+      final body = <String, dynamic>{
+        'pixel_service_id': pixelServiceId,
+        'amount': amount.toInt(),
+        'destination': destination,
+      };
+      if (omOtp != null && omOtp.isNotEmpty) body['om_otp'] = omOtp;
 
+      final response = await http.post(
+        Uri.parse('${apiUrl}pixelInnov/initialize'),
+        headers: {...await getHeader(), 'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
       return json.decode(response.body);
     } catch (e) {
       return {'status': false, 'message': e.toString()};
@@ -143,6 +148,23 @@ class DatabaseHelper extends ChangeNotifier {
       return json.decode(response.body);
     } catch (e) {
       return {'status': false, 'message': e.toString()};
+    }
+  }
+
+  Future<List<dynamic>> getPixelInnovServices({
+    String operationType = 'Cash Out',
+  }) async {
+    try {
+      final uri = Uri.parse('${apiUrl}pixelInnov/services')
+          .replace(queryParameters: {'operation_type': operationType});
+      final response = await http.get(uri, headers: await getHeader());
+      final data = json.decode(response.body);
+      if (data['status'] == true && data['data'] is List) {
+        return List<dynamic>.from(data['data']);
+      }
+      return [];
+    } catch (e) {
+      return [];
     }
   }
 

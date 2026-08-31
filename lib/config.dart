@@ -1,12 +1,12 @@
 const appTitle = 'Robus';
-// const apiUrl = 'https://manager.robus.africa/api/v1/';
-// const path = 'https://manager.robus.africa';
+// const apiUrl = 'https://api2.robus.africa/api/v1/';
+// const path = 'https://api2.robus.africa';
 // const path = 'http://10.0.2.2:9800';
 
-const apiUrl = 'https://manager.robus.africa/api/v1/';
-const path = 'https://manager.robus.africa';
-const pathPublic = 'https://manager.robus.africa/public';
-const baseUrl = 'https://manager.robus.africa';
+const apiUrl = 'https://api2.robus.africa/api/v1/';
+const path = 'https://api2.robus.africa';
+const pathPublic = 'https://api2.robus.africa/public';
+const baseUrl = 'https://api2.robus.africa';
 
 // Pusher
 const pusherAppId = '1475349';
@@ -18,8 +18,8 @@ const pusherScheme = 'https';
 const pusherAppCluster = 'eu';
 
 // Developper
-const devName = 'Anani Eric';
-const devEmail = 'ananieric16@gmail.com';
+const devName = 'Sabdy Dev';
+const devEmail = 'sabdydev@gmail.com';
 
 // Other
 const robusPhone = '+2250502069491';

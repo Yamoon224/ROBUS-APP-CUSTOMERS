@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:robus/constant.dart';
 import 'package:robus/helpers/navigate.dart';
 import 'package:robus/settings/color.dart';
+import 'package:robus/views/envoi/pixel_innov_cashin_send.dart';
 import 'package:robus/views/envoi/send.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/widets/operator_card.dart';
@@ -237,13 +238,21 @@ class _EnvoiOperatorPageState extends State<EnvoiOperatorPage> {
                     mainAxisExtent: size.width > 600 ? 180 : 150,
                   ),
                   delegate: SliverChildBuilderDelegate(
-                    (context, i) => OperatorCard(
-                      item: filteredItems[i],
-                      onTap: () => Helper.nextPage(
-                        context,
-                        SendOperatorPage(item: filteredItems[i]),
-                      ),
-                    ),
+                    (context, i) {
+                      final item = filteredItems[i];
+                      final isRobus =
+                          item['id'] == 9 ||
+                          item['name']?.toString().toLowerCase() == 'robus';
+                      return OperatorCard(
+                        item: item,
+                        onTap: () => Helper.nextPage(
+                          context,
+                          isRobus
+                              ? SendOperatorPage(item: item)
+                              : PixelInnovCashInSendPage(operator: item),
+                        ),
+                      );
+                    },
                     childCount: filteredItems.length,
                   ),
                 ),

@@ -123,8 +123,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     try {
       if (widget.item['name'] == "Paystack") {
         await _calculatePaystackAmounts(amount);
-      } else if (widget.item['name'] == "Pixel Innov") {
-        await _calculatePixelInnovAmounts(amount);
       } else {
         await _calculateStandardAmounts(amount);
       }
@@ -189,39 +187,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         _paymentMethodInfo = 'Paiement par carte bancaire ou mobile money';
         _isCalculating = false;
       });
-    }
-  }
-
-  Future<void> _calculatePixelInnovAmounts(double amount) async {
-    try {
-      final data = await _databaseHelper.search(
-        'reload_pixel_in_uv',
-        _amountController.text,
-      );
-
-      if (mounted) {
-        setState(() {
-          _fees =
-              double.tryParse(data['data']['amount_pay']?.toString() ?? '0') ??
-              0;
-          _paiementSend = data['data']['amount_receive']?.toString() ?? '';
-          _amountToReceive =
-              double.tryParse(data['data']['amount_send']?.toString() ?? '0') ??
-              0;
-          _paymentMethodInfo = 'Paiement par Mobile Money uniquement';
-          _isCalculating = false;
-        });
-      }
-    } catch (e) {
-      // Frais par défaut pour Pixel Innov
-      if (mounted) {
-        setState(() {
-          _fees = amount * 0.02; // 2% de frais
-          _amountToReceive = amount - _fees;
-          _paymentMethodInfo = 'Paiement par Mobile Money uniquement';
-          _isCalculating = false;
-        });
-      }
     }
   }
 
@@ -393,11 +358,7 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     final bool confirm = await _showConfirmationDialog(amount);
     if (!confirm) return;
 
-    if (widget.item['name'] == "Paystack") {
-      await _initiatePaystackPayment(_amountConversion , amount);
-    } else {
-      await _initiatePixelnnovPayment(_amountConversion , amount);
-    }
+    await _initiatePaystackPayment(_amountConversion, amount);
   }
 
   Future<void> _initiatePaystackPayment(double amount , double amount_senders) async {
@@ -469,63 +430,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
     }
   }
 
-  Future<void> _initiatePixelnnovPayment(double amount, double amount_senders) async {
-    setState(() => _isProcessingPayment = true);
-
-    try {
-      // 1. Générer une référence de transaction
-      _transactionReference = await _generateTransactionReference();
-
-      // 2. Créer la transaction en attente dans la base de données
-      final transactionData = {
-        'reference': _transactionReference!,
-        'amount': amount,
-        'phone': _combineProvider.user['phone'],
-        'operator': widget.item['name'],
-        'fees': _fees,
-        'amount_to_receive': amount - _fees,
-        'status': 'pending',
-        'type': 'operator_recharge',
-        'user_id': _combineProvider.user['id'],
-        'wallet_id': _combineProvider.wallet,
-        'indicative': _combineProvider.user['indicative'],
-      };
-
-      await _databaseHelper.saveTransaction(transactionData);
-
-      // 3. Initialiser le paiement Paystack
-      final phone = _combineProvider.user['phone'] ?? '';
-      if (phone.isEmpty) {
-        Toast().errorToast(context, 'Nemeor requis pour le paiement');
-        setState(() => _isProcessingPayment = false);
-        return;
-      }
-
-      final paystackResult = await _databaseHelper.initiatePixelInnovPayment(
-        amount: amount,
-        phone: phone,
-        reference: _transactionReference!,
-        metadata: "Tets",
-        callbackUrl: '${path}payment/callback',
-      );
-
-      if (paystackResult['status'] == true) {
-        // 4. Ouvrir l'interface de paiement Paystack
-        final authorizationUrl = paystackResult['data'];
-        await _launchPixelInnovPayment(authorizationUrl);
-      } else {
-        Toast().errorToast(
-          context,
-          paystackResult['message'] ?? 'Erreur de paiement',
-        );
-      }
-    } catch (e) {
-      Toast().errorToast(context, 'Erreur: ${e.toString()}');
-    } finally {
-      setState(() => _isProcessingPayment = false);
-    }
-  }
-
   Future<String> _generateTransactionReference() async {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final random = _generateRandomString(8).toUpperCase();
@@ -541,25 +445,6 @@ class _SendOperatorPageState extends State<SendOperatorPage> {
         (_) => chars.codeUnitAt(random.nextInt(chars.length)),
       ),
     );
-  }
-
-  Future<void> _launchPixelInnovPayment(String authorizationUrl) async {
-    final result = await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => PaystackPaymentScreen(
-          authorizationUrl: authorizationUrl,
-          reference: _transactionReference!,
-        ),
-      ),
-    );
-
-    if (result != null && result == true) {
-      // Paiement réussi, vérifier la transaction
-      await _verifyAndProcessTransaction();
-    } else {
-      // Paiement annulé ou échoué
-      await _verifyAndProcessTransaction();
-    }
   }
 
   Future<void> _launchPaystackPayment(String authorizationUrl) async {

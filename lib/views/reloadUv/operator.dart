@@ -3,6 +3,7 @@ import 'package:robus/constant.dart';
 import 'package:robus/helpers/navigate.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
+import 'package:robus/views/reloadUv/pixel_innov_services.dart';
 import 'package:robus/views/reloadUv/send.dart';
 import 'package:robus/widets/operator_card.dart';
 import 'package:robus/widets/solde.dart';
@@ -243,13 +244,20 @@ class _ReloadUvOperatorPageState extends State<ReloadUvOperatorPage> {
                         : 150, // ←  Hauteur réduite ici
                   ),
                   delegate: SliverChildBuilderDelegate(
-                    (context, i) => OperatorCard(
-                      item: filteredItems[i],
-                      onTap: () => Helper.nextPage(
-                        context,
-                        SendOperatorPage(item: filteredItems[i]),
-                      ),
-                    ),
+                    (context, i) {
+                      final item = filteredItems[i];
+                      final isPixelInnov =
+                          item['name']?.toString().toLowerCase() == 'pixel innov';
+                      return OperatorCard(
+                        item: item,
+                        onTap: () => Helper.nextPage(
+                          context,
+                          isPixelInnov
+                              ? const PixelInnovServicesPage()
+                              : SendOperatorPage(item: item),
+                        ),
+                      );
+                    },
                     childCount: filteredItems.length,
                   ),
                 ),

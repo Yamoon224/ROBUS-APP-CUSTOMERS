@@ -1,0 +1,773 @@
+// ignore_for_file: use_build_context_synchronously
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:robus/db/databaseHelper.dart';
+import 'package:robus/providers/combine.dart';
+import 'package:robus/settings/color.dart';
+import 'package:robus/views/home.dart';
+import 'package:robus/views/layouts/navbar.dart';
+import 'package:robus/widets/solde.dart';
+import 'package:robus/widets/toast.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class PixelInnovSendPage extends StatefulWidget {
+  final Map<String, dynamic> service;
+
+  const PixelInnovSendPage({super.key, required this.service});
+
+  @override
+  State<PixelInnovSendPage> createState() => _PixelInnovSendPageState();
+}
+
+class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
+  final DatabaseHelper _databaseHelper = DatabaseHelper();
+  final _formKey = GlobalKey<FormState>();
+  final TextEditingController _amountController = TextEditingController();
+  final TextEditingController _destinationController = TextEditingController();
+
+  bool _isLoading = false;
+  bool _isCalculating = false;
+  Map<String, dynamic>? _calcResult;
+  Timer? _debounce;
+
+  int get _serviceId => widget.service['service_id'] as int;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _amountController.dispose();
+    _destinationController.dispose();
+    super.dispose();
+  }
+
+  void _onAmountChanged(String value) {
+    _debounce?.cancel();
+    final amount = double.tryParse(value) ?? 0;
+    if (amount <= 0) {
+      setState(() => _calcResult = null);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 600), () => _calculate(amount));
+  }
+
+  Future<void> _calculate(double amount) async {
+    setState(() {
+      _isCalculating = true;
+      _calcResult = null;
+    });
+    final result = await _databaseHelper.calculatePixelInnovAmount(
+      pixelServiceId: _serviceId,
+      amount: amount,
+    );
+    if (mounted) {
+      setState(() {
+        _isCalculating = false;
+        if (result['status'] == true) _calcResult = result;
+      });
+    }
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final amount = double.parse(_amountController.text);
+    final destination = _destinationController.text.trim();
+    final provider = widget.service['display_name'] ??
+        widget.service['provider'] ??
+        'Pixel Innov';
+
+    // Si pas encore de calcul, en demander un d'abord
+    if (_calcResult == null) {
+      await _calculate(amount);
+      if (_calcResult == null) {
+        Toast().errorToast(context, 'Impossible de calculer les frais');
+        return;
+      }
+    }
+
+    final confirmed = await _showConfirmationDialog(amount, destination, provider);
+    if (!confirmed) return;
+
+    setState(() => _isLoading = true);
+    try {
+      final result = await _databaseHelper.initiatePixelInnovPayment(
+        pixelServiceId: _serviceId,
+        amount: amount,
+        destination: destination,
+      );
+
+      if (result['status'] == true) {
+        await _showResultDialog(
+          message: result['message']?.toString() ?? 'Transaction initiée avec succès',
+          smsLink: result['sms_link']?.toString(),
+          fees: (result['fees'] as num?)?.toDouble(),
+          amountReceived: (result['amount_received'] as num?)?.toDouble(),
+          provider: provider,
+        );
+      } else {
+        Toast().errorToast(
+          context,
+          result['message']?.toString() ??
+              result['errors']?.toString() ??
+              "Erreur lors de l'initialisation",
+        );
+      }
+    } catch (e) {
+      Toast().errorToast(context, 'Erreur: ${e.toString()}');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<bool> _showConfirmationDialog(
+      double amount, String destination, String provider) async {
+    final currencie =
+        Provider.of<CombineProvider>(context, listen: false).currencie;
+    final fees = (_calcResult?['fees'] as num?)?.toDouble() ?? 0;
+    final amountReceived =
+        (_calcResult?['amount_received'] as num?)?.toDouble() ?? (amount - fees);
+    final feePct =
+        (_calcResult?['total_fee_pct'] as num?)?.toDouble() ?? 0;
+
+    return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
+            title: Row(
+              children: [
+                Icon(Icons.payment,
+                    color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 10),
+                const Text('Confirmer'),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _confirmRow(Icons.phone_android, 'Opérateur', provider),
+                const SizedBox(height: 8),
+                _confirmRow(Icons.phone, 'N° destination', destination),
+                const SizedBox(height: 8),
+                _confirmRow(Icons.money, 'Montant',
+                    '${amount.toStringAsFixed(0)} $currencie'),
+                const SizedBox(height: 8),
+                _confirmRow(Icons.money_off,
+                    'Frais (${feePct.toStringAsFixed(1)}%)',
+                    '${fees.toStringAsFixed(0)} $currencie'),
+                const SizedBox(height: 8),
+                _confirmRow(
+                    Icons.account_balance_wallet,
+                    'Montant reçu',
+                    '${amountReceived.toStringAsFixed(0)} $currencie',
+                    highlight: true),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Annuler',
+                    style: TextStyle(color: Colors.grey)),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                child: const Text('Confirmer',
+                    style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _showResultDialog({
+    required String message,
+    required String provider,
+    String? smsLink,
+    double? fees,
+    double? amountReceived,
+  }) async {
+    final currencie =
+        Provider.of<CombineProvider>(context, listen: false).currencie;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                  color: Colors.green.shade50, shape: BoxShape.circle),
+              child: Icon(Icons.check_circle,
+                  color: Colors.green.shade600, size: 28),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text('Transaction initiée',
+                  style:
+                      TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.blue.shade100),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline,
+                      size: 16, color: Colors.blue.shade700),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(message,
+                        style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.blue.shade800,
+                            height: 1.4)),
+                  ),
+                ],
+              ),
+            ),
+            if (fees != null || amountReceived != null) ...[
+              const SizedBox(height: 14),
+              if (fees != null)
+                _resultRow(Icons.money_off, 'Frais',
+                    '${fees.toStringAsFixed(0)} $currencie'),
+              if (amountReceived != null) ...[
+                const SizedBox(height: 6),
+                _resultRow(Icons.money, 'Montant reçu',
+                    '${amountReceived.toStringAsFixed(0)} $currencie',
+                    highlight: true),
+              ],
+            ],
+            if (smsLink != null && smsLink.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              InkWell(
+                onTap: () async {
+                  final uri = Uri.parse(smsLink);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri,
+                        mode: LaunchMode.externalApplication);
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.orange.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.sms,
+                          color: Colors.orange.shade700, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Appuyer pour ouvrir le lien de validation SMS',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.orange.shade800,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Icon(Icons.open_in_new,
+                          size: 16, color: Colors.orange.shade700),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const HomePage()),
+                (route) => false,
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('OK', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _confirmRow(IconData icon, String label, String value,
+      {bool highlight = false}) {
+    return Container(
+      padding: highlight
+          ? const EdgeInsets.all(8)
+          : const EdgeInsets.symmetric(vertical: 3),
+      decoration: highlight
+          ? BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.green.shade100),
+            )
+          : null,
+      child: Row(
+        children: [
+          Icon(icon,
+              size: 16,
+              color:
+                  highlight ? Colors.green.shade700 : Colors.grey.shade600),
+          const SizedBox(width: 8),
+          Text(label,
+              style:
+                  TextStyle(color: Colors.grey.shade700, fontSize: 13)),
+          const Spacer(),
+          Text(value,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: highlight ? Colors.green.shade800 : Colors.black87,
+              )),
+        ],
+      ),
+    );
+  }
+
+  Widget _resultRow(IconData icon, String label, String value,
+      {bool highlight = false}) {
+    return Container(
+      padding: highlight
+          ? const EdgeInsets.all(8)
+          : const EdgeInsets.symmetric(vertical: 2),
+      decoration: highlight
+          ? BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.green.shade100),
+            )
+          : null,
+      child: Row(
+        children: [
+          Icon(icon,
+              size: 15,
+              color:
+                  highlight ? Colors.green.shade700 : Colors.grey.shade500),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(label,
+                style: TextStyle(
+                    fontSize: 13,
+                    color: highlight
+                        ? Colors.green.shade800
+                        : Colors.grey.shade700)),
+          ),
+          Text(value,
+              style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  color:
+                      highlight ? Colors.green.shade800 : Colors.black87)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final combineProvider = Provider.of<CombineProvider>(context);
+    final currencie = combineProvider.currencie;
+    final colorScheme = Theme.of(context).colorScheme;
+    final provider = widget.service['display_name'] ??
+        widget.service['provider'] ??
+        'Pixel Innov';
+    final imageUrl = widget.service['image']?.toString() ?? '';
+    final amountMin = widget.service['amount_min'];
+    final amountMax = widget.service['amount_max'];
+
+    return Scaffold(
+      appBar: const NavBar(back: true),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.purpleColor.withValues(alpha: 0.3),
+              AppColors.purpleColor.withValues(alpha: 0.3),
+              Colors.transparent,
+            ],
+            stops: const [0.0, 0.5, 1.0],
+          ),
+        ),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            children: [
+              const Solde(),
+
+              // En-tête opérateur
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: colorScheme.surface,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(24),
+                    topRight: Radius.circular(24),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(Icons.phone_android_rounded,
+                            color: colorScheme.primary, size: 24),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Achat UV — $provider',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                            Text(
+                              'Cash Out ',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade500),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: Image.network(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Icon(
+                              Icons.phone_android_rounded,
+                              color: colorScheme.primary,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Formulaire
+              Container(
+                margin: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Numéro de destination
+                      Text(
+                        'Numéro de destination :',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: _destinationController,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: _inputDecor(
+                          hint: 'Ex: 0748482438',
+                          icon: Icons.phone,
+                          colorScheme: colorScheme,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Veuillez entrer le numéro de destination';
+                          }
+                          if (value.trim().length < 8) {
+                            return 'Numéro invalide (min 8 chiffres)';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Montant
+                      Text(
+                        'Montant ($currencie) :',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: _amountController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onChanged: _onAmountChanged,
+                        decoration: _inputDecor(
+                          hint: 'Ex: 5000',
+                          icon: Icons.money,
+                          colorScheme: colorScheme,
+                          helper: (amountMin != null && amountMax != null)
+                              ? 'Min : $amountMin — Max : $amountMax $currencie'
+                              : null,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Veuillez entrer un montant';
+                          }
+                          final amount = double.tryParse(value) ?? 0;
+                          if (amount <= 0) return 'Montant invalide';
+                          if (amountMin != null &&
+                              amount < (amountMin as num).toDouble()) {
+                            return 'Montant minimum : $amountMin $currencie';
+                          }
+                          if (amountMax != null &&
+                              amount > (amountMax as num).toDouble()) {
+                            return 'Montant maximum : $amountMax $currencie';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      // Aperçu frais via API
+                      if (_isCalculating) ...[
+                        const SizedBox(height: 16),
+                        _calcPreviewLoading(),
+                      ] else if (_calcResult != null) ...[
+                        const SizedBox(height: 16),
+                        _calcPreview(currencie),
+                      ],
+
+
+                      const SizedBox(height: 28),
+
+                      // Bouton
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton.icon(
+                          onPressed: _isLoading ? null : _submit,
+                          icon: _isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.send_rounded,
+                                  color: Colors.white),
+                          label: Text(
+                            _isLoading ? 'Traitement...' : 'Envoyer',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: colorScheme.primary,
+                            disabledBackgroundColor:
+                                colorScheme.primary.withValues(alpha: 0.6),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _calcPreviewLoading() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Theme.of(context).colorScheme.primary),
+          ),
+          const SizedBox(width: 10),
+          Text('Calcul des frais en cours...',
+              style: TextStyle(
+                  fontSize: 13, color: Colors.grey.shade600)),
+        ],
+      ),
+    );
+  }
+
+  Widget _calcPreview(String currencie) {
+    final fees = (_calcResult!['fees'] as num).toDouble();
+    final received = (_calcResult!['amount_received'] as num).toDouble();
+    final feePct = (_calcResult!['total_fee_pct'] as num).toDouble();
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        children: [
+          _feeRow(
+            'Frais (${feePct.toStringAsFixed(1)}%)',
+            '${fees.toStringAsFixed(0)} $currencie',
+          ),
+          const Divider(height: 12),
+          _feeRow(
+            'Montant reçu',
+            '${received.toStringAsFixed(0)} $currencie',
+            highlight: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _feeRow(String label, String value, {bool highlight = false}) {
+    return Row(
+      children: [
+        Text(label,
+            style: TextStyle(
+                fontSize: 13,
+                color: highlight
+                    ? Colors.green.shade700
+                    : Colors.grey.shade600)),
+        const Spacer(),
+        Text(value,
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: highlight
+                    ? Colors.green.shade700
+                    : Colors.black87)),
+      ],
+    );
+  }
+
+  InputDecoration _inputDecor({
+    required String hint,
+    required IconData icon,
+    required ColorScheme colorScheme,
+    String? helper,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: Colors.grey.shade400),
+      prefixIcon: Icon(icon, color: colorScheme.primary),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: colorScheme.primary, width: 2),
+      ),
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      helperText: helper,
+      helperStyle: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+    );
+  }
+}
