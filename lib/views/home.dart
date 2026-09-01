@@ -1971,11 +1971,69 @@ class _HomePageState extends State<HomePage>
     });
   }
 
-  void _refreshHistoryInRealTime() {
-    _pagingController.refresh();
+  Future<void> _refreshHistoryInRealTime() async {
+    // Incrémenter le badge sans toucher à la liste
     setState(() {
       _historyNotifications++;
     });
+
+    try {
+      final data = await _databaseHelper.getDashHistories(
+        context,
+        0,
+        search: search.text,
+        perPage: _pageSize,
+      );
+
+      final freshKeys = <String>{};
+      final newItems = <dynamic>[];
+
+      for (final entry in _historyMappers.entries) {
+        final raw = data[entry.key];
+        List rawList = [];
+
+        if (raw == null) continue;
+        if (raw is List) {
+          rawList = raw;
+        } else if (raw is Map && raw.containsKey('data') && raw['data'] is List) {
+          rawList = raw['data'];
+        } else {
+          continue;
+        }
+
+        for (final e in rawList) {
+          final item = entry.value(e);
+          if (item.status != 'PENDING' && item.status != 'PROCESSING') continue;
+          final key = _historyKey(item);
+          freshKeys.add(key);
+          if (_historyKeys.add(key)) {
+            newItems.add(item);
+          }
+        }
+      }
+
+      if (!mounted) return;
+
+      final currentList = List<dynamic>.from(_pagingController.itemList ?? []);
+
+      // Retirer les items dont le statut a changé (plus PENDING/PROCESSING)
+      currentList.removeWhere((item) => !freshKeys.contains(_historyKey(item)));
+
+      // Insérer les nouveaux items en tête de liste
+      if (newItems.isNotEmpty) {
+        newItems.sort(
+          (a, b) => _parseDate(b.dateCreated).compareTo(_parseDate(a.dateCreated)),
+        );
+        currentList.insertAll(0, newItems);
+      }
+
+      // Mise à jour silencieuse — itemList modifié directement, pas de reset
+      if (mounted) {
+        _pagingController.itemList = currentList;
+      }
+    } catch (e) {
+      debugPrint('Erreur refresh temps réel: $e');
+    }
   }
 
   @override
