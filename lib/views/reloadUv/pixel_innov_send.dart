@@ -114,6 +114,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
         final msg = result['message']?.toString().trim() ?? '';
         await _showResultDialog(
           message: msg.isNotEmpty ? msg : 'Transaction initiée avec succès',
+          transactionId: result['transaction_id']?.toString(),
           smsLink: result['sms_link']?.toString(),
           fees: (result['fees'] as num?)?.toDouble(),
           amountReceived: (result['amount_received'] as num?)?.toDouble(),
@@ -203,6 +204,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
   Future<void> _showResultDialog({
     required String message,
     required String provider,
+    String? transactionId,
     String? smsLink,
     double? fees,
     double? amountReceived,
@@ -214,7 +216,37 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
     await showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) {
+        Timer? pollTimer;
+        String pollStatus = 'pending';
+
+        return StatefulBuilder(builder: (ctx, setState) {
+          pollTimer ??= transactionId == null
+              ? null
+              : Timer.periodic(const Duration(seconds: 15), (_) async {
+                  final res = await _databaseHelper.checkPixelInnovStatus(
+                      transactionId: transactionId);
+                  final st =
+                      res['local_status']?.toString().toUpperCase() ?? '';
+                  if (st == 'SUCCESS') {
+                    pollTimer?.cancel();
+                    if (ctx.mounted) setState(() => pollStatus = 'success');
+                  } else if (st == 'ERROR') {
+                    pollTimer?.cancel();
+                    if (ctx.mounted) setState(() => pollStatus = 'error');
+                  }
+                });
+
+          if (pollStatus == 'pending' && pollTimer != null) {
+            Future.delayed(const Duration(minutes: 10), () {
+              if (pollStatus == 'pending') {
+                pollTimer?.cancel();
+                if (ctx.mounted) setState(() => pollStatus = 'timeout');
+              }
+            });
+          }
+
+          return AlertDialog(
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
@@ -312,13 +344,14 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                 ),
               ),
             ],
-            // Bandeau confirmation USSD/OTP/QR selon opérateur + pays
+            // Bandeau confirmation USSD/OTP/QR/lien selon opérateur + pays
             Builder(builder: (_) {
               final banner = PixelConfirmHelper.buildResultBanner(
                   widget.service['provider']?.toString(),
                   countryIso2,
                   ctx,
-                  operationType: widget.service['operation_type']?.toString());
+                  operationType: widget.service['operation_type']?.toString(),
+                  smsLink: smsLink);
               return banner is SizedBox
                   ? const SizedBox.shrink()
                   : Padding(
@@ -326,11 +359,16 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                       child: banner,
                     );
             }),
+            if (transactionId != null) ...[
+              const SizedBox(height: 14),
+              _pollStatusWidget(pollStatus),
+            ],
           ],
         ),
         actions: [
           ElevatedButton(
             onPressed: () {
+              pollTimer?.cancel();
               Navigator.of(ctx).pop();
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const HomePage()),
@@ -345,8 +383,89 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
             child: const Text('OK', style: TextStyle(color: Colors.white)),
           ),
         ],
-      ),
+      );
+        });
+      },
     );
+  }
+
+  Widget _pollStatusWidget(String status) {
+    switch (status) {
+      case 'success':
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.green.shade50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.green.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.green.shade600, size: 16),
+              const SizedBox(width: 8),
+              Text('Paiement confirmé !',
+                  style: TextStyle(
+                      color: Colors.green.shade700,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13)),
+            ],
+          ),
+        );
+      case 'error':
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.red.shade50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.red.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.cancel, color: Colors.red.shade600, size: 16),
+              const SizedBox(width: 8),
+              Text('Paiement échoué ou annulé.',
+                  style: TextStyle(
+                      color: Colors.red.shade700,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13)),
+            ],
+          ),
+        );
+      case 'timeout':
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.orange.shade50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.orange.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.timer_off, color: Colors.orange.shade700, size: 16),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Vérification en cours en arrière-plan.',
+                    style: TextStyle(
+                        color: Colors.orange.shade800, fontSize: 12)),
+              ),
+            ],
+          ),
+        );
+      default:
+        return Row(
+          children: [
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: Colors.grey.shade500),
+            ),
+            const SizedBox(width: 8),
+            Text('Vérification du paiement en cours…',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+          ],
+        );
+    }
   }
 
   Widget _confirmRow(IconData icon, String label, String value,

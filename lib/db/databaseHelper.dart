@@ -151,6 +151,41 @@ class DatabaseHelper extends ChangeNotifier {
     }
   }
 
+  /// Retourne les services Transfert Zone CFA depuis le nouvel endpoint dédié.
+  /// Structure retournée : { 'zone': 'XOF', 'user_country': {...}, 'countries': [...] }
+  Future<Map<String, dynamic>> getPixelInnovZoneServices({
+    String? operationType,
+  }) async {
+    try {
+      final queryParams = <String, String>{};
+      if (operationType != null) queryParams['operation_type'] = operationType;
+
+      final uri = Uri.parse('${apiUrl}pixelInnov/zone-services')
+          .replace(queryParameters: queryParams);
+      final response = await http.get(uri, headers: await getHeader());
+      final data = json.decode(response.body);
+      if (data['status'] != true) return {};
+      return Map<String, dynamic>.from(data);
+    } catch (e) {
+      return {};
+    }
+  }
+
+  Future<Map<String, dynamic>> checkPixelInnovStatus({
+    required String transactionId,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${apiUrl}pixelInnov/status'),
+        headers: {...await getHeader(), 'Content-Type': 'application/json'},
+        body: jsonEncode({'transaction_id': transactionId}),
+      );
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
+
   Future<List<dynamic>> getPixelInnovServices({
     String operationType = 'Cash Out',
   }) async {

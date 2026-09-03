@@ -44,10 +44,10 @@ class PixelConfirmHelper {
           'Vous recevrez un SMS push Moov Money. Saisissez votre code secret pour valider.',
     ),
     'wave_ci': PixelConfirmInfo(
-      type: PixelConfirmType.qrCode,
-      shortLabel: 'QR Code Wave',
+      type: PixelConfirmType.smsLink,
+      shortLabel: 'Lien Wave CI',
       instruction:
-          'Ouvrez l\'application Wave et scannez le QR Code pour confirmer la transaction.',
+          'Un lien de paiement Wave vous sera envoyé. Appuyez dessus pour confirmer depuis l\'application Wave.',
     ),
 
     // ── Sénégal ──────────────────────────────────────────────────────────────
@@ -72,10 +72,10 @@ class PixelConfirmHelper {
           'Vous recevrez un SMS push. Saisissez votre code secret Free Money pour valider.',
     ),
     'wave_sn': PixelConfirmInfo(
-      type: PixelConfirmType.qrCode,
-      shortLabel: 'QR Code Wave SN',
+      type: PixelConfirmType.smsLink,
+      shortLabel: 'Lien Wave SN',
       instruction:
-          'Ouvrez l\'application Wave et scannez le QR Code pour confirmer.',
+          'Un lien de paiement Wave vous sera envoyé. Appuyez dessus pour confirmer depuis l\'application Wave.',
     ),
 
     // ── Mali ─────────────────────────────────────────────────────────────────
@@ -316,10 +316,22 @@ class PixelConfirmHelper {
   }
 
   /// Widget affiché dans le dialog de résultat APRÈS soumission.
+  /// Si [smsLink] est fourni et non vide, l'instruction est remplacée par
+  /// "Appuyez sur le lien ci-dessus" quel que soit le provider.
   static Widget buildResultBanner(
       String? provider, String? countryIso2, BuildContext context,
-      {String? operationType}) {
-    final info = getInfo(provider, countryIso2, operationType: operationType);
+      {String? operationType, String? smsLink}) {
+    final PixelConfirmInfo? info;
+    if (smsLink != null && smsLink.isNotEmpty) {
+      info = const PixelConfirmInfo(
+        type: PixelConfirmType.smsLink,
+        shortLabel: 'Lien de paiement',
+        instruction:
+            'Appuyez sur le lien ci-dessus pour ouvrir l\'application de paiement et confirmer.',
+      );
+    } else {
+      info = getInfo(provider, countryIso2, operationType: operationType);
+    }
     if (info == null) return const SizedBox.shrink();
 
     final color = _bannerColor(info.type);
