@@ -116,7 +116,7 @@ class _PixelInnovCashInSendPageState extends State<PixelInnovCashInSendPage> {
       if (matched == null) {
         setState(() {
           _serviceError =
-              'Aucun service Robus Cash In trouvé pour $_operatorName';
+              'Aucun service Robus Cash trouvé pour $_operatorName';
           _isLoadingService = false;
         });
       } else {
@@ -666,7 +666,7 @@ class _PixelInnovCashInSendPageState extends State<PixelInnovCashInSendPage> {
                                         ),
                                       ),
                                       Text(
-                                        'Robus · Cash In',
+                                        'Robus',
                                         style: TextStyle(
                                             fontSize: 12,
                                             color: Colors.grey.shade500),

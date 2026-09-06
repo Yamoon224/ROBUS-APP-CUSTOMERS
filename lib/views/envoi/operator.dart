@@ -68,6 +68,22 @@ class _EnvoiOperatorPageState extends State<EnvoiOperatorPage> {
     super.dispose();
   }
 
+  Widget _buildCard(BuildContext context, dynamic item, Size size) {
+    final isRobus =
+        item['id'] == 9 || item['name']?.toString().toLowerCase() == 'robus';
+    final isPixelInnov = item['is_pixel_innov'] == true;
+    return OperatorCard(
+      item: item,
+      showBadge: true,
+      onTap: () => Helper.nextPage(
+        context,
+        (isRobus || !isPixelInnov)
+            ? SendOperatorPage(item: item)
+            : PixelInnovCashInSendPage(operator: item),
+      ),
+    );
+  }
+
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -184,7 +200,7 @@ class _EnvoiOperatorPageState extends State<EnvoiOperatorPage> {
               ),
             ),
 
-            // Résultats filtrés
+            // ── Recherche active : liste plate filtrée ──────────────────
             if (_searchQuery.isNotEmpty && filteredItems.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
@@ -226,39 +242,85 @@ class _EnvoiOperatorPageState extends State<EnvoiOperatorPage> {
                 ),
               ),
 
-            if (filteredItems.isNotEmpty)
+            if (_searchQuery.isNotEmpty && filteredItems.isNotEmpty)
               SliverPadding(
                 padding: const EdgeInsets.all(20),
                 sliver: SliverGrid(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: size.width > 600 ? 4 : 3,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 0.85,
-                    mainAxisExtent: size.width > 600 ? 180 : 150,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
+                    mainAxisExtent: size.width > 600 ? 210 : 190,
                   ),
                   delegate: SliverChildBuilderDelegate(
-                    (context, i) {
-                      final item = filteredItems[i];
-                      final isRobus =
-                          item['id'] == 9 ||
-                          item['name']?.toString().toLowerCase() == 'robus';
-                      return OperatorCard(
-                        item: item,
-                        onTap: () => Helper.nextPage(
-                          context,
-                          isRobus
-                              ? SendOperatorPage(item: item)
-                              : PixelInnovCashInSendPage(operator: item),
-                        ),
-                      );
-                    },
+                    (context, i) => _buildCard(context, filteredItems[i], size),
                     childCount: filteredItems.length,
                   ),
                 ),
               ),
 
-            // Aucun résultat
+            // ── Sans recherche : sections avec titres ───────────────────
+            if (_searchQuery.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: groupedFilteredItems.entries.map((entry) {
+                      final sectionTitle = entry.key;
+                      final sectionItems = entry.value;
+                      final showTitle = widget.items.length > 1;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (showTitle) ...[
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 4,
+                                  height: 18,
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.primary,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  sectionTitle,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                          ] else
+                            const SizedBox(height: 4),
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: size.width > 600 ? 4 : 3,
+                              crossAxisSpacing: 14,
+                              mainAxisSpacing: 14,
+                              mainAxisExtent: size.width > 600 ? 210 : 190,
+                            ),
+                            itemCount: sectionItems.length,
+                            itemBuilder: (ctx, i) =>
+                                _buildCard(ctx, sectionItems[i], size),
+                          ),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+
+            // ── Aucun résultat ───────────────────────────────────────────
             if (_searchQuery.isNotEmpty && filteredItems.isEmpty)
               SliverToBoxAdapter(
                 child: SizedBox(

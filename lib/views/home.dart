@@ -52,6 +52,7 @@ import 'package:robus/views/international/operator.dart';
 import 'package:robus/views/reloadUv/operator.dart';
 import 'package:robus/views/reloadUv/pixel_innov_services.dart';
 import 'package:robus/views/envoi/pixel_innov_international_services.dart';
+import 'package:robus/views/envoi/pixel_innov_mobile_zone_transfer.dart';
 import 'package:robus/views/reloadUv/send.dart';
 import 'package:robus/views/retrait/operator.dart';
 import 'package:robus/views/versement/operator.dart';
@@ -1110,7 +1111,7 @@ class _HomePageState extends State<HomePage>
               imagePath = '${CommonVariable.imgRoute}reload-uv.png';
               break;
             case "Transfert mobile Zone":
-              page = const PixelInnovInternationalServicesPage();
+              page = const PixelInnovMobileZoneTransferPage();
               imagePath = '${CommonVariable.imgRoute}transfert.png';
               break;
           }

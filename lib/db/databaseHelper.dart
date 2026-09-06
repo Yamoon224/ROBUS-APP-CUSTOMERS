@@ -203,6 +203,101 @@ class DatabaseHelper extends ChangeNotifier {
     }
   }
 
+  static final Map<String, Map<String, dynamic>> _mobileZoneCache = {};
+  static final Map<String, DateTime> _mobileZoneCacheTime = {};
+  static const Duration _mobileZoneCacheTtl = Duration(minutes: 10);
+
+  Future<Map<String, dynamic>> getMobileZoneTransferServices({
+    required String operationType,
+  }) async {
+    final cacheKey = 'mobile_zone_$operationType';
+    final now = DateTime.now();
+    final cachedAt = _mobileZoneCacheTime[cacheKey];
+    if (cachedAt != null &&
+        now.difference(cachedAt) < _mobileZoneCacheTtl &&
+        _mobileZoneCache.containsKey(cacheKey)) {
+      return _mobileZoneCache[cacheKey]!;
+    }
+    try {
+      final uri = Uri.parse('${apiUrl}pixelInnov/mobile-transfer/services')
+          .replace(queryParameters: {'operation_type': operationType});
+      final response = await http.get(uri, headers: await getHeader());
+      final data = json.decode(response.body);
+      if (data['status'] != true) return {};
+      final result = Map<String, dynamic>.from(data);
+      _mobileZoneCache[cacheKey] = result;
+      _mobileZoneCacheTime[cacheKey] = now;
+      return result;
+    } catch (e) {
+      return {};
+    }
+  }
+
+  Future<Map<String, dynamic>> calculateMobileZoneTransfer({
+    required int senderServiceId,
+    required int recipientServiceId,
+    required double amount,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${apiUrl}pixelInnov/mobile-transfer/calculate'),
+        headers: {...await getHeader(), 'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'sender_service_id': senderServiceId,
+          'recipient_service_id': recipientServiceId,
+          'amount': amount.toInt(),
+        }),
+      );
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> initiateMobileZoneTransfer({
+    required int senderServiceId,
+    required String senderPhone,
+    required int recipientServiceId,
+    required String recipientPhone,
+    required double amount,
+    String? omOtp,
+  }) async {
+    try {
+      final body = <String, dynamic>{
+        'sender_service_id': senderServiceId,
+        'sender_phone': senderPhone,
+        'recipient_service_id': recipientServiceId,
+        'recipient_phone': recipientPhone,
+        'amount': amount.toInt(),
+      };
+      if (omOtp != null && omOtp.isNotEmpty) body['om_otp'] = omOtp;
+
+      final response = await http.post(
+        Uri.parse('${apiUrl}pixelInnov/mobile-transfer/initialize'),
+        headers: {...await getHeader(), 'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
+
+  Future<Map<String, dynamic>> checkMobileZoneTransferStatus({
+    required int transferId,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${apiUrl}pixelInnov/mobile-transfer/status'),
+        headers: {...await getHeader(), 'Content-Type': 'application/json'},
+        body: jsonEncode({'transfer_id': transferId}),
+      );
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
+
   Future<Map<String, dynamic>> verifyPaystackTransaction({
     required String reference,
   }) async {

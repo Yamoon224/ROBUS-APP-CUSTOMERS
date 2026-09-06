@@ -44,10 +44,10 @@ class PixelConfirmHelper {
           'Vous recevrez un SMS push Moov Money. Saisissez votre code secret pour valider.',
     ),
     'wave_ci': PixelConfirmInfo(
-      type: PixelConfirmType.smsLink,
-      shortLabel: 'Lien Wave CI',
+      type: PixelConfirmType.app,
+      shortLabel: 'App Wave CI',
       instruction:
-          'Un lien de paiement Wave vous sera envoyé. Appuyez dessus pour confirmer depuis l\'application Wave.',
+          'Ouvrez l\'application Wave et confirmez le paiement en attente.',
     ),
 
     // ── Sénégal ──────────────────────────────────────────────────────────────
@@ -72,10 +72,10 @@ class PixelConfirmHelper {
           'Vous recevrez un SMS push. Saisissez votre code secret Free Money pour valider.',
     ),
     'wave_sn': PixelConfirmInfo(
-      type: PixelConfirmType.smsLink,
-      shortLabel: 'Lien Wave SN',
+      type: PixelConfirmType.app,
+      shortLabel: 'App Wave SN',
       instruction:
-          'Un lien de paiement Wave vous sera envoyé. Appuyez dessus pour confirmer depuis l\'application Wave.',
+          'Ouvrez l\'application Wave et confirmez le paiement en attente.',
     ),
 
     // ── Mali ─────────────────────────────────────────────────────────────────
@@ -203,59 +203,87 @@ class PixelConfirmHelper {
       type: PixelConfirmType.ussdOtp,
       ussdCode: '#144*82#',
       shortLabel: 'Code OTP Orange CI',
-      instruction: 'Composez #144*82# sur votre téléphone Orange pour générer le code OTP et confirmer la réception des fonds.',
+      instruction:
+          'Composez #144*82# sur votre téléphone Orange pour générer le code OTP et confirmer la réception des fonds.',
     ),
     'orange_sn': PixelConfirmInfo(
       type: PixelConfirmType.ussdOtp,
       ussdCode: '#144#391#',
       shortLabel: 'Code OTP Orange SN',
-      instruction: 'Composez #144#391# sur votre téléphone Orange Sénégal pour générer le code OTP et confirmer la réception.',
+      instruction:
+          'Composez #144#391# sur votre téléphone Orange Sénégal pour générer le code OTP et confirmer la réception.',
     ),
     'orange_ml': PixelConfirmInfo(
       type: PixelConfirmType.ussdOtp,
       ussdCode: '#144#77#',
       shortLabel: 'Code OTP Orange ML',
-      instruction: 'Composez #144#77# sur votre téléphone Orange Mali pour générer le code OTP et confirmer la réception.',
+      instruction:
+          'Composez #144#77# sur votre téléphone Orange Mali pour générer le code OTP et confirmer la réception.',
     ),
     'orange_bf': PixelConfirmInfo(
       type: PixelConfirmType.ussdOtp,
       ussdCode: '*144*4*6*Montant*PIN#',
       shortLabel: 'Code OTP Orange BF',
-      instruction: 'Composez *144*4*6*[Montant]*[PIN]# sur votre téléphone Orange Burkina pour confirmer la réception.',
+      instruction:
+          'Composez *144*4*6*[Montant]*[PIN]# sur votre téléphone Orange Burkina pour confirmer la réception.',
     ),
     'orange_gn': PixelConfirmInfo(
       type: PixelConfirmType.ussdOtp,
       ussdCode: '#144#',
       shortLabel: 'Code OTP Orange GN',
-      instruction: 'Composez #144# → option 4 → option 2 sur votre téléphone Orange Guinée pour confirmer la réception.',
+      instruction:
+          'Composez #144# → option 4 → option 2 sur votre téléphone Orange Guinée pour confirmer la réception.',
     ),
   };
 
   /// Retourne les infos de confirmation pour un service Pixel Innov.
-  /// [provider] : valeur retournée par l'API (ex: "Mtn", "Orange", "Wave")
+  /// [provider] : valeur retournée par l'API (ex: "Orange Money", "MTN MoMo", "Wave")
   /// [countryIso2] : code pays (ex: "CI", "SN", "BF")
-  /// [operationType] : "Cash In" ou "Cash Out" — pour Orange, le OTP n'est requis qu'en Cash In
-  static PixelConfirmInfo? getInfo(String? provider, String? countryIso2,
-      {String? operationType}) {
+  /// [operationType] : "Cash In" ou "Cash Out"
+  static PixelConfirmInfo? getInfo(
+    String? provider,
+    String? countryIso2, {
+    String? operationType,
+  }) {
     if (provider == null || countryIso2 == null) return null;
-    final key =
-        '${provider.toLowerCase().trim()}_${countryIso2.toLowerCase().trim()}';
-    if (operationType == 'Cash Out' && _cashOutOverrides.containsKey(key)) {
-      return _cashOutOverrides[key];
+    final iso2 = countryIso2.toLowerCase().trim();
+
+    // Génère plusieurs variantes de clés à tester
+    final normalized = provider.toLowerCase().trim();
+    final noHyphen = normalized.replaceAll('-', ''); // "t-money" → "tmoney"
+    final firstWord = normalized.split(RegExp(r'\s+')).first;
+    final firstWordNoHyphen = firstWord.replaceAll('-', '');
+    final keys = <String>{
+      '${normalized}_$iso2', // "orange money_ci"
+      '${firstWord}_$iso2', // "orange_ci"
+      '${noHyphen}_$iso2', // "tmoney_tg"
+      '${firstWordNoHyphen}_$iso2', // "mpesa_cd"
+      '${normalized.replaceAll(' ', '_')}_$iso2', // "orange_money_ci"
+    };
+
+    for (final key in keys) {
+      if (operationType == 'Cash Out' && _cashOutOverrides.containsKey(key)) {
+        return _cashOutOverrides[key];
+      }
+      if (_table.containsKey(key)) return _table[key];
     }
-    return _table[key];
+    return null;
   }
 
   /// Widget bandeau affiché dans le formulaire AVANT soumission.
   static Widget buildFormBanner(
-      String? provider, String? countryIso2, BuildContext context,
-      {String? operationType}) {
+    String? provider,
+    String? countryIso2,
+    BuildContext context, {
+    String? operationType,
+  }) {
     final info = getInfo(provider, countryIso2, operationType: operationType);
     if (info == null) return const SizedBox.shrink();
 
     final color = _bannerColor(info.type);
     final icon = _bannerIcon(info.type);
-
+    print('------------- providers confirm------------');
+    print(provider);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -283,8 +311,7 @@ class PixelConfirmHelper {
           if (info.ussdCode != null) ...[
             const SizedBox(height: 6),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(6),
@@ -319,8 +346,12 @@ class PixelConfirmHelper {
   /// Si [smsLink] est fourni et non vide, l'instruction est remplacée par
   /// "Appuyez sur le lien ci-dessus" quel que soit le provider.
   static Widget buildResultBanner(
-      String? provider, String? countryIso2, BuildContext context,
-      {String? operationType, String? smsLink}) {
+    String? provider,
+    String? countryIso2,
+    BuildContext context, {
+    String? operationType,
+    String? smsLink,
+  }) {
     final PixelConfirmInfo? info;
     if (smsLink != null && smsLink.isNotEmpty) {
       info = const PixelConfirmInfo(
@@ -369,7 +400,9 @@ class PixelConfirmHelper {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 4),
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(6),

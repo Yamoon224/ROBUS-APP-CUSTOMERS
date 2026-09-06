@@ -4,8 +4,9 @@ import 'package:robus/settings/color.dart';
 class OperatorCard extends StatelessWidget {
   final dynamic item;
   final VoidCallback? onTap;
+  final bool showBadge;
 
-  const OperatorCard({super.key, required this.item, this.onTap});
+  const OperatorCard({super.key, required this.item, this.onTap, this.showBadge = false});
 
   String _getCategory(String name) {
     final n = name.toLowerCase();
@@ -41,17 +42,21 @@ class OperatorCard extends StatelessWidget {
 
     final String name = item["name"]?.toString() ?? "Opérateur";
     final String imageUrl = item["image"]?.toString() ?? "";
+    final bool isPixelInnov = item["is_pixel_innov"] == true;
     final category = _getCategory(name);
     final color = _getCategoryColor(category, scheme);
 
-    final double logoSize = (size.width * 0.18).clamp(45, 80);
+    // Largeur de carte ≈ (écran - marges - espaces) / nbColonnes
+    // Pour 3 colonnes sur ~390px : ~107px/carte → contenu ~83px après padding 12*2
+    final double cardContentWidth = (size.width - 80) / 3;
+    final double logoSize = (cardContentWidth * 0.75).clamp(48, 72);
 
     return GestureDetector(
       onTap: onTap,
       child: Stack(
         children: [
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
@@ -65,6 +70,7 @@ class OperatorCard extends StatelessWidget {
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 // LOGO
                 Container(
@@ -87,13 +93,13 @@ class OperatorCard extends StatelessWidget {
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
 
                 // NOM DU PROVIDER
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
+                    horizontal: 8,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
                     color: color.withOpacity(0.18),
@@ -105,12 +111,42 @@ class OperatorCard extends StatelessWidget {
                       name,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
                         color: color,
                       ),
                     ),
                   ),
                 ),
+
+                if (showBadge) ...[
+                  const SizedBox(height: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: isPixelInnov
+                          ? const Color(0xFF2E7D32).withOpacity(0.12)
+                          : Colors.grey.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isPixelInnov
+                            ? const Color(0xFF2E7D32).withOpacity(0.4)
+                            : Colors.grey.withOpacity(0.3),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      isPixelInnov ? 'Dépôt direct' : 'Via Robus',
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                        color: isPixelInnov
+                            ? const Color(0xFF2E7D32)
+                            : Colors.grey.shade600,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
