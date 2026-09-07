@@ -282,8 +282,6 @@ class PixelConfirmHelper {
 
     final color = _bannerColor(info.type);
     final icon = _bannerIcon(info.type);
-    print('------------- providers confirm------------');
-    print(provider);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(

@@ -37,10 +37,10 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
   int get _serviceId => widget.service['service_id'] as int;
 
   PixelConfirmInfo? get _confirmInfo => PixelConfirmHelper.getInfo(
-        widget.service['provider']?.toString(),
-        widget.service['country_iso2']?.toString(),
-        operationType: widget.service['operation_type']?.toString(),
-      );
+    widget.service['provider']?.toString(),
+    widget.service['country_iso2']?.toString(),
+    operationType: widget.service['operation_type']?.toString(),
+  );
 
   bool get _requiresOtp => _confirmInfo?.requiresAppOtp ?? false;
 
@@ -60,7 +60,10 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
       setState(() => _calcResult = null);
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 600), () => _calculate(amount));
+    _debounce = Timer(
+      const Duration(milliseconds: 600),
+      () => _calculate(amount),
+    );
   }
 
   Future<void> _calculate(double amount) async {
@@ -85,7 +88,8 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
 
     final amount = double.parse(_amountController.text);
     final destination = _destinationController.text.trim();
-    final provider = widget.service['display_name'] ??
+    final provider =
+        widget.service['display_name'] ??
         widget.service['provider'] ??
         'Pixel Innov';
 
@@ -98,7 +102,11 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
       }
     }
 
-    final confirmed = await _showConfirmationDialog(amount, destination, provider);
+    final confirmed = await _showConfirmationDialog(
+      amount,
+      destination,
+      provider,
+    );
     if (!confirmed) return;
 
     setState(() => _isLoading = true);
@@ -124,8 +132,8 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
         final errMsg = (result['message']?.toString().trim() ?? '').isNotEmpty
             ? result['message'].toString()
             : (result['errors']?.toString().trim() ?? '').isNotEmpty
-                ? result['errors'].toString()
-                : "Erreur lors de l'initialisation";
+            ? result['errors'].toString()
+            : "Erreur lors de l'initialisation";
         Toast().errorToast(context, errMsg);
       }
     } catch (e) {
@@ -136,24 +144,32 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
   }
 
   Future<bool> _showConfirmationDialog(
-      double amount, String destination, String provider) async {
-    final currencie =
-        Provider.of<CombineProvider>(context, listen: false).currencie;
+    double amount,
+    String destination,
+    String provider,
+  ) async {
+    final currencie = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    ).currencie;
     final fees = (_calcResult?['fees'] as num?)?.toDouble() ?? 0;
     final amountReceived =
-        (_calcResult?['amount_received'] as num?)?.toDouble() ?? (amount - fees);
-    final feePct =
-        (_calcResult?['total_fee_pct'] as num?)?.toDouble() ?? 0;
+        (_calcResult?['amount_received'] as num?)?.toDouble() ??
+        (amount - fees);
+    final feePct = (_calcResult?['total_fee_pct'] as num?)?.toDouble() ?? 0;
 
     return await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)),
+              borderRadius: BorderRadius.circular(16),
+            ),
             title: Row(
               children: [
-                Icon(Icons.payment,
-                    color: Theme.of(context).colorScheme.primary),
+                Icon(
+                  Icons.payment,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 const SizedBox(width: 10),
                 const Text('Confirmer'),
               ],
@@ -165,35 +181,46 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                 const SizedBox(height: 8),
                 _confirmRow(Icons.phone, 'N° destination', destination),
                 const SizedBox(height: 8),
-                _confirmRow(Icons.money, 'Montant',
-                    '${amount.toStringAsFixed(0)} $currencie'),
-                const SizedBox(height: 8),
-                _confirmRow(Icons.money_off,
-                    'Frais (${feePct.toStringAsFixed(1)}%)',
-                    '${fees.toStringAsFixed(0)} $currencie'),
+                _confirmRow(
+                  Icons.money,
+                  'Montant',
+                  '${amount.toStringAsFixed(0)} $currencie',
+                ),
                 const SizedBox(height: 8),
                 _confirmRow(
-                    Icons.account_balance_wallet,
-                    'Montant reçu',
-                    '${amountReceived.toStringAsFixed(0)} $currencie',
-                    highlight: true),
+                  Icons.money_off,
+                  'Frais (${feePct.toStringAsFixed(1)}%)',
+                  '${fees.toStringAsFixed(0)} $currencie',
+                ),
+                const SizedBox(height: 8),
+                _confirmRow(
+                  Icons.account_balance_wallet,
+                  'Montant reçu',
+                  '${amountReceived.toStringAsFixed(0)} $currencie',
+                  highlight: true,
+                ),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Annuler',
-                    style: TextStyle(color: Colors.grey)),
+                child: const Text(
+                  'Annuler',
+                  style: TextStyle(color: Colors.grey),
+                ),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
-                child: const Text('Confirmer',
-                    style: TextStyle(color: Colors.white)),
+                child: const Text(
+                  'Confirmer',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ),
@@ -209,8 +236,10 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
     double? fees,
     double? amountReceived,
   }) async {
-    final currencie =
-        Provider.of<CombineProvider>(context, listen: false).currencie;
+    final currencie = Provider.of<CombineProvider>(
+      context,
+      listen: false,
+    ).currencie;
     final countryIso2 = widget.service['country_iso2']?.toString();
 
     await showDialog(
@@ -220,171 +249,212 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
         Timer? pollTimer;
         String pollStatus = 'pending';
 
-        return StatefulBuilder(builder: (ctx, setState) {
-          pollTimer ??= transactionId == null
-              ? null
-              : Timer.periodic(const Duration(seconds: 15), (_) async {
-                  final res = await _databaseHelper.checkPixelInnovStatus(
-                      transactionId: transactionId);
-                  final st =
-                      res['local_status']?.toString().toUpperCase() ?? '';
-                  if (st == 'SUCCESS') {
-                    pollTimer?.cancel();
-                    if (ctx.mounted) setState(() => pollStatus = 'success');
-                  } else if (st == 'ERROR') {
-                    pollTimer?.cancel();
-                    if (ctx.mounted) setState(() => pollStatus = 'error');
-                  }
-                });
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            pollTimer ??= transactionId == null
+                ? null
+                : Timer.periodic(const Duration(seconds: 15), (_) async {
+                    final res = await _databaseHelper.checkPixelInnovStatus(
+                      transactionId: transactionId,
+                    );
+                    final st =
+                        res['local_status']?.toString().toUpperCase() ?? '';
+                    if (st == 'SUCCESS') {
+                      pollTimer?.cancel();
+                      if (ctx.mounted) setState(() => pollStatus = 'success');
+                    } else if (st == 'ERROR') {
+                      pollTimer?.cancel();
+                      if (ctx.mounted) setState(() => pollStatus = 'error');
+                    }
+                  });
 
-          if (pollStatus == 'pending' && pollTimer != null) {
-            Future.delayed(const Duration(minutes: 10), () {
-              if (pollStatus == 'pending') {
-                pollTimer?.cancel();
-                if (ctx.mounted) setState(() => pollStatus = 'timeout');
-              }
-            });
-          }
+            if (pollStatus == 'pending' && pollTimer != null) {
+              Future.delayed(const Duration(minutes: 10), () {
+                if (pollStatus == 'pending') {
+                  pollTimer?.cancel();
+                  if (ctx.mounted) setState(() => pollStatus = 'timeout');
+                }
+              });
+            }
 
-          return AlertDialog(
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                  color: Colors.green.shade50, shape: BoxShape.circle),
-              child: Icon(Icons.check_circle,
-                  color: Colors.green.shade600, size: 28),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Text('Transaction initiée',
-                  style:
-                      TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.blue.shade100),
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              title: Row(
                 children: [
-                  Icon(Icons.info_outline,
-                      size: 16, color: Colors.blue.shade700),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(message,
-                        style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.blue.shade800,
-                            height: 1.4)),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.check_circle,
+                      color: Colors.green.shade600,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Transaction initiée',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
-            if (fees != null || amountReceived != null) ...[
-              const SizedBox(height: 14),
-              if (fees != null)
-                _resultRow(Icons.money_off, 'Frais',
-                    '${fees.toStringAsFixed(0)} $currencie'),
-              if (amountReceived != null) ...[
-                const SizedBox(height: 6),
-                _resultRow(Icons.money, 'Montant reçu',
-                    '${amountReceived.toStringAsFixed(0)} $currencie',
-                    highlight: true),
-              ],
-            ],
-            if (smsLink != null && smsLink.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              InkWell(
-                onTap: () async {
-                  final uri = Uri.parse(smsLink);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri,
-                        mode: LaunchMode.externalApplication);
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.shade50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.orange.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.sms,
-                          color: Colors.orange.shade700, size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Appuyer pour ouvrir le lien de validation SMS',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.orange.shade800,
-                            fontWeight: FontWeight.w500,
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.blue.shade100),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 16,
+                          color: Colors.blue.shade700,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            message,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.blue.shade800,
+                              height: 1.4,
+                            ),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  if (fees != null || amountReceived != null) ...[
+                    const SizedBox(height: 14),
+                    if (fees != null)
+                      _resultRow(
+                        Icons.money_off,
+                        'Frais',
+                        '${fees.toStringAsFixed(0)} $currencie',
                       ),
-                      Icon(Icons.open_in_new,
-                          size: 16, color: Colors.orange.shade700),
+                    if (amountReceived != null) ...[
+                      const SizedBox(height: 6),
+                      _resultRow(
+                        Icons.money,
+                        'Montant reçu',
+                        '${amountReceived.toStringAsFixed(0)} $currencie',
+                        highlight: true,
+                      ),
                     ],
+                  ],
+                  if (smsLink != null && smsLink.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    InkWell(
+                      onTap: () async {
+                        final uri = Uri.parse(smsLink);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          );
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.orange.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.sms,
+                              color: Colors.orange.shade700,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Appuyer pour ouvrir le lien de validation SMS',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.orange.shade800,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.open_in_new,
+                              size: 16,
+                              color: Colors.orange.shade700,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  // Bandeau confirmation USSD/OTP/QR/lien selon opérateur + pays
+                  Builder(
+                    builder: (_) {
+                      final banner = PixelConfirmHelper.buildResultBanner(
+                        widget.service['provider']?.toString(),
+                        countryIso2,
+                        ctx,
+                        operationType: widget.service['operation_type']
+                            ?.toString(),
+                        smsLink: smsLink,
+                      );
+                      return banner is SizedBox
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 14),
+                              child: banner,
+                            );
+                    },
+                  ),
+                  if (transactionId != null) ...[
+                    const SizedBox(height: 14),
+                    _pollStatusWidget(pollStatus),
+                  ],
+                ],
+              ),
+              actions: [
+                ElevatedButton(
+                  onPressed: () {
+                    pollTimer?.cancel();
+                    Navigator.of(ctx).pop();
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const HomePage()),
+                      (route) => false,
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'OK',
+                    style: TextStyle(color: Colors.white),
                   ),
                 ),
-              ),
-            ],
-            // Bandeau confirmation USSD/OTP/QR/lien selon opérateur + pays
-            Builder(builder: (_) {
-              final banner = PixelConfirmHelper.buildResultBanner(
-                  widget.service['provider']?.toString(),
-                  countryIso2,
-                  ctx,
-                  operationType: widget.service['operation_type']?.toString(),
-                  smsLink: smsLink);
-              return banner is SizedBox
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: banner,
-                    );
-            }),
-            if (transactionId != null) ...[
-              const SizedBox(height: 14),
-              _pollStatusWidget(pollStatus),
-            ],
-          ],
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () {
-              pollTimer?.cancel();
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const HomePage()),
-                (route) => false,
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('OK', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      );
-        });
+              ],
+            );
+          },
+        );
       },
     );
   }
@@ -403,11 +473,14 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
             children: [
               Icon(Icons.check_circle, color: Colors.green.shade600, size: 16),
               const SizedBox(width: 8),
-              Text('Paiement confirmé !',
-                  style: TextStyle(
-                      color: Colors.green.shade700,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13)),
+              Text(
+                'Paiement confirmé !',
+                style: TextStyle(
+                  color: Colors.green.shade700,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
             ],
           ),
         );
@@ -423,11 +496,14 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
             children: [
               Icon(Icons.cancel, color: Colors.red.shade600, size: 16),
               const SizedBox(width: 8),
-              Text('Paiement échoué ou annulé.',
-                  style: TextStyle(
-                      color: Colors.red.shade700,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13)),
+              Text(
+                'Paiement échoué ou annulé.',
+                style: TextStyle(
+                  color: Colors.red.shade700,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
             ],
           ),
         );
@@ -444,9 +520,10 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
               Icon(Icons.timer_off, color: Colors.orange.shade700, size: 16),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('Vérification en cours en arrière-plan.',
-                    style: TextStyle(
-                        color: Colors.orange.shade800, fontSize: 12)),
+                child: Text(
+                  'Vérification en cours en arrière-plan.',
+                  style: TextStyle(color: Colors.orange.shade800, fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -458,18 +535,26 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
               width: 14,
               height: 14,
               child: CircularProgressIndicator(
-                  strokeWidth: 2, color: Colors.grey.shade500),
+                strokeWidth: 2,
+                color: Colors.grey.shade500,
+              ),
             ),
             const SizedBox(width: 8),
-            Text('Vérification du paiement en cours…',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+            Text(
+              'Vérification du paiement en cours…',
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            ),
           ],
         );
     }
   }
 
-  Widget _confirmRow(IconData icon, String label, String value,
-      {bool highlight = false}) {
+  Widget _confirmRow(
+    IconData icon,
+    String label,
+    String value, {
+    bool highlight = false,
+  }) {
     return Container(
       padding: highlight
           ? const EdgeInsets.all(8)
@@ -483,27 +568,35 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
           : null,
       child: Row(
         children: [
-          Icon(icon,
-              size: 16,
-              color:
-                  highlight ? Colors.green.shade700 : Colors.grey.shade600),
+          Icon(
+            icon,
+            size: 16,
+            color: highlight ? Colors.green.shade700 : Colors.grey.shade600,
+          ),
           const SizedBox(width: 8),
-          Text(label,
-              style:
-                  TextStyle(color: Colors.grey.shade700, fontSize: 13)),
+          Text(
+            label,
+            style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+          ),
           const Spacer(),
-          Text(value,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: highlight ? Colors.green.shade800 : Colors.black87,
-              )),
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: highlight ? Colors.green.shade800 : Colors.black87,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _resultRow(IconData icon, String label, String value,
-      {bool highlight = false}) {
+  Widget _resultRow(
+    IconData icon,
+    String label,
+    String value, {
+    bool highlight = false,
+  }) {
     return Container(
       padding: highlight
           ? const EdgeInsets.all(8)
@@ -517,25 +610,29 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
           : null,
       child: Row(
         children: [
-          Icon(icon,
-              size: 15,
-              color:
-                  highlight ? Colors.green.shade700 : Colors.grey.shade500),
+          Icon(
+            icon,
+            size: 15,
+            color: highlight ? Colors.green.shade700 : Colors.grey.shade500,
+          ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(label,
-                style: TextStyle(
-                    fontSize: 13,
-                    color: highlight
-                        ? Colors.green.shade800
-                        : Colors.grey.shade700)),
-          ),
-          Text(value,
+            child: Text(
+              label,
               style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  color:
-                      highlight ? Colors.green.shade800 : Colors.black87)),
+                fontSize: 13,
+                color: highlight ? Colors.green.shade800 : Colors.grey.shade700,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+              color: highlight ? Colors.green.shade800 : Colors.black87,
+            ),
+          ),
         ],
       ),
     );
@@ -546,7 +643,8 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
     final combineProvider = Provider.of<CombineProvider>(context);
     final currencie = combineProvider.currencie;
     final colorScheme = Theme.of(context).colorScheme;
-    final provider = widget.service['display_name'] ??
+    final provider =
+        widget.service['display_name'] ??
         widget.service['provider'] ??
         'Pixel Innov';
     final imageUrl = widget.service['image']?.toString() ?? '';
@@ -601,8 +699,11 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                           color: colorScheme.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(Icons.phone_android_rounded,
-                            color: colorScheme.primary, size: 24),
+                        child: Icon(
+                          Icons.phone_android_rounded,
+                          color: colorScheme.primary,
+                          size: 24,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -620,8 +721,9 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                             Text(
                               'Robus ',
                               style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade500),
+                                fontSize: 12,
+                                color: Colors.grey.shade500,
+                              ),
                             ),
                           ],
                         ),
@@ -694,7 +796,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                           FilteringTextInputFormatter.digitsOnly,
                         ],
                         decoration: _inputDecor(
-                          hint: 'Ex: 0748482438',
+                          hint: 'Ex: 0000000000',
                           icon: Icons.phone,
                           colorScheme: colorScheme,
                         ),
@@ -763,23 +865,28 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                         _calcPreview(currencie),
                       ],
 
-
                       // Bandeau confirmation selon opérateur + pays
-                      Builder(builder: (_) {
-                        final provider =
-                            widget.service['provider']?.toString();
-                        final iso2 =
-                            widget.service['country_iso2']?.toString();
-                        final banner = PixelConfirmHelper.buildFormBanner(
-                            provider, iso2, context,
-                            operationType: widget.service['operation_type']?.toString());
-                        return banner is SizedBox
-                            ? const SizedBox.shrink()
-                            : Padding(
-                                padding: const EdgeInsets.only(top: 16),
-                                child: banner,
-                              );
-                      }),
+                      Builder(
+                        builder: (_) {
+                          final provider = widget.service['provider']
+                              ?.toString();
+                          final iso2 = widget.service['country_iso2']
+                              ?.toString();
+                          final banner = PixelConfirmHelper.buildFormBanner(
+                            provider,
+                            iso2,
+                            context,
+                            operationType: widget.service['operation_type']
+                                ?.toString(),
+                          );
+                          return banner is SizedBox
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 16),
+                                  child: banner,
+                                );
+                        },
+                      ),
 
                       // Champ OTP — uniquement si le service l'exige (ussdOtp)
                       if (_requiresOtp) ...[
@@ -796,14 +903,17 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                         TextFormField(
                           controller: _otpController,
                           keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
                           decoration: _inputDecor(
                             hint: 'Code reçu après composition du USSD',
                             icon: Icons.lock_outline,
                             colorScheme: colorScheme,
                           ),
                           validator: (v) {
-                            if (_requiresOtp && (v == null || v.trim().isEmpty)) {
+                            if (_requiresOtp &&
+                                (v == null || v.trim().isEmpty)) {
                               return 'Veuillez saisir le code OTP';
                             }
                             return null;
@@ -828,8 +938,10 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Icon(Icons.send_rounded,
-                                  color: Colors.white),
+                              : const Icon(
+                                  Icons.send_rounded,
+                                  color: Colors.white,
+                                ),
                           label: Text(
                             _isLoading ? 'Traitement...' : 'Envoyer',
                             style: const TextStyle(
@@ -840,8 +952,8 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: colorScheme.primary,
-                            disabledBackgroundColor:
-                                colorScheme.primary.withValues(alpha: 0.6),
+                            disabledBackgroundColor: colorScheme.primary
+                                .withValues(alpha: 0.6),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -874,13 +986,15 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
             width: 16,
             height: 16,
             child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Theme.of(context).colorScheme.primary),
+              strokeWidth: 2,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
           const SizedBox(width: 10),
-          Text('Calcul des frais en cours...',
-              style: TextStyle(
-                  fontSize: 13, color: Colors.grey.shade600)),
+          Text(
+            'Calcul des frais en cours...',
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+          ),
         ],
       ),
     );
@@ -918,20 +1032,22 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
   Widget _feeRow(String label, String value, {bool highlight = false}) {
     return Row(
       children: [
-        Text(label,
-            style: TextStyle(
-                fontSize: 13,
-                color: highlight
-                    ? Colors.green.shade700
-                    : Colors.grey.shade600)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            color: highlight ? Colors.green.shade700 : Colors.grey.shade600,
+          ),
+        ),
         const Spacer(),
-        Text(value,
-            style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: highlight
-                    ? Colors.green.shade700
-                    : Colors.black87)),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: highlight ? Colors.green.shade700 : Colors.black87,
+          ),
+        ),
       ],
     );
   }
@@ -958,8 +1074,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: colorScheme.primary, width: 2),
       ),
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       helperText: helper,
       helperStyle: TextStyle(color: Colors.grey.shade500, fontSize: 12),
     );

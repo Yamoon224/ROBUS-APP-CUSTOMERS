@@ -110,7 +110,7 @@ class _PixelInnovMobileZoneSendPageState
 
       final countries = List<dynamic>.from(data['countries'] ?? []);
 
-      // 1. Trouver le pays de l'expéditeur (selon le profil utilisateur)
+      // 1. Trouver le pays de l'expéditeur = pays de l'utilisateur connecté.
       final user = Provider.of<CombineProvider>(context, listen: false).user;
       final userIso2 = user?['country_iso2']?.toString().toUpperCase();
       Map<String, dynamic>? matched;
@@ -122,7 +122,7 @@ class _PixelInnovMobileZoneSendPageState
           }
         }
       }
-      // Fallback par nom
+      // Fallback par nom du pays
       if (matched == null) {
         final userCountry = user?['country']?.toString();
         if (userCountry != null) {
@@ -145,16 +145,14 @@ class _PixelInnovMobileZoneSendPageState
       Map<String, dynamic>? selectedOperator;
       if (recipientProvider != null && recipientProvider.isNotEmpty) {
         for (final op in providers) {
-          if (op['provider']?.toString() == recipientProvider) {
+          if (_sameProvider(op['provider'], recipientProvider)) {
             selectedOperator = Map<String, dynamic>.from(op);
             break;
           }
         }
+      } else if (providers.isNotEmpty) {
+        selectedOperator = Map<String, dynamic>.from(providers.first);
       }
-      // Si Wave n'est pas trouvé, prendre le premier (MTN)
-      selectedOperator ??= providers.isNotEmpty
-          ? Map<String, dynamic>.from(providers.first)
-          : null;
 
       setState(() {
         _isLoadingSenderServices = false;
@@ -164,6 +162,21 @@ class _PixelInnovMobileZoneSendPageState
     } catch (_) {
       if (mounted) setState(() => _isLoadingSenderServices = false);
     }
+  }
+
+  String _providerKey(Object? value) {
+    return value?.toString().toLowerCase().replaceAll(
+          RegExp(r'[^a-z0-9]'),
+          '',
+        ) ??
+        '';
+  }
+
+  bool _sameProvider(Object? a, Object? b) {
+    final left = _providerKey(a);
+    final right = _providerKey(b);
+    if (left.isEmpty || right.isEmpty) return false;
+    return left == right || left.contains(right) || right.contains(left);
   }
 
   void _onAmountChanged(String value) {
@@ -204,6 +217,14 @@ class _PixelInnovMobileZoneSendPageState
   }
 
   Future<void> _submit() async {
+    if (_senderOperator == null) {
+      Toast().errorToast(
+        context,
+        'Aucun opérateur Cash Out correspondant au destinataire',
+      );
+      return;
+    }
+
     final dropdownsValid = _validateFields();
     final formValid = _formKey.currentState!.validate();
     if (!dropdownsValid || !formValid) return;
@@ -998,14 +1019,14 @@ class _PixelInnovMobileZoneSendPageState
   }
 
   Widget _buildSenderOperatorChips(ColorScheme scheme) {
-    final operatorName = widget.recipientService['provider'] ?? '—';
-    final operatorImage = widget.recipientService['image']?.toString() ?? '';
+    final operatorName = _senderOperator?['provider']?.toString() ?? '—';
+    final operatorImage = _senderOperator?['image']?.toString() ?? '';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Opérateur du destinataire (utilisé pour l\'envoi)',
+          'Votre opérateur mobile',
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
@@ -1094,71 +1115,6 @@ class _PixelInnovMobileZoneSendPageState
               Expanded(
                 child: Text(
                   countryName,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-              ),
-              Icon(Icons.lock_outline, color: Colors.grey.shade400, size: 18),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildOperatorDisplay(ColorScheme scheme) {
-    final operatorName = _senderOperator?['provider']?.toString() ?? '—';
-    final operatorImage = _senderOperator?['image']?.toString() ?? '';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Votre opérateur mobile',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey.shade500,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade300),
-          ),
-          child: Row(
-            children: [
-              if (operatorImage.isNotEmpty)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Image.network(
-                    operatorImage,
-                    width: 32,
-                    height: 32,
-                    fit: BoxFit.cover,
-                    errorBuilder: (ctx, e, s) => Icon(
-                      Icons.phone_android,
-                      color: Colors.grey.shade400,
-                      size: 26,
-                    ),
-                  ),
-                )
-              else
-                Icon(
-                  Icons.phone_android,
-                  color: Colors.grey.shade400,
-                  size: 26,
-                ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  operatorName,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
