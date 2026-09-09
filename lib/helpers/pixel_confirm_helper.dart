@@ -159,11 +159,24 @@ class PixelConfirmHelper {
       instruction:
           'Composez *126# après réception du SMS pour confirmer le paiement MTN CM.',
     ),
+    'mtnmoney_cm': PixelConfirmInfo(
+      type: PixelConfirmType.ussdDebit,
+      ussdCode: '*126#',
+      shortLabel: 'USSD MTN CM',
+      instruction:
+          'Composez *126# après réception du SMS pour confirmer le paiement MTN CM.',
+    ),
 
     // ── RD Congo ─────────────────────────────────────────────────────────────
     'orange_cd': PixelConfirmInfo(
       type: PixelConfirmType.smsPush,
       shortLabel: 'SMS push Orange CD',
+      instruction:
+          'Vous recevrez un SMS push Orange Money Congo. Saisissez votre code secret.',
+    ),
+    'orange_cg': PixelConfirmInfo(
+      type: PixelConfirmType.smsPush,
+      shortLabel: 'SMS push Orange Congo',
       instruction:
           'Vous recevrez un SMS push Orange Money Congo. Saisissez votre code secret.',
     ),
@@ -173,11 +186,52 @@ class PixelConfirmHelper {
       instruction:
           'Vous recevrez un SMS push M-Pesa. Saisissez votre code secret pour valider.',
     ),
+    'mpesa_cd': PixelConfirmInfo(
+      type: PixelConfirmType.smsPush,
+      shortLabel: 'SMS push M-Pesa CD',
+      instruction:
+          'Vous recevrez un SMS push M-Pesa. Saisissez votre code secret pour valider.',
+    ),
+    'mpesa_cg': PixelConfirmInfo(
+      type: PixelConfirmType.smsPush,
+      shortLabel: 'SMS push M-Pesa Congo',
+      instruction:
+          'Vous recevrez un SMS push M-Pesa. Saisissez votre code secret pour valider.',
+    ),
     'airtel_cd': PixelConfirmInfo(
       type: PixelConfirmType.smsPush,
       shortLabel: 'SMS push Airtel CD',
       instruction:
           'Vous recevrez un SMS push Airtel Money. Saisissez votre code secret.',
+    ),
+    'airtel_cg': PixelConfirmInfo(
+      type: PixelConfirmType.smsPush,
+      shortLabel: 'SMS push Airtel Congo',
+      instruction:
+          'Vous recevrez un SMS push Airtel Money. Saisissez votre code secret.',
+    ),
+
+    // ── Gambie ───────────────────────────────────────────────────────────────
+    'afrimoney_gm': PixelConfirmInfo(
+      type: PixelConfirmType.ussdDebit,
+      ussdCode: '*777#',
+      shortLabel: 'USSD AfriMoney GM',
+      instruction:
+          'Composez *777# sur votre ligne Africell/AfriMoney Gambie après réception de la demande, puis confirmez avec votre code secret.',
+    ),
+    'qmoney_gm': PixelConfirmInfo(
+      type: PixelConfirmType.ussdDebit,
+      ussdCode: '*323#',
+      shortLabel: 'USSD QMoney GM',
+      instruction:
+          'Composez *323# sur votre ligne QCell/QMoney Gambie après réception de la demande, puis confirmez avec votre code secret.',
+    ),
+    'q_money_gm': PixelConfirmInfo(
+      type: PixelConfirmType.ussdDebit,
+      ussdCode: '*323#',
+      shortLabel: 'USSD QMoney GM',
+      instruction:
+          'Composez *323# sur votre ligne QCell/QMoney Gambie après réception de la demande, puis confirmez avec votre code secret.',
     ),
 
     // ── Guinée ───────────────────────────────────────────────────────────────
@@ -251,12 +305,14 @@ class PixelConfirmHelper {
     // Génère plusieurs variantes de clés à tester
     final normalized = provider.toLowerCase().trim();
     final noHyphen = normalized.replaceAll('-', ''); // "t-money" → "tmoney"
+    final compact = normalized.replaceAll(RegExp(r'[^a-z0-9]'), '');
     final firstWord = normalized.split(RegExp(r'\s+')).first;
     final firstWordNoHyphen = firstWord.replaceAll('-', '');
     final keys = <String>{
       '${normalized}_$iso2', // "orange money_ci"
       '${firstWord}_$iso2', // "orange_ci"
       '${noHyphen}_$iso2', // "tmoney_tg"
+      '${compact}_$iso2', // "m-pesa_cd" -> "mpesa_cd"
       '${firstWordNoHyphen}_$iso2', // "mpesa_cd"
       '${normalized.replaceAll(' ', '_')}_$iso2', // "orange_money_ci"
     };

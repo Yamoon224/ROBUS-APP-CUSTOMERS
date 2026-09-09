@@ -21,6 +21,7 @@ const _mzFlags = {
   'BJ': '🇧🇯',
   'TG': '🇹🇬',
   'CM': '🇨🇲',
+  'GM': '🇬🇲',
   'GN': '🇬🇳',
   'CD': '🇨🇩',
   'MG': '🇲🇬',
@@ -1021,7 +1022,8 @@ class _PixelInnovMobileZoneSendPageState
   Widget _buildSenderOperatorChips(ColorScheme scheme) {
     final operatorName = _senderOperator?['provider']?.toString() ?? '—';
     final operatorImage = _senderOperator?['image']?.toString() ?? '';
-
+    print('---------- numero de téléphone--------------------');
+    print(operatorName);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
