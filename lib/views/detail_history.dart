@@ -11,6 +11,7 @@ import 'package:robus/settings/path.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:robus/models/pixel_mobile_zone_model.dart';
 
 class DetailHistory extends StatefulWidget {
   final dynamic item;
@@ -42,6 +43,51 @@ class _DetailHistoryState extends State<DetailHistory> {
       }
     }
     return '';
+  }
+
+  String _translateDisplayType(String? type) {
+    switch (type) {
+      case 'Cash In':
+        return 'Dépôt';
+      case 'Cash Out':
+        return 'Retrait';
+      default:
+        return type ?? 'Transaction';
+    }
+  }
+
+  String _translateMobileZoneStatus(String status) {
+    switch (status.toUpperCase()) {
+      case 'SUCCESS':
+      case 'SUCCESSFUL':
+        return 'Réussi';
+      case 'FAILED':
+        return 'Échoué';
+      case 'PENDING':
+        return 'En attente';
+      case 'PROCESSING':
+        return 'En cours';
+      case 'REFUNDED':
+        return 'Remboursé';
+      default:
+        return status;
+    }
+  }
+
+  Color _mobileZoneStatusColor(String status) {
+    switch (status.toUpperCase()) {
+      case 'SUCCESS':
+      case 'SUCCESSFUL':
+        return Colors.green;
+      case 'FAILED':
+        return Colors.red;
+      case 'REFUNDED':
+        return Colors.orange;
+      case 'PROCESSING':
+        return Colors.blue;
+      default:
+        return Colors.grey;
+    }
   }
 
   String _generateShareMessage() {
@@ -291,6 +337,36 @@ class _DetailHistoryState extends State<DetailHistory> {
   }
 
   Widget _buildAmountSection(CombineProvider provider) {
+    if (widget.item is PixelMobileZoneModel) {
+      final tx = widget.item as PixelMobileZoneModel;
+      final statusColor = _mobileZoneStatusColor(tx.status);
+      return Container(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
+          children: [
+            Text('Montant envoyé', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
+            const SizedBox(height: 4),
+            Text('${tx.amount} ${tx.currency}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.red)),
+            const SizedBox(height: 8),
+            Text('Montant reçu par destinataire : ${tx.amountReceived} ${tx.currency}',
+                style: TextStyle(fontSize: 14, color: Colors.green.shade700, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(color: statusColor.withOpacity(0.1), borderRadius: BorderRadius.circular(20)),
+              child: Text(_translateMobileZoneStatus(tx.status), style: TextStyle(color: statusColor, fontWeight: FontWeight.w700, fontSize: 13)),
+            ),
+          ],
+        ),
+      );
+    }
+
     final bool isReceiver = widget.item.walletReceiverEnvoi != provider.wallet;
 
     final bool isReceiverDepot =
@@ -380,7 +456,7 @@ class _DetailHistoryState extends State<DetailHistory> {
       subTitle = widget.item.description ?? '';
     } else {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
-      subTitle = widget.item.description ?? widget.item.type;
+      subTitle = widget.item.description ?? _translateDisplayType(widget.item.type);
     }
 
     return Card(
@@ -426,7 +502,7 @@ class _DetailHistoryState extends State<DetailHistory> {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                widget.item.type,
+                _translateDisplayType(widget.item.type),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -443,6 +519,58 @@ class _DetailHistoryState extends State<DetailHistory> {
   List<Widget> _buildTransactionDetails(CombineProvider provider) {
     final details = <Widget>[];
 
+    // ── Envoi Mobile Zone (Pixel Innov) ──────────────────────────────────────
+    if (widget.item is PixelMobileZoneModel) {
+      final tx = widget.item as PixelMobileZoneModel;
+
+      details.add(_buildSectionHeader('Expéditeur'));
+      details.add(_buildInfoCard(title: 'Opérateur', value: tx.senderOperator, icon: Icons.phone_android_rounded, iconColor: Colors.blue));
+      details.add(_buildInfoCard(title: 'Numéro', value: tx.senderPhone, icon: Icons.phone_rounded, iconColor: Colors.blue));
+      details.add(_buildInfoCard(title: 'Pays', value: tx.senderCountry, icon: Icons.flag_rounded, iconColor: Colors.blue));
+
+      details.add(_buildSectionHeader('Destinataire'));
+      details.add(_buildInfoCard(title: 'Opérateur', value: tx.recipientOperator, icon: Icons.phone_android_rounded, iconColor: Colors.green));
+      details.add(_buildInfoCard(title: 'Numéro', value: tx.recipientPhone, icon: Icons.phone_rounded, iconColor: Colors.green));
+      details.add(_buildInfoCard(title: 'Pays', value: tx.recipientCountry, icon: Icons.flag_rounded, iconColor: Colors.green));
+
+      details.add(_buildSectionHeader('Montants'));
+      details.add(_buildInfoCard(title: 'Montant envoyé', value: '${tx.amount} ${tx.currency}', icon: Icons.upload_rounded, iconColor: Colors.red));
+      details.add(_buildInfoCard(title: 'Frais totaux', value: '${tx.totalFee} ${tx.currency}', icon: Icons.receipt_rounded, iconColor: Colors.orange));
+      details.add(_buildInfoCard(title: 'Montant reçu', value: '${tx.amountReceived} ${tx.currency}', icon: Icons.download_rounded, iconColor: Colors.green));
+
+      details.add(_buildSectionHeader('Suivi de l\'opération'));
+      details.add(_buildInfoCard(title: 'Statut Cash Out (débit)', value: _translateMobileZoneStatus(tx.senderStatus), icon: Icons.swap_horiz_rounded, iconColor: _mobileZoneStatusColor(tx.senderStatus)));
+      details.add(_buildInfoCard(title: 'ID Cash Out', value: tx.senderTransactionId.isNotEmpty ? tx.senderTransactionId : 'N/A', icon: Icons.tag_rounded, iconColor: Colors.grey));
+      details.add(_buildInfoCard(title: 'Statut Cash In (crédit)', value: _translateMobileZoneStatus(tx.recipientStatus), icon: Icons.swap_horiz_rounded, iconColor: _mobileZoneStatusColor(tx.recipientStatus)));
+      if (tx.recipientTransactionId.isNotEmpty) {
+        details.add(_buildInfoCard(title: 'ID Cash In', value: tx.recipientTransactionId, icon: Icons.tag_rounded, iconColor: Colors.grey));
+      }
+
+      if (tx.pixelWalletBefore != null) {
+        details.add(_buildInfoCard(title: 'Solde Pixel avant opération', value: tx.pixelWalletBefore!, icon: Icons.account_balance_wallet_rounded, iconColor: Colors.blueGrey));
+      }
+      if (tx.pixelWalletAfter != null) {
+        details.add(_buildInfoCard(title: 'Solde Pixel après opération', value: tx.pixelWalletAfter!, icon: Icons.account_balance_wallet_rounded, iconColor: Colors.blueGrey));
+      }
+
+      if (tx.refundStatus != null) {
+        details.add(_buildSectionHeader('Remboursement'));
+        details.add(_buildInfoCard(title: 'Statut remboursement', value: _translateMobileZoneStatus(tx.refundStatus!), icon: Icons.replay_rounded, iconColor: _mobileZoneStatusColor(tx.refundStatus!)));
+        if (tx.refundTransactionId != null && tx.refundTransactionId!.isNotEmpty) {
+          details.add(_buildInfoCard(title: 'ID Remboursement', value: tx.refundTransactionId!, icon: Icons.tag_rounded, iconColor: Colors.grey));
+        }
+        if (tx.refundedAt != null && tx.refundedAt!.isNotEmpty) {
+          details.add(_buildInfoCard(title: 'Remboursé le', value: _formatDate(tx.refundedAt!), icon: Icons.calendar_today_rounded, iconColor: Colors.grey));
+        }
+      }
+
+      details.add(_buildSectionHeader('Dates'));
+      details.add(_buildInfoCard(title: 'Date de création', value: _formatDate(tx.dateCreated), icon: Icons.calendar_today_rounded, iconColor: Colors.grey));
+
+      return details;
+    }
+
+    // ── Autres types ─────────────────────────────────────────────────────────
     final bool isReceiverDepot =
         widget.item.walletReceiverEnvoi == provider.wallet &&
         widget.item.type == 'Depot';
@@ -504,7 +632,7 @@ class _DetailHistoryState extends State<DetailHistory> {
           title = 'Montant envoyé';
         } else if (widget.item.provider == '1XBET' ||
             widget.item.provider == 'UV Wave') {
-          title = widget.item.type;
+          title = _translateDisplayType(widget.item.type);
         } else {
           title = 'Montant envoyé';
         }
@@ -921,7 +1049,7 @@ class _DetailHistoryState extends State<DetailHistory> {
       _addIfNotEmpty(
         info,
         'Type de transaction',
-        widget.item.type ?? 'Transfert',
+        _translateDisplayType(widget.item.type) ?? 'Transfert',
         _getTransactionTypeIcon(widget.item.choiseType),
       );
 
@@ -938,18 +1066,45 @@ class _DetailHistoryState extends State<DetailHistory> {
       }
     } else {
       if (widget.item.type == "Rechargement de carte") {
-        _addIfNotEmpty(
-          info,
-          'Nom & Prénom',
-          widget.item.nameRechargement,
-          Icons.person,
-        );
-        _addIfNotEmpty(
-          info,
-          'Numéro de compte',
-          widget.item.numCarteRechargement,
-          Icons.business,
-        );
+        _addIfNotEmpty(info, 'Nom & Prénom', widget.item.nameRechargement, Icons.person);
+        _addIfNotEmpty(info, 'Numéro de carte / compte', widget.item.numCarteRechargement, Icons.credit_card);
+        _addIfNotEmpty(info, 'Montant crédité', widget.item.amountReceiver, Icons.download_rounded, iconColor: Colors.green);
+        _addIfNotEmpty(info, 'Frais', widget.item.costs, Icons.receipt_rounded, iconColor: Colors.orange);
+        _addIfNotEmpty(info, 'Opérateur', widget.item.provider, Icons.business, iconColor: Colors.blue);
+        _addIfNotEmpty(info, 'Solde avant', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde après', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+      }
+
+      if (widget.item.type == "ACHAT D'UV" ||
+          widget.item.type == "Achat UV" ||
+          widget.item.type == "Achat UV par Wave" ||
+          widget.item.type == "Rechargement d'UV") {
+        _addIfNotEmpty(info, 'Produit UV', widget.item.name, Icons.bolt_rounded, iconColor: Colors.amber);
+        _addIfNotEmpty(info, 'UV reçus', widget.item.amountReceiver, Icons.download_rounded, iconColor: Colors.green);
+        _addIfNotEmpty(info, 'Frais', widget.item.costs, Icons.receipt_rounded, iconColor: Colors.orange);
+        _addIfNotEmpty(info, 'Opérateur', widget.item.provider, Icons.business, iconColor: Colors.blue);
+        _addIfNotEmpty(info, 'Téléphone destinataire', widget.item.userPhoneReceiverEnvoi, Icons.phone_rounded, iconColor: Colors.teal);
+        _addIfNotEmpty(info, 'Destinataire', widget.item.userReceiverEnvoi, Icons.person_rounded, iconColor: Colors.teal);
+        _addIfNotEmpty(info, 'Solde avant', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde après', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+      }
+
+      if (widget.item.type == 'Cash In') {
+        _addIfNotEmpty(info, 'Opérateur', widget.item.provider, Icons.business, iconColor: Colors.blue);
+        _addIfNotEmpty(info, 'Téléphone', widget.item.userPhoneSenderEnvoi, Icons.phone_rounded, iconColor: Colors.teal);
+        _addIfNotEmpty(info, 'Montant reçu', widget.item.amountReceiver, Icons.download_rounded, iconColor: Colors.green);
+        _addIfNotEmpty(info, 'Frais', widget.item.costs, Icons.receipt_rounded, iconColor: Colors.orange);
+        _addIfNotEmpty(info, 'Solde avant', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde après', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+      }
+
+      if (widget.item.type == 'Cash Out') {
+        _addIfNotEmpty(info, 'Opérateur', widget.item.provider, Icons.business, iconColor: Colors.blue);
+        _addIfNotEmpty(info, 'Téléphone', widget.item.userPhoneSenderEnvoi, Icons.phone_rounded, iconColor: Colors.teal);
+        _addIfNotEmpty(info, 'Montant retiré', widget.item.amountReceiver, Icons.upload_rounded, iconColor: Colors.redAccent);
+        _addIfNotEmpty(info, 'Frais', widget.item.costs, Icons.receipt_rounded, iconColor: Colors.orange);
+        _addIfNotEmpty(info, 'Solde avant', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde après', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
       }
 
       if (widget.item.type == 'Transfert international') {
@@ -1416,7 +1571,7 @@ class _DetailHistoryState extends State<DetailHistory> {
                 const SizedBox(height: 16),
                 Center(
                   child: Text(
-                    widget.item.type,
+                    _translateDisplayType(widget.item.type),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,

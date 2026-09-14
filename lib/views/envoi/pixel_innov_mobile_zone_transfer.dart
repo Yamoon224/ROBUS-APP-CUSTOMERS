@@ -380,6 +380,10 @@ class _CountrySectionState extends State<_CountrySection> {
                 itemCount: providers.length,
                 itemBuilder: (ctx, j) {
                   final p = providers[j];
+                  final recipientService = Map<String, dynamic>.from(p);
+                  recipientService['country_indicatif'] ??=
+                      widget.countryData['country_indicatif'];
+
                   return OperatorCard(
                     item: {
                       'name': p['provider']?.toString() ?? '',
@@ -390,7 +394,7 @@ class _CountrySectionState extends State<_CountrySection> {
                       PixelInnovMobileZoneSendPage(
                         recipientCountry: countryName,
                         recipientCountryIso2: iso2,
-                        recipientService: Map<String, dynamic>.from(p),
+                        recipientService: recipientService,
                       ),
                     ),
                   );

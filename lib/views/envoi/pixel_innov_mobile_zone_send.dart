@@ -61,8 +61,9 @@ class _PixelInnovMobileZoneSendPageState
   // Pays et opérateurs Cash Out (expéditeur)
   bool _isLoadingSenderServices = true;
 
-  // Expéditeur (pays + opérateur verrouillés, auto-sélectionnés depuis le profil)
+  // Expéditeur : pays verrouillé sur le profil, opérateur Cash Out à choisir.
   Map<String, dynamic>? _senderCountry;
+  List<Map<String, dynamic>> _senderOperators = [];
   Map<String, dynamic>? _senderOperator;
 
   // Validation du numéro destinataire
@@ -84,12 +85,50 @@ class _PixelInnovMobileZoneSendPageState
   PixelConfirmInfo? get _senderConfirmInfo => _senderOperator == null
       ? null
       : PixelConfirmHelper.getInfo(
-          _senderOperator!['provider']?.toString(),
+          _operatorName(_senderOperator),
           _senderCountry?['country_iso2']?.toString(),
           operationType: 'Cash Out',
         );
 
   bool get _requiresOtp => _senderConfirmInfo?.requiresAppOtp ?? false;
+
+  String get _senderDialCode {
+    final rawDialCode = _senderCountry?['country_indicatif']
+        ?.toString()
+        .trim();
+    if (rawDialCode == null || rawDialCode.isEmpty) return '';
+    return rawDialCode.startsWith('+') ? rawDialCode : '+$rawDialCode';
+  }
+
+  String get _senderPhoneWithDialCode {
+    final localPhone = _senderPhoneCtrl.text.trim();
+    final dialCode = _senderDialCode;
+    if (dialCode.isEmpty || localPhone.isEmpty) return localPhone;
+
+    final dialDigits = dialCode.replaceAll(RegExp(r'\D'), '');
+    if (localPhone.startsWith(dialDigits)) return '+$localPhone';
+
+    return '$dialCode$localPhone';
+  }
+
+  String get _recipientDialCode {
+    final rawDialCode = widget.recipientService['country_indicatif']
+        ?.toString()
+        .trim();
+    if (rawDialCode == null || rawDialCode.isEmpty) return '';
+    return rawDialCode.startsWith('+') ? rawDialCode : '+$rawDialCode';
+  }
+
+  String get _recipientPhoneWithDialCode {
+    final localPhone = _recipientPhoneCtrl.text.trim();
+    final dialCode = _recipientDialCode;
+    if (dialCode.isEmpty || localPhone.isEmpty) return localPhone;
+
+    final dialDigits = dialCode.replaceAll(RegExp(r'\D'), '');
+    if (localPhone.startsWith(dialDigits)) return '+$localPhone';
+
+    return '$dialCode$localPhone';
+  }
 
   @override
   void dispose() {
@@ -107,6 +146,7 @@ class _PixelInnovMobileZoneSendPageState
       final data = await _db.getMobileZoneTransferServices(
         operationType: 'Cash Out',
       );
+
       if (!mounted) return;
 
       final countries = List<dynamic>.from(data['countries'] ?? []);
@@ -139,45 +179,63 @@ class _PixelInnovMobileZoneSendPageState
           ? Map<String, dynamic>.from(countries.first)
           : null;
 
-      // 2. Récupérer la liste des opérateurs pour ce pays
-      final providers = List<dynamic>.from(matched?['providers'] ?? []);
-
-      final recipientProvider = widget.recipientService['provider']?.toString();
-      Map<String, dynamic>? selectedOperator;
-      if (recipientProvider != null && recipientProvider.isNotEmpty) {
-        for (final op in providers) {
-          if (_sameProvider(op['provider'], recipientProvider)) {
-            selectedOperator = Map<String, dynamic>.from(op);
-            break;
-          }
-        }
-      } else if (providers.isNotEmpty) {
-        selectedOperator = Map<String, dynamic>.from(providers.first);
-      }
+      // 2. Récupérer la liste des opérateurs pour ce pays.
+      // L'API peut exposer ces entrées sous plusieurs alias selon l'endpoint.
+      final providers = _extractOperators(matched);
 
       setState(() {
         _isLoadingSenderServices = false;
         _senderCountry = matched;
-        _senderOperator = selectedOperator; // ← sera Wave si trouvé
+        _senderOperators = providers;
+        _senderOperator = providers.length == 1 ? providers.first : null;
       });
     } catch (_) {
-      if (mounted) setState(() => _isLoadingSenderServices = false);
+      if (mounted) {
+        setState(() {
+          _isLoadingSenderServices = false;
+          _senderOperators = [];
+          _senderOperator = null;
+        });
+      }
     }
   }
 
-  String _providerKey(Object? value) {
-    return value?.toString().toLowerCase().replaceAll(
-          RegExp(r'[^a-z0-9]'),
-          '',
-        ) ??
-        '';
+  List<Map<String, dynamic>> _extractOperators(Map<String, dynamic>? country) {
+    if (country == null) return [];
+
+    final rawOperators =
+        country['providers'] ?? country['operators'] ?? country['operateurs'];
+    if (rawOperators is! List) return [];
+
+    return rawOperators
+        .where((op) {
+          if (op is! Map) return false;
+          final operationType =
+              op['operation_type'] ?? op['pixel_operation_type'];
+
+          return operationType == null ||
+              operationType.toString().toLowerCase() == 'cash out';
+        })
+        .map((op) => Map<String, dynamic>.from(op as Map))
+        .toList();
   }
 
-  bool _sameProvider(Object? a, Object? b) {
-    final left = _providerKey(a);
-    final right = _providerKey(b);
-    if (left.isEmpty || right.isEmpty) return false;
-    return left == right || left.contains(right) || right.contains(left);
+  String _operatorName(Map<String, dynamic>? operator) {
+    return operator?['provider']?.toString() ??
+        operator?['operator']?.toString() ??
+        operator?['name']?.toString() ??
+        '—';
+  }
+
+  String _operatorImage(Map<String, dynamic>? operator) {
+    return operator?['image']?.toString() ?? '';
+  }
+
+  int? _operatorServiceId(Map<String, dynamic>? operator) {
+    final serviceId =
+        operator?['service_id'] ?? operator?['pixel_gateway_service_id'];
+    if (serviceId is int) return serviceId;
+    return int.tryParse(serviceId?.toString() ?? '');
   }
 
   void _onAmountChanged(String value) {
@@ -192,13 +250,14 @@ class _PixelInnovMobileZoneSendPageState
   }
 
   Future<void> _calculate(double amount) async {
-    if (_senderOperator == null) return;
+    final senderServiceId = _operatorServiceId(_senderOperator);
+    if (senderServiceId == null) return;
     setState(() {
       _isCalculating = true;
       _calcResult = null;
     });
     final result = await _db.calculateMobileZoneTransfer(
-      senderServiceId: _senderOperator!['service_id'] as int,
+      senderServiceId: senderServiceId,
       recipientServiceId: widget.recipientService['service_id'] as int,
       amount: amount,
     );
@@ -221,7 +280,9 @@ class _PixelInnovMobileZoneSendPageState
     if (_senderOperator == null) {
       Toast().errorToast(
         context,
-        'Aucun opérateur Cash Out correspondant au destinataire',
+        _senderOperators.isEmpty
+            ? 'Aucun service de débit disponible dans votre pays'
+            : 'Sélectionnez l\'opérateur à débiter',
       );
       return;
     }
@@ -245,8 +306,15 @@ class _PixelInnovMobileZoneSendPageState
 
     setState(() => _isSubmitting = true);
     try {
+      final senderServiceId = _operatorServiceId(_senderOperator);
+      if (senderServiceId == null) {
+        Toast().errorToast(context, 'Service expéditeur introuvable');
+        setState(() => _isSubmitting = false);
+        return;
+      }
+
       final result = await _db.initiateMobileZoneTransfer(
-        senderServiceId: _senderOperator!['service_id'] as int,
+        senderServiceId: senderServiceId,
         senderPhone: _senderPhoneCtrl.text.trim(),
         recipientServiceId: widget.recipientService['service_id'] as int,
         recipientPhone: _recipientPhoneCtrl.text.trim(),
@@ -268,7 +336,36 @@ class _PixelInnovMobileZoneSendPageState
             : (result['errors']?.toString().trim() ?? '').isNotEmpty
             ? result['errors'].toString()
             : 'Erreur lors du transfert';
-        Toast().errorToast(context, errMsg);
+        if (mounted) {
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Row(
+                children: [
+                  Icon(Icons.error_outline_rounded, color: Colors.red, size: 26),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Transfert échoué',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+              content: Text(
+                errMsg,
+                style: const TextStyle(fontSize: 14, height: 1.5),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('OK', style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          );
+        }
       }
     } catch (e) {
       Toast().errorToast(context, 'Erreur: ${e.toString()}');
@@ -316,13 +413,13 @@ class _PixelInnovMobileZoneSendPageState
                 _confirmRow(
                   Icons.phone_android,
                   'Opérateur expéditeur',
-                  _senderOperator!['provider'] ?? '',
+                  _operatorName(_senderOperator),
                 ),
                 const SizedBox(height: 6),
                 _confirmRow(
                   Icons.phone,
                   'N° expéditeur',
-                  _senderPhoneCtrl.text,
+                  _senderPhoneWithDialCode,
                 ),
                 const Divider(height: 16),
                 _confirmRow(
@@ -340,7 +437,7 @@ class _PixelInnovMobileZoneSendPageState
                 _confirmRow(
                   Icons.phone_outlined,
                   'N° destinataire',
-                  _recipientPhoneCtrl.text,
+                  '${_recipientDialCode.isNotEmpty ? '$_recipientDialCode ' : ''}${_recipientPhoneCtrl.text.trim()}',
                 ),
                 const Divider(height: 16),
                 _confirmRow(
@@ -512,7 +609,7 @@ class _PixelInnovMobileZoneSendPageState
                   Builder(
                     builder: (bCtx) {
                       final banner = PixelConfirmHelper.buildResultBanner(
-                        _senderOperator?['provider']?.toString(),
+                        _operatorName(_senderOperator),
                         _senderCountry?['country_iso2']?.toString(),
                         bCtx,
                         operationType: 'Cash Out',
@@ -721,6 +818,7 @@ class _PixelInnovMobileZoneSendPageState
                           hint: 'Ex: 0700000000',
                           icon: Icons.phone,
                           scheme: scheme,
+                          prefixText: _senderDialCode,
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
                               return 'Le numéro de l\'expéditeur est obligatoire';
@@ -734,7 +832,7 @@ class _PixelInnovMobileZoneSendPageState
                         if (_senderOperator != null) ...[
                           const SizedBox(height: 12),
                           PixelConfirmHelper.buildFormBanner(
-                            _senderOperator!['provider']?.toString(),
+                            _operatorName(_senderOperator),
                             _senderCountry?['country_iso2']?.toString(),
                             context,
                             operationType: 'Cash Out',
@@ -875,6 +973,7 @@ class _PixelInnovMobileZoneSendPageState
                         hint: 'Ex: 0701234567',
                         icon: Icons.phone_outlined,
                         scheme: scheme,
+                        prefixText: _recipientDialCode,
                         hasExternalError: _recipientPhoneError,
                         externalErrorText:
                             'Le numéro du destinataire est obligatoire',
@@ -1020,15 +1119,11 @@ class _PixelInnovMobileZoneSendPageState
   }
 
   Widget _buildSenderOperatorChips(ColorScheme scheme) {
-    final operatorName = _senderOperator?['provider']?.toString() ?? '—';
-    final operatorImage = _senderOperator?['image']?.toString() ?? '';
-    print('---------- numero de téléphone--------------------');
-    print(operatorName);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Votre opérateur mobile',
+          'Opérateur à débiter',
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
@@ -1036,51 +1131,120 @@ class _PixelInnovMobileZoneSendPageState
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade300),
-          ),
-          child: Row(
-            children: [
-              if (operatorImage.isNotEmpty)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Image.network(
-                    operatorImage,
-                    width: 32,
-                    height: 32,
-                    fit: BoxFit.cover,
-                    errorBuilder: (ctx, e, s) => Icon(
-                      Icons.phone_android,
-                      color: Colors.grey.shade400,
-                      size: 26,
-                    ),
-                  ),
-                )
-              else
+        if (_senderOperators.isEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.red.shade50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.red.shade200),
+            ),
+            child: Row(
+              children: [
                 Icon(
-                  Icons.phone_android,
-                  color: Colors.grey.shade400,
+                  Icons.warning_amber_rounded,
+                  color: Colors.red.shade500,
                   size: 26,
                 ),
-              const SizedBox(width: 10),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Aucun service de débit disponible dans votre pays',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.red.shade700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: _senderOperators.map((operator) {
+              final selected =
+                  _operatorServiceId(_senderOperator) ==
+                  _operatorServiceId(operator);
+              final name = _operatorName(operator);
+              final image = _operatorImage(operator);
+
+              return ChoiceChip(
+                selected: selected,
+                showCheckmark: false,
+                avatar: image.isNotEmpty
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: Image.network(
+                          image,
+                          width: 24,
+                          height: 24,
+                          fit: BoxFit.cover,
+                          errorBuilder: (ctx, e, s) => Icon(
+                            Icons.phone_android,
+                            size: 18,
+                            color: selected
+                                ? scheme.onPrimary
+                                : Colors.grey.shade600,
+                          ),
+                        ),
+                      )
+                    : Icon(
+                        Icons.phone_android,
+                        size: 18,
+                        color: selected ? scheme.onPrimary : Colors.grey.shade600,
+                      ),
+                label: Text(name),
+                labelStyle: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? scheme.onPrimary : Colors.grey.shade700,
+                ),
+                selectedColor: scheme.primary,
+                backgroundColor: Colors.grey.shade100,
+                side: BorderSide(
+                  color: selected ? scheme.primary : Colors.grey.shade300,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                onSelected: (_) {
+                  setState(() {
+                    _senderOperator = operator;
+                    _calcResult = null;
+                  });
+
+                  final amount = double.tryParse(_amountCtrl.text) ?? 0;
+                  if (amount > 0) _calculate(amount);
+                },
+              );
+            }).toList(),
+          ),
+        if (_senderOperators.isNotEmpty && _senderOperator == null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                Icons.info_outline,
+                color: Colors.orange.shade700,
+                size: 16,
+              ),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  operatorName,
+                  'Sélectionnez l’opérateur du numéro qui sera débité.',
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade600,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.orange.shade800,
                   ),
                 ),
               ),
-              Icon(Icons.lock_outline, color: Colors.grey.shade400, size: 18),
             ],
           ),
-        ),
+        ],
       ],
     );
   }
@@ -1142,6 +1306,7 @@ class _PixelInnovMobileZoneSendPageState
     void Function(String)? onChanged,
     bool hasExternalError = false,
     String? externalErrorText,
+    String? prefixText,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1168,6 +1333,14 @@ class _PixelInnovMobileZoneSendPageState
             prefixIcon: Icon(
               icon,
               color: hasExternalError ? Colors.red.shade400 : scheme.primary,
+            ),
+            prefixText: prefixText != null && prefixText.isNotEmpty
+                ? '$prefixText '
+                : null,
+            prefixStyle: TextStyle(
+              color: scheme.onSurface,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),

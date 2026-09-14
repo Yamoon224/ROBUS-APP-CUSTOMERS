@@ -15,6 +15,7 @@ import 'package:robus/models/bankSend.dart';
 import 'package:robus/models/djamoModel.dart';
 import 'package:robus/models/tresortModel.dart';
 import 'package:robus/models/xbetModel.dart';
+import 'package:robus/models/pixel_mobile_zone_model.dart';
 import 'package:robus/services/combine_service.dart';
 import 'package:robus/views/detail_history.dart';
 import '../db/databaseHelper.dart';
@@ -98,7 +99,10 @@ class _HistoryPageState extends State<HistoryPage> {
     'Push',
     'Tresort Money',
     'Depot 1Xbet',
-    'Retrait 1Xbet'
+    'Retrait 1Xbet',
+    'Envoi Mobile Zone',
+    'Dépôt',
+    'Retrait',
   ];
 
   List<dynamic> _historiqueItems = [];
@@ -122,7 +126,19 @@ class _HistoryPageState extends State<HistoryPage> {
     "Commission remonté": (e) => CommissionModel.fromJson(e),
     "1xbet": (e) => xbetModel.fromJson(e),
     "Achat UV wave": (e) => SameModel.fromJson(e),
+    "Envoi Mobile Zone": (e) => PixelMobileZoneModel.fromJson(e),
   };
+
+  String _translateItemType(String? type) {
+    switch (type) {
+      case 'Cash In':
+        return 'Dépôt';
+      case 'Cash Out':
+        return 'Retrait';
+      default:
+        return type ?? 'Transaction';
+    }
+  }
 
   String translateStatus(String? status) {
     if (status == null) return 'Inconnu';
@@ -291,6 +307,12 @@ class _HistoryPageState extends State<HistoryPage> {
         return itemType == 'Transfert international' ||
             itemType == 'Transfert internationnal';
       }
+
+      // "Dépôt" dans le filtre correspond à "Cash In" dans la base
+      if (_selectedType == 'Dépôt') return itemType == 'Cash In';
+
+      // "Retrait" dans le filtre correspond à "Cash Out" dans la base
+      if (_selectedType == 'Retrait') return itemType == 'Cash Out';
 
       return itemType == _selectedType;
     }).toList();
@@ -807,6 +829,60 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
+  String _getItemSubtitle(dynamic item) {
+    final type = (item.type ?? '').toString();
+    final ref  = item.reference?.toString() ?? '';
+
+    switch (type) {
+      case 'Rechargement de carte':
+        final name = item.nameRechargement?.toString() ?? '';
+        final num  = item.numCarteRechargement?.toString() ?? '';
+        if (name.isNotEmpty) return name;
+        if (num.isNotEmpty) return 'Carte : $num';
+        break;
+
+      case "ACHAT D'UV":
+      case "Achat UV":
+      case "Achat UV par Wave":
+      case "Rechargement d'UV":
+        final uvAmount = item.amountReceiver?.toString() ?? '';
+        final uvName   = item.name?.toString() ?? '';
+        if (uvAmount.isNotEmpty && uvName.isNotEmpty) return '$uvName — $uvAmount UV';
+        if (uvName.isNotEmpty) return uvName;
+        if (uvAmount.isNotEmpty) return '$uvAmount UV reçus';
+        break;
+
+      case 'Envoi Mobile Zone':
+        final from = item.senderPhone?.toString() ?? '';
+        final to   = item.recipientPhone?.toString() ?? '';
+        if (from.isNotEmpty && to.isNotEmpty) return '$from → $to';
+        break;
+
+      case 'Cash In':
+        final ciProvider = item.provider?.toString() ?? '';
+        if (ciProvider.isNotEmpty) return 'Mobile → Robus via $ciProvider';
+        return 'Dépôt mobile vers Robus';
+
+      case 'Cash Out':
+        final coProvider = item.provider?.toString() ?? '';
+        if (coProvider.isNotEmpty) return 'Robus → Mobile via $coProvider';
+        return 'Retrait Robus vers mobile';
+
+      case 'Credit téléphonique':
+        final phone = item.phoneCredit?.toString() ?? '';
+        if (phone.isNotEmpty) return 'Téléphone : $phone';
+        break;
+
+      case 'Dépôt':
+      case 'Depot':
+        final num2 = item.numCarteRechargement?.toString() ?? '';
+        if (num2.isNotEmpty) return 'Compte : $num2';
+        break;
+    }
+
+    return ref.isNotEmpty ? 'Réf: $ref' : 'N/A';
+  }
+
   Widget _buildHistoryItem(
     dynamic item,
     ThemeData theme,
@@ -910,7 +986,7 @@ class _HistoryPageState extends State<HistoryPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  item.type ?? 'Transaction',
+                                  _translateItemType(item.type),
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
@@ -923,12 +999,14 @@ class _HistoryPageState extends State<HistoryPage> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Réf: ${item.reference ?? 'N/A'}',
+                                  _getItemSubtitle(item),
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: Colors.grey.shade600,
                                     fontFamily: 'Roboto-Mono',
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
