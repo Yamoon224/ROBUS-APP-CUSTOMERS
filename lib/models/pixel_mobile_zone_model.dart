@@ -12,6 +12,8 @@ class PixelMobileZoneModel {
   final String recipientFee;
   final String totalFee;
   final String currency;
+  final String senderCurrency;
+  final String recipientCurrency;
 
   // Expéditeur
   final String senderPhone;
@@ -38,6 +40,10 @@ class PixelMobileZoneModel {
   final String? pixelWalletBefore;
   final String? pixelWalletAfter;
 
+  // Commissions
+  final String? commissions;
+  final String? commissionCompanie;
+
   // Remboursement
   final String? refundStatus;
   final String? refundTransactionId;
@@ -62,6 +68,8 @@ class PixelMobileZoneModel {
     required this.recipientFee,
     required this.totalFee,
     required this.currency,
+    this.senderCurrency = 'XOF',
+    this.recipientCurrency = 'XOF',
     required this.senderPhone,
     required this.senderCountry,
     required this.senderOperator,
@@ -77,6 +85,8 @@ class PixelMobileZoneModel {
     required this.recipientTransactionId,
     this.pixelWalletBefore,
     this.pixelWalletAfter,
+    this.commissions,
+    this.commissionCompanie,
     this.refundStatus,
     this.refundTransactionId,
     this.refundedAt,
@@ -97,6 +107,8 @@ class PixelMobileZoneModel {
       recipientFee:           json['recipient_fee']?.toString() ?? '0',
       totalFee:               json['total_fee']?.toString() ?? '0',
       currency:               json['currency'] ?? 'XOF',
+      senderCurrency:         json['sender_currency'] ?? json['currency'] ?? 'XOF',
+      recipientCurrency:      json['recipient_currency'] ?? json['currency'] ?? 'XOF',
       senderPhone:            json['sender_phone'] ?? '',
       senderCountry:          json['sender_country'] ?? '',
       senderOperator:         json['sender_operator'] ?? '',
@@ -112,6 +124,8 @@ class PixelMobileZoneModel {
       recipientTransactionId: json['recipient_transaction_id'] ?? '',
       pixelWalletBefore:      json['pixel_wallet_before'],
       pixelWalletAfter:       json['pixel_wallet_after'],
+      commissions:            json['commissions']?.toString(),
+      commissionCompanie:     json['commission_companie']?.toString(),
       refundStatus:           json['refund_status'],
       refundTransactionId:    json['refund_transaction_id'],
       refundedAt:             json['refunded_at'],

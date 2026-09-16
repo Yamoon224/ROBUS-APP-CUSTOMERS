@@ -352,9 +352,9 @@ class _DetailHistoryState extends State<DetailHistory> {
           children: [
             Text('Montant envoyé', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
             const SizedBox(height: 4),
-            Text('${tx.amount} ${tx.currency}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.red)),
+            Text('${tx.amount} ${tx.senderCurrency}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Colors.red)),
             const SizedBox(height: 8),
-            Text('Montant reçu par destinataire : ${tx.amountReceived} ${tx.currency}',
+            Text('Montant reçu par destinataire : ${tx.amountReceived} ${tx.recipientCurrency}',
                 style: TextStyle(fontSize: 14, color: Colors.green.shade700, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Container(
@@ -534,9 +534,9 @@ class _DetailHistoryState extends State<DetailHistory> {
       details.add(_buildInfoCard(title: 'Pays', value: tx.recipientCountry, icon: Icons.flag_rounded, iconColor: Colors.green));
 
       details.add(_buildSectionHeader('Montants'));
-      details.add(_buildInfoCard(title: 'Montant envoyé', value: '${tx.amount} ${tx.currency}', icon: Icons.upload_rounded, iconColor: Colors.red));
-      details.add(_buildInfoCard(title: 'Frais totaux', value: '${tx.totalFee} ${tx.currency}', icon: Icons.receipt_rounded, iconColor: Colors.orange));
-      details.add(_buildInfoCard(title: 'Montant reçu', value: '${tx.amountReceived} ${tx.currency}', icon: Icons.download_rounded, iconColor: Colors.green));
+      details.add(_buildInfoCard(title: 'Montant envoyé', value: '${tx.amount} ${tx.senderCurrency}', icon: Icons.upload_rounded, iconColor: Colors.red));
+      details.add(_buildInfoCard(title: 'Frais totaux', value: '${tx.totalFee} ${tx.senderCurrency}', icon: Icons.receipt_rounded, iconColor: Colors.orange));
+      details.add(_buildInfoCard(title: 'Montant reçu', value: '${tx.amountReceived} ${tx.recipientCurrency}', icon: Icons.download_rounded, iconColor: Colors.green));
 
       details.add(_buildSectionHeader('Suivi de l\'opération'));
       details.add(_buildInfoCard(title: 'Statut Cash Out (débit)', value: _translateMobileZoneStatus(tx.senderStatus), icon: Icons.swap_horiz_rounded, iconColor: _mobileZoneStatusColor(tx.senderStatus)));
