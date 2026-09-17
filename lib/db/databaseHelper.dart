@@ -70,15 +70,19 @@ class DatabaseHelper extends ChangeNotifier {
   Future<Map<String, dynamic>> calculatePixelInnovAmount({
     required int pixelServiceId,
     required double amount,
+    String? currency,
   }) async {
     try {
+      final body = <String, dynamic>{
+        'pixel_service_id': pixelServiceId,
+        'amount': amount.toInt(),
+      };
+      if (currency != null && currency.isNotEmpty) body['currency'] = currency;
+
       final response = await http.post(
         Uri.parse('${apiUrl}pixelInnov/calculate'),
         headers: {...await getHeader(), 'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'pixel_service_id': pixelServiceId,
-          'amount': amount.toInt(),
-        }),
+        body: jsonEncode(body),
       );
       return json.decode(response.body);
     } catch (e) {
@@ -91,6 +95,7 @@ class DatabaseHelper extends ChangeNotifier {
     required double amount,
     required String destination,
     String? omOtp,
+    String? currency,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -99,6 +104,7 @@ class DatabaseHelper extends ChangeNotifier {
         'destination': destination,
       };
       if (omOtp != null && omOtp.isNotEmpty) body['om_otp'] = omOtp;
+      if (currency != null && currency.isNotEmpty) body['currency'] = currency;
 
       final response = await http.post(
         Uri.parse('${apiUrl}pixelInnov/initialize'),

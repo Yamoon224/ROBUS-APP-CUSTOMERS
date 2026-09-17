@@ -329,6 +329,8 @@ class _PixelInnovMobileZoneSendPageState
           transactionId: result['transaction_id']?.toString(),
           fees: (result['fees'] as num?)?.toDouble(),
           amountReceived: (result['amount_received'] as num?)?.toDouble(),
+          recipientCurrency: result['recipient_currency'] as String? ??
+              _calcResult?['recipient_currency'] as String?,
         );
       } else {
         final errMsg = (result['message']?.toString().trim() ?? '').isNotEmpty
@@ -384,6 +386,8 @@ class _PixelInnovMobileZoneSendPageState
         (_calcResult?['amount_received'] as num?)?.toDouble() ??
         (amount - fees);
     final feePct = (_calcResult?['total_fee_pct'] as num?)?.toDouble() ?? 0;
+    final recipientCurrency =
+        _calcResult?['recipient_currency'] as String? ?? currencie;
 
     return await showDialog<bool>(
           context: context,
@@ -455,7 +459,7 @@ class _PixelInnovMobileZoneSendPageState
                 _confirmRow(
                   Icons.account_balance_wallet,
                   'Montant reçu',
-                  '${received.toStringAsFixed(0)} $currencie',
+                  '${received.toStringAsFixed(0)} $recipientCurrency',
                   highlight: true,
                 ),
               ],
@@ -492,11 +496,13 @@ class _PixelInnovMobileZoneSendPageState
     String? transactionId,
     double? fees,
     double? amountReceived,
+    String? recipientCurrency,
   }) async {
     final currencie = Provider.of<CombineProvider>(
       context,
       listen: false,
     ).currencie;
+    final receivedCurrency = recipientCurrency ?? currencie;
 
     await showDialog(
       context: context,
@@ -600,7 +606,7 @@ class _PixelInnovMobileZoneSendPageState
                       _resultRow(
                         Icons.money,
                         'Montant reçu',
-                        '${amountReceived.toStringAsFixed(0)} $currencie',
+                        '${amountReceived.toStringAsFixed(0)} $receivedCurrency',
                         highlight: true,
                       ),
                     ],
@@ -1416,6 +1422,8 @@ class _PixelInnovMobileZoneSendPageState
     final fees = (_calcResult!['fees'] as num).toDouble();
     final received = (_calcResult!['amount_received'] as num).toDouble();
     final feePct = (_calcResult!['total_fee_pct'] as num?)?.toDouble() ?? 0;
+    final recipientCurrency =
+        _calcResult!['recipient_currency'] as String? ?? currencie;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1433,7 +1441,7 @@ class _PixelInnovMobileZoneSendPageState
           const Divider(height: 12),
           _feeRow(
             'Montant reçu',
-            '${received.toStringAsFixed(0)} $currencie',
+            '${received.toStringAsFixed(0)} $recipientCurrency',
             highlight: true,
           ),
         ],

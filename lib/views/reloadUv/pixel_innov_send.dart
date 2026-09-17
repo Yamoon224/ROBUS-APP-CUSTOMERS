@@ -74,6 +74,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
     final result = await _databaseHelper.calculatePixelInnovAmount(
       pixelServiceId: _serviceId,
       amount: amount,
+      currency: widget.service['currency']?.toString(),
     );
     if (mounted) {
       setState(() {
@@ -116,6 +117,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
         amount: amount,
         destination: destination,
         omOtp: _requiresOtp ? _otpController.text.trim() : null,
+        currency: widget.service['currency']?.toString(),
       );
 
       if (result['status'] == true) {
@@ -127,6 +129,8 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
           fees: (result['fees'] as num?)?.toDouble(),
           amountReceived: (result['amount_received'] as num?)?.toDouble(),
           provider: provider,
+          recipientCurrency: result['recipient_currency'] as String? ??
+              _calcResult?['recipient_currency'] as String?,
         );
       } else {
         final errMsg = (result['message']?.toString().trim() ?? '').isNotEmpty
@@ -157,6 +161,8 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
         (_calcResult?['amount_received'] as num?)?.toDouble() ??
         (amount - fees);
     final feePct = (_calcResult?['total_fee_pct'] as num?)?.toDouble() ?? 0;
+    final recipientCurrency =
+        _calcResult?['recipient_currency'] as String? ?? currencie;
 
     return await showDialog<bool>(
           context: context,
@@ -196,7 +202,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                 _confirmRow(
                   Icons.account_balance_wallet,
                   'Montant reçu',
-                  '${amountReceived.toStringAsFixed(0)} $currencie',
+                  '${amountReceived.toStringAsFixed(0)} $recipientCurrency',
                   highlight: true,
                 ),
               ],
@@ -235,11 +241,13 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
     String? smsLink,
     double? fees,
     double? amountReceived,
+    String? recipientCurrency,
   }) async {
     final currencie = Provider.of<CombineProvider>(
       context,
       listen: false,
     ).currencie;
+    final receivedCurrency = recipientCurrency ?? currencie;
     final countryIso2 = widget.service['country_iso2']?.toString();
 
     await showDialog(
@@ -353,7 +361,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                       _resultRow(
                         Icons.money,
                         'Montant reçu',
-                        '${amountReceived.toStringAsFixed(0)} $currencie',
+                        '${amountReceived.toStringAsFixed(0)} $receivedCurrency',
                         highlight: true,
                       ),
                     ],
@@ -1004,6 +1012,8 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
     final fees = (_calcResult!['fees'] as num).toDouble();
     final received = (_calcResult!['amount_received'] as num).toDouble();
     final feePct = (_calcResult!['total_fee_pct'] as num).toDouble();
+    final recipientCurrency =
+        _calcResult!['recipient_currency'] as String? ?? currencie;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1021,7 +1031,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
           const Divider(height: 12),
           _feeRow(
             'Montant reçu',
-            '${received.toStringAsFixed(0)} $currencie',
+            '${received.toStringAsFixed(0)} $recipientCurrency',
             highlight: true,
           ),
         ],
