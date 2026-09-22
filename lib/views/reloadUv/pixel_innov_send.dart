@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/db/databaseHelper.dart';
+import 'package:robus/helpers/payment_link_helper.dart';
 import 'package:robus/helpers/pixel_confirm_helper.dart';
 import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
@@ -11,7 +12,6 @@ import 'package:robus/views/home.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/widets/solde.dart';
 import 'package:robus/widets/toast.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class PixelInnovSendPage extends StatefulWidget {
   final Map<String, dynamic> service;
@@ -129,7 +129,8 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
           fees: (result['fees'] as num?)?.toDouble(),
           amountReceived: (result['amount_received'] as num?)?.toDouble(),
           provider: provider,
-          recipientCurrency: result['recipient_currency'] as String? ??
+          recipientCurrency:
+              result['recipient_currency'] as String? ??
               _calcResult?['recipient_currency'] as String?,
         );
       } else {
@@ -370,13 +371,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                     const SizedBox(height: 14),
                     InkWell(
                       onTap: () async {
-                        final uri = Uri.parse(smsLink);
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
+                        await openPaymentLink(smsLink);
                       },
                       child: Container(
                         padding: const EdgeInsets.all(12),

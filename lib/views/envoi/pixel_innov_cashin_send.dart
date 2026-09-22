@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/db/databaseHelper.dart';
+import 'package:robus/helpers/payment_link_helper.dart';
 import 'package:robus/helpers/pixel_confirm_helper.dart';
 import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
@@ -11,7 +12,6 @@ import 'package:robus/views/home.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/widets/solde.dart';
 import 'package:robus/widets/toast.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class PixelInnovCashInSendPage extends StatefulWidget {
   /// Opérateur Robus (name, image) issu de operator.md
@@ -402,13 +402,7 @@ class _PixelInnovCashInSendPageState extends State<PixelInnovCashInSendPage> {
                     const SizedBox(height: 14),
                     InkWell(
                       onTap: () async {
-                        final uri = Uri.parse(smsLink);
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
+                        await openPaymentLink(smsLink);
                       },
                       child: Container(
                         padding: const EdgeInsets.all(12),
