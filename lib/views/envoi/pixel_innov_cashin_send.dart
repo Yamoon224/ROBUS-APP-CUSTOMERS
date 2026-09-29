@@ -810,7 +810,7 @@ class _PixelInnovCashInSendPageState extends State<PixelInnovCashInSendPage> {
                           children: [
                             // Numéro mobile money
                             Text(
-                              'Votre numéro $_operatorName :',
+                              'Numéro du destinataire $_operatorName :',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,

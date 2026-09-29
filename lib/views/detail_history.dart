@@ -409,7 +409,9 @@ class _DetailHistoryState extends State<DetailHistory> {
               (widget.item.provider == "Djamo" && isWithdrawAuther) ||
               (widget.item.provider == "Tresort Money" && isWithdrawAuther) ||
               (widget.item.provider == "1Xbet" &&
-                  widget.item.type == 'Retrait 1Xbet'))
+                  widget.item.type == 'Retrait 1Xbet') ||
+              (widget.item.type == "Achat UV"))
+                  
         ? '+'
         : '-';
 
@@ -546,12 +548,6 @@ class _DetailHistoryState extends State<DetailHistory> {
         details.add(_buildInfoCard(title: 'ID Cash In', value: tx.recipientTransactionId, icon: Icons.tag_rounded, iconColor: Colors.grey));
       }
 
-      if (tx.pixelWalletBefore != null) {
-        details.add(_buildInfoCard(title: 'Solde Pixel avant opération', value: tx.pixelWalletBefore!, icon: Icons.account_balance_wallet_rounded, iconColor: Colors.blueGrey));
-      }
-      if (tx.pixelWalletAfter != null) {
-        details.add(_buildInfoCard(title: 'Solde Pixel après opération', value: tx.pixelWalletAfter!, icon: Icons.account_balance_wallet_rounded, iconColor: Colors.blueGrey));
-      }
 
       if (tx.refundStatus != null) {
         details.add(_buildSectionHeader('Remboursement'));
@@ -1085,8 +1081,8 @@ class _DetailHistoryState extends State<DetailHistory> {
         _addIfNotEmpty(info, 'Opérateur', widget.item.provider, Icons.business, iconColor: Colors.blue);
         _addIfNotEmpty(info, 'Téléphone destinataire', widget.item.userPhoneReceiverEnvoi, Icons.phone_rounded, iconColor: Colors.teal);
         _addIfNotEmpty(info, 'Destinataire', widget.item.userReceiverEnvoi, Icons.person_rounded, iconColor: Colors.teal);
-        _addIfNotEmpty(info, 'Solde avant', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
-        _addIfNotEmpty(info, 'Solde après', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde avant', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde après', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
       }
 
       if (widget.item.type == 'Cash In') {
@@ -1094,8 +1090,8 @@ class _DetailHistoryState extends State<DetailHistory> {
         _addIfNotEmpty(info, 'Téléphone', widget.item.userPhoneSenderEnvoi, Icons.phone_rounded, iconColor: Colors.teal);
         _addIfNotEmpty(info, 'Montant reçu', widget.item.amountReceiver, Icons.download_rounded, iconColor: Colors.green);
         _addIfNotEmpty(info, 'Frais', widget.item.costs, Icons.receipt_rounded, iconColor: Colors.orange);
-        _addIfNotEmpty(info, 'Solde avant', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
-        _addIfNotEmpty(info, 'Solde après', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde avant', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde après', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
       }
 
       if (widget.item.type == 'Cash Out') {
@@ -1103,8 +1099,8 @@ class _DetailHistoryState extends State<DetailHistory> {
         _addIfNotEmpty(info, 'Téléphone', widget.item.userPhoneSenderEnvoi, Icons.phone_rounded, iconColor: Colors.teal);
         _addIfNotEmpty(info, 'Montant retiré', widget.item.amountReceiver, Icons.upload_rounded, iconColor: Colors.redAccent);
         _addIfNotEmpty(info, 'Frais', widget.item.costs, Icons.receipt_rounded, iconColor: Colors.orange);
-        _addIfNotEmpty(info, 'Solde avant', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
-        _addIfNotEmpty(info, 'Solde après', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde avant', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
+        _addIfNotEmpty(info, 'Solde après', widget.item.balance_before, Icons.account_balance_wallet, iconColor: Colors.blueGrey);
       }
 
       if (widget.item.type == 'Transfert international') {

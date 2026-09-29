@@ -95,13 +95,7 @@ If you have run out of energy or time for your project, put a note at the top of
 <!-- export LIBGL_DRI3_DISABLE=1
 ./genymotion -->
 
-<!-- Token senders -->
-Robus_token = glpat-eRvADGODa0LRWI5wo3UZz286MQp1OjZjcGl4Cw.01.121z10zrd
-Token_new_git = glpat-unvMOFF63_zmEzXMZgpS9GM6MQpvOjEKdTo2Y3BpeA8.01.170ofpbtj
-
-
 New Pays
-
 
 [16:37, 09/09/2026] L' ARGENTIER robus:  
 0022391109050 
@@ -114,3 +108,5 @@ Moov TOGO
 L' ARGENTIER robus: 
 +226 55 45 44 44
 Orange burkina
+
+

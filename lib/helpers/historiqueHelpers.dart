@@ -287,6 +287,12 @@ class HistoryHelper {
       'ORABANK': '${CommonVariable.imgRoute}Orabank_bank.png',
       'Bank send': '${CommonVariable.imgRoute}bank_send.png',
       'Bank': '${CommonVariable.imgRoute}bank_send.png',
+      'FREE': '${CommonVariable.imgRoute}free.jpg',
+      'Free': '${CommonVariable.imgRoute}free.jpg',
+      'AfriMoney' : '${CommonVariable.imgRoute}afrimoney.jpeg',
+      'Afrimoney' : '${CommonVariable.imgRoute}afrimoney.jpeg',
+      'QMONEY' : '${CommonVariable.imgRoute}Q_money.jpeg',
+      'QMoney' : '${CommonVariable.imgRoute}Q_money.jpeg',
     };
 
     final imagePath = images[operationType];
