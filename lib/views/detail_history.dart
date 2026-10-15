@@ -1087,7 +1087,7 @@ class _DetailHistoryState extends State<DetailHistory> {
 
       if (widget.item.type == 'Cash In') {
         _addIfNotEmpty(info, 'Opérateur', widget.item.provider, Icons.business, iconColor: Colors.blue);
-        _addIfNotEmpty(info, 'Téléphone', widget.item.userPhoneSenderEnvoi, Icons.phone_rounded, iconColor: Colors.teal);
+        _addIfNotEmpty(info, 'Téléphone bénéficiaire', widget.item.userPhoneReceiverEnvoi, Icons.phone_rounded, iconColor: Colors.teal);
         _addIfNotEmpty(info, 'Montant reçu', widget.item.amountReceiver, Icons.download_rounded, iconColor: Colors.green);
         _addIfNotEmpty(info, 'Frais', widget.item.costs, Icons.receipt_rounded, iconColor: Colors.orange);
         _addIfNotEmpty(info, 'Solde avant', widget.item.solde, Icons.account_balance_wallet, iconColor: Colors.blueGrey);

@@ -6,6 +6,7 @@ import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/views/home.dart';
 import 'package:robus/widets/toast.dart';
 import '../../widets/response.dart';
+import 'pending_validation.dart';
 
 class CompletePage extends StatefulWidget {
   final String code;
@@ -35,7 +36,10 @@ class _CompletePageState extends State<CompletePage> {
     if (!_formKey.currentState!.validate()) return;
 
     if (password.isEmpty || password.length != 4) {
-      Toast().errorToast(context, 'Veuillez renseigner un code secret à 4 chiffres');
+      Toast().errorToast(
+        context,
+        'Veuillez renseigner un code secret à 4 chiffres',
+      );
       return;
     }
 
@@ -50,14 +54,24 @@ class _CompletePageState extends State<CompletePage> {
         password,
         widget.code,
       );
-      
-      if (data['success']) {
+
+      if (data['success'] && data['pending_validation'] == true) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => PendingValidationPage(message: data['message']),
+          ),
+          (route) => false,
+        );
+      } else if (data['success']) {
         Response().response(context, data, page: const HomePage());
       } else {
         Response().response(context, data, dialog: false);
       }
     } catch (e) {
-      Toast().errorToast(context, 'Erreur lors de la finalisation de l\'inscription');
+      Toast().errorToast(
+        context,
+        'Erreur lors de la finalisation de l\'inscription',
+      );
     } finally {
       setState(() => _isSubmitting = false);
     }
@@ -85,16 +99,10 @@ class _CompletePageState extends State<CompletePage> {
         TextFormField(
           controller: controller,
           focusNode: focusNode,
-          style: const TextStyle(
-            fontSize: 16,
-            color: Colors.black87,
-          ),
+          style: const TextStyle(fontSize: 16, color: Colors.black87),
           decoration: InputDecoration(
             hintText: 'Entrez votre $label',
-            hintStyle: TextStyle(
-              color: Colors.grey.shade500,
-              fontSize: 15,
-            ),
+            hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 15),
             filled: true,
             fillColor: Colors.grey.shade50,
             border: OutlineInputBorder(
@@ -103,39 +111,25 @@ class _CompletePageState extends State<CompletePage> {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: Colors.grey.shade300,
-              ),
+              borderSide: BorderSide(color: Colors.grey.shade300),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: _primaryColor,
-                width: 2,
-              ),
+              borderSide: BorderSide(color: _primaryColor, width: 2),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: Colors.red,
-              ),
+              borderSide: const BorderSide(color: Colors.red),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: Colors.red,
-                width: 2,
-              ),
+              borderSide: const BorderSide(color: Colors.red, width: 2),
             ),
             contentPadding: const EdgeInsets.symmetric(
               vertical: 18,
               horizontal: 20,
             ),
-            prefixIcon: Icon(
-              icon,
-              color: Colors.grey.shade600,
-              size: 22,
-            ),
+            prefixIcon: Icon(icon, color: Colors.grey.shade600, size: 22),
             suffixIcon: controller.text.isNotEmpty
                 ? GestureDetector(
                     onTap: () {
@@ -383,8 +377,10 @@ class _CompletePageState extends State<CompletePage> {
                                 length: 4,
                                 focusNode: _pinFocus,
                                 obscureText: _obscurePin,
-                                onCompleted: (pin) => setState(() => password = pin),
-                                onChanged: (value) => setState(() => password = value),
+                                onCompleted: (pin) =>
+                                    setState(() => password = pin),
+                                onChanged: (value) =>
+                                    setState(() => password = value),
                                 defaultPinTheme: PinTheme(
                                   width: 60,
                                   height: 60,
@@ -536,8 +532,7 @@ class _CompletePageState extends State<CompletePage> {
                                     width: 24,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 3,
-                                      valueColor:
-                                          AlwaysStoppedAnimation<Color>(
+                                      valueColor: AlwaysStoppedAnimation<Color>(
                                         Colors.white,
                                       ),
                                     ),
@@ -545,7 +540,10 @@ class _CompletePageState extends State<CompletePage> {
                                 : Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.check_circle_outline, size: 22),
+                                      Icon(
+                                        Icons.check_circle_outline,
+                                        size: 22,
+                                      ),
                                       const SizedBox(width: 12),
                                       Text(
                                         'Finaliser mon inscription',
@@ -606,10 +604,7 @@ class _CompletePageState extends State<CompletePage> {
                   decoration: BoxDecoration(
                     color: Colors.grey.shade50,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.grey.shade200,
-                      width: 1,
-                    ),
+                    border: Border.all(color: Colors.grey.shade200, width: 1),
                   ),
                   child: Column(
                     children: [
@@ -650,10 +645,7 @@ class _CompletePageState extends State<CompletePage> {
                 // Copyright
                 Text(
                   '© ${DateTime.now().year} Robus. Tous droits réservés.',
-                  style: TextStyle(
-                    color: Colors.grey.shade500,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
                 ),
 
                 const SizedBox(height: 40),

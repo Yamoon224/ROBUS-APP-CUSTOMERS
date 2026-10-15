@@ -90,10 +90,32 @@ class DatabaseHelper extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>> initiatePixelInnovWalletPayment({
+    required int pixelServiceId,
+    required double amount,
+    required String destination,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${apiUrl}pixelInnov/initialize-wallet'),
+        headers: {...await getHeader(), 'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'pixel_service_id': pixelServiceId,
+          'amount': amount.toInt(),
+          'destination': destination,
+        }),
+      );
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'message': e.toString()};
+    }
+  }
+
   Future<Map<String, dynamic>> initiatePixelInnovPayment({
     required int pixelServiceId,
     required double amount,
     required String destination,
+    String? debitNumber,
     String? omOtp,
     String? currency,
   }) async {
@@ -103,6 +125,7 @@ class DatabaseHelper extends ChangeNotifier {
         'amount': amount.toInt(),
         'destination': destination,
       };
+      if (debitNumber != null && debitNumber.isNotEmpty) body['debit_number'] = debitNumber;
       if (omOtp != null && omOtp.isNotEmpty) body['om_otp'] = omOtp;
       if (currency != null && currency.isNotEmpty) body['currency'] = currency;
 
@@ -157,7 +180,7 @@ class DatabaseHelper extends ChangeNotifier {
     }
   }
 
-  /// Retourne les services Transfert Zone CFA depuis le nouvel endpoint dédié.
+  /// Retourne les services International zone depuis le nouvel endpoint dédié.
   /// Structure retournée : { 'zone': 'XOF', 'user_country': {...}, 'countries': [...] }
   Future<Map<String, dynamic>> getPixelInnovZoneServices({
     String? operationType,
@@ -166,8 +189,9 @@ class DatabaseHelper extends ChangeNotifier {
       final queryParams = <String, String>{};
       if (operationType != null) queryParams['operation_type'] = operationType;
 
-      final uri = Uri.parse('${apiUrl}pixelInnov/zone-services')
-          .replace(queryParameters: queryParams);
+      final uri = Uri.parse(
+        '${apiUrl}pixelInnov/zone-services',
+      ).replace(queryParameters: queryParams);
       final response = await http.get(uri, headers: await getHeader());
       final data = json.decode(response.body);
       if (data['status'] != true) return {};
@@ -196,8 +220,9 @@ class DatabaseHelper extends ChangeNotifier {
     String operationType = 'Cash Out',
   }) async {
     try {
-      final uri = Uri.parse('${apiUrl}pixelInnov/services')
-          .replace(queryParameters: {'operation_type': operationType});
+      final uri = Uri.parse(
+        '${apiUrl}pixelInnov/services',
+      ).replace(queryParameters: {'operation_type': operationType});
       final response = await http.get(uri, headers: await getHeader());
       final data = json.decode(response.body);
       if (data['status'] == true && data['data'] is List) {
@@ -206,6 +231,24 @@ class DatabaseHelper extends ChangeNotifier {
       return [];
     } catch (e) {
       return [];
+    }
+  }
+
+  Future<List<dynamic>> getPixelInnovDepositZoneServices() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${apiUrl}pixelInnov/deposit-zone/services'),
+        headers: await getHeader(),
+      );
+      final data = json.decode(response.body);
+      if (response.statusCode == 200 &&
+          data['status'] == true &&
+          data['data'] is List) {
+        return List<dynamic>.from(data['data']);
+      }
+      throw Exception(data['message'] ?? 'Services Dépôt zone indisponibles');
+    } catch (e) {
+      rethrow;
     }
   }
 
@@ -225,8 +268,9 @@ class DatabaseHelper extends ChangeNotifier {
       return _mobileZoneCache[cacheKey]!;
     }
     try {
-      final uri = Uri.parse('${apiUrl}pixelInnov/mobile-transfer/services')
-          .replace(queryParameters: {'operation_type': operationType});
+      final uri = Uri.parse(
+        '${apiUrl}pixelInnov/mobile-transfer/services',
+      ).replace(queryParameters: {'operation_type': operationType});
       final response = await http.get(uri, headers: await getHeader());
       final data = json.decode(response.body);
       if (data['status'] != true) return {};
@@ -1428,8 +1472,6 @@ class DatabaseHelper extends ChangeNotifier {
     String? typeChoixFacture,
   ) async {
     try {
-
-  
       final String myUrl = "${apiUrl}user/inters/store";
       final request = http.MultipartRequest('POST', Uri.parse(myUrl));
 
@@ -1449,7 +1491,7 @@ class DatabaseHelper extends ChangeNotifier {
       else {
         request.fields['phone'] = number;
 
-        if (nameCustomer != null) 
+        if (nameCustomer != null)
           request.fields['name_custumer'] = nameCustomer;
         if (numberCustomer != null)
           request.fields['number_customer'] = numberCustomer;
@@ -2041,7 +2083,7 @@ class DatabaseHelper extends ChangeNotifier {
           print('data : ${data["error"]}');
         }
       } else {
-        if (data["success"] == true) {
+        if (data["success"] == true && data["pending_validation"] != true) {
           final userInfo = json.encode({
             "user": data["user"],
             'token': data["access_token"],
@@ -2149,7 +2191,7 @@ class DatabaseHelper extends ChangeNotifier {
           print('data : ${data["error"]}');
         }
       } else {
-        if (data["success"] == true) {
+        if (data["success"] == true && data["pending_validation"] != true) {
           final userInfo = json.encode({
             "user": data["user"],
             'token': data["access_token"],

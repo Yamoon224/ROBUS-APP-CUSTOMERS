@@ -1,0 +1,6 @@
+# Copiez ce fichier vers android/key.properties pour signer une version de production.
+# Le chemin storeFile est résolu depuis le dossier android.
+storeFile=../robus-upload-key.jks
+storePassword=VOTRE_MOT_DE_PASSE_DU_KEYSTORE
+keyAlias=VOTRE_ALIAS
+keyPassword=VOTRE_MOT_DE_PASSE_DE_CLE

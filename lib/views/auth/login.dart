@@ -16,6 +16,7 @@ import 'package:robus/views/home.dart';
 import 'package:robus/widets/toast.dart';
 import '../../widets/response.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'pending_validation.dart';
 
 class LoginPage extends StatefulWidget {
   static const routeName = '/login';
@@ -222,7 +223,9 @@ class _LoginPageState extends State<LoginPage> {
         Toast().errorToast(context, 'Authentification échouée');
       }
     } on LocalAuthException catch (e) {
-      print('Erreur biométrique LocalAuthException: ${e.code} - ${e.description}');
+      print(
+        'Erreur biométrique LocalAuthException: ${e.code} - ${e.description}',
+      );
       if (mounted) {
         if (e.code == LocalAuthExceptionCode.uiUnavailable) {
           Toast().errorToast(
@@ -289,7 +292,17 @@ class _LoginPageState extends State<LoginPage> {
 
       setState(() => _isSubmitting = false);
 
-      if (data.containsKey('catch')) {
+      if (data['pending_validation'] == true ||
+          data['account_status'] == 'pending_admin_validation') {
+        if (mounted) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (_) => PendingValidationPage(message: data['message']),
+            ),
+            (route) => false,
+          );
+        }
+      } else if (data.containsKey('catch')) {
         if (data['success']) {
           // Stocker les identifiants pour une future authentification biométrique
           await _storeCredentials(phoneNumber, pinCode);
@@ -312,7 +325,7 @@ class _LoginPageState extends State<LoginPage> {
           }
         }
       } else {
-         _phoneController.clear();
+        _phoneController.clear();
         Toast().errorToast(context, data['message']);
       }
     } catch (e) {

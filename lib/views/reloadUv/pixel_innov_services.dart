@@ -3,12 +3,15 @@ import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/helpers/navigate.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
-import 'package:robus/views/reloadUv/pixel_innov_send.dart';
+import 'package:robus/views/envoi/operator.dart';
+import 'package:robus/views/reloadUv/pixel_innov_payment_source_page.dart';
 import 'package:robus/widets/operator_card.dart';
 import 'package:robus/widets/solde.dart';
 
 class PixelInnovServicesPage extends StatefulWidget {
-  const PixelInnovServicesPage({super.key});
+  final List<dynamic> services;
+
+  const PixelInnovServicesPage({super.key, this.services = const []});
 
   @override
   State<PixelInnovServicesPage> createState() => _PixelInnovServicesPageState();
@@ -24,12 +27,18 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
   @override
   void initState() {
     super.initState();
-    _loadServices();
+    if (widget.services.isNotEmpty) {
+      _services = List<dynamic>.from(widget.services);
+      _isLoading = false;
+    } else {
+      _loadServices();
+    }
   }
 
   Future<void> _loadServices() async {
     try {
-      final services = await _databaseHelper.getPixelInnovServices();
+      final services =
+          await _databaseHelper.getPixelInnovDepositZoneServices();
       if (mounted) {
         setState(() {
           _services = services.map((s) => {
@@ -138,7 +147,7 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Achat UV',
+                                  'DÉPÔT ZONE',
                                   style: TextStyle(
                                     fontSize: (size.width * 0.05).clamp(18, 26),
                                     fontWeight: FontWeight.w700,
@@ -150,7 +159,7 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  'Choisissez votre opérateur',
+                                  'Orange, MTN, Moov ou Wave',
                                   style: TextStyle(
                                     fontSize: (size.width * 0.035).clamp(12, 16),
                                     color: Colors.grey.shade600,
@@ -255,10 +264,24 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
                       };
                       return OperatorCard(
                         item: cardItem,
-                        onTap: () => Helper.nextPage(
-                          context,
-                          PixelInnovSendPage(service: Map<String, dynamic>.from(service)),
-                        ),
+                        onTap: () {
+                          final selected = Map<String, dynamic>.from(service);
+                          final isRobus = selected['is_robus'] == true ||
+                              (selected['provider'] ?? selected['name'])
+                                      ?.toString()
+                                      .toLowerCase() ==
+                                  'robus';
+                          Helper.nextPage(
+                            context,
+                            isRobus
+                                ? EnvoiOperatorPage(items: {
+                                    'Dépôts': [selected],
+                                  })
+                                : PixelInnovPaymentSourcePage(
+                                    service: selected,
+                                  ),
+                          );
+                        },
                       );
                     },
                     childCount: _services.length,

@@ -2,10 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:robus/constant.dart';
 import 'package:robus/views/credit/operator.dart';
 import 'package:robus/views/envoi/operator.dart';
+import 'package:robus/views/envoi/pixel_innov_international_services.dart';
 import 'package:robus/views/facture/operator.dart';
 import 'package:robus/views/international/operator.dart';
 import 'package:robus/views/rechargement/operator.dart';
 import 'package:robus/views/retrait/operator.dart';
+import 'package:robus/views/reloadUv/pixel_innov_services.dart';
 import 'package:robus/views/versement/operator.dart';
 
 /// ------------------------------------------------------------
@@ -71,6 +73,16 @@ final Map<String, ProviderConfig> providerConfig = {
   "Retrait": ProviderConfig(
     image: '${CommonVariable.imgRoute}retrait.png',
     pageBuilder: (data) => DrawalOperatorPage(items: _toList(data)),
+  ),
+
+  "Dépôt zone": ProviderConfig(
+    image: '${CommonVariable.imgRoute}reload-uv.png',
+    pageBuilder: (data) => const PixelInnovServicesPage(),
+  ),
+
+  "International zone": ProviderConfig(
+    image: '${CommonVariable.imgRoute}transfert.png',
+    pageBuilder: (data) => const PixelInnovInternationalServicesPage(),
   ),
 };
 

@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/helpers/pixel_confirm_helper.dart';
@@ -50,6 +51,14 @@ class PixelInnovMobileZoneSendPage extends StatefulWidget {
 
 class _PixelInnovMobileZoneSendPageState
     extends State<PixelInnovMobileZoneSendPage> {
+  static const Map<String, dynamic> _robusOperator = {
+    'name': 'Robus',
+    'provider': 'Robus',
+    'operator': 'Robus',
+    'is_robus': true,
+    'image_asset': 'assets/images/robus.png',
+  };
+
   final DatabaseHelper _db = DatabaseHelper();
   final _formKey = GlobalKey<FormState>();
 
@@ -76,6 +85,30 @@ class _PixelInnovMobileZoneSendPageState
 
   bool _isSubmitting = false;
 
+  bool get _isRobusSelected => _senderOperator?['is_robus'] == true;
+
+  double _parseAmount(dynamic value) {
+    final normalized = value
+        .toString()
+        .replaceAll(RegExp(r'[^0-9,.-]'), '')
+        .replaceAll(',', '.');
+    return double.tryParse(normalized) ?? 0;
+  }
+
+  double get _robusFeePercent {
+    final direct = _parseAmount(widget.recipientService['total_fee_pct']);
+    if (direct > 0) return direct;
+    return _parseAmount(widget.recipientService['fixed_fee_pct']) +
+        _parseAmount(widget.recipientService['commission_pct']);
+  }
+
+  double _maximumRobusTransfer(BuildContext context) {
+    final balance = _parseAmount(
+      Provider.of<CombineProvider>(context, listen: false).solde,
+    );
+    return balance / (1 + (_robusFeePercent / 100));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -93,9 +126,7 @@ class _PixelInnovMobileZoneSendPageState
   bool get _requiresOtp => _senderConfirmInfo?.requiresAppOtp ?? false;
 
   String get _senderDialCode {
-    final rawDialCode = _senderCountry?['country_indicatif']
-        ?.toString()
-        .trim();
+    final rawDialCode = _senderCountry?['country_indicatif']?.toString().trim();
     if (rawDialCode == null || rawDialCode.isEmpty) return '';
     return rawDialCode.startsWith('+') ? rawDialCode : '+$rawDialCode';
   }
@@ -186,8 +217,8 @@ class _PixelInnovMobileZoneSendPageState
       setState(() {
         _isLoadingSenderServices = false;
         _senderCountry = matched;
-        _senderOperators = providers;
-        _senderOperator = providers.length == 1 ? providers.first : null;
+        _senderOperators = [_robusOperator, ...providers];
+        _senderOperator = _robusOperator;
       });
     } catch (_) {
       if (mounted) {
@@ -250,6 +281,24 @@ class _PixelInnovMobileZoneSendPageState
   }
 
   Future<void> _calculate(double amount) async {
+    if (_isRobusSelected) {
+      setState(() {
+        _isCalculating = true;
+        _calcResult = null;
+      });
+      final result = await _db.calculatePixelInnovAmount(
+        pixelServiceId: widget.recipientService['service_id'] as int,
+        amount: amount,
+      );
+      if (mounted) {
+        setState(() {
+          _isCalculating = false;
+          if (result['status'] == true) _calcResult = result;
+        });
+      }
+      return;
+    }
+
     final senderServiceId = _operatorServiceId(_senderOperator);
     if (senderServiceId == null) return;
     setState(() {
@@ -301,35 +350,55 @@ class _PixelInnovMobileZoneSendPageState
       }
     }
 
+    if (_isRobusSelected && amount > _maximumRobusTransfer(context)) {
+      Toast().errorToast(
+        context,
+        'Le montant dépasse le maximum disponible sur votre compte Robus.',
+      );
+      return;
+    }
+
     final confirmed = await _showConfirmDialog(amount);
     if (!confirmed) return;
 
     setState(() => _isSubmitting = true);
     try {
-      final senderServiceId = _operatorServiceId(_senderOperator);
-      if (senderServiceId == null) {
-        Toast().errorToast(context, 'Service expéditeur introuvable');
-        setState(() => _isSubmitting = false);
-        return;
-      }
+      late final Map<String, dynamic> result;
+      if (_isRobusSelected) {
+        result = await _db.initiatePixelInnovWalletPayment(
+          pixelServiceId: widget.recipientService['service_id'] as int,
+          amount: amount,
+          destination: _recipientPhoneCtrl.text.trim(),
+        );
+      } else {
+        final senderServiceId = _operatorServiceId(_senderOperator);
+        if (senderServiceId == null) {
+          Toast().errorToast(context, 'Service expéditeur introuvable');
+          setState(() => _isSubmitting = false);
+          return;
+        }
 
-      final result = await _db.initiateMobileZoneTransfer(
-        senderServiceId: senderServiceId,
-        senderPhone: _senderPhoneCtrl.text.trim(),
-        recipientServiceId: widget.recipientService['service_id'] as int,
-        recipientPhone: _recipientPhoneCtrl.text.trim(),
-        amount: amount,
-        omOtp: _requiresOtp ? _otpCtrl.text.trim() : null,
-      );
+        result = await _db.initiateMobileZoneTransfer(
+          senderServiceId: senderServiceId,
+          senderPhone: _senderPhoneCtrl.text.trim(),
+          recipientServiceId: widget.recipientService['service_id'] as int,
+          recipientPhone: _recipientPhoneCtrl.text.trim(),
+          amount: amount,
+          omOtp: _requiresOtp ? _otpCtrl.text.trim() : null,
+        );
+      }
 
       if (result['status'] == true) {
         final msg = result['message']?.toString().trim() ?? '';
         await _showResultDialog(
           message: msg.isNotEmpty ? msg : 'Transfert initié avec succès',
-          transactionId: result['transaction_id']?.toString(),
+          transactionId: _isRobusSelected
+              ? null
+              : result['transaction_id']?.toString(),
           fees: (result['fees'] as num?)?.toDouble(),
           amountReceived: (result['amount_received'] as num?)?.toDouble(),
-          recipientCurrency: result['recipient_currency'] as String? ??
+          recipientCurrency:
+              result['recipient_currency'] as String? ??
               _calcResult?['recipient_currency'] as String?,
         );
       } else {
@@ -342,15 +411,24 @@ class _PixelInnovMobileZoneSendPageState
           showDialog(
             context: context,
             builder: (ctx) => AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
               title: Row(
                 children: [
-                  Icon(Icons.error_outline_rounded, color: Colors.red, size: 26),
+                  Icon(
+                    Icons.error_outline_rounded,
+                    color: Colors.red,
+                    size: 26,
+                  ),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
                       'Transfert échoué',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -362,7 +440,10 @@ class _PixelInnovMobileZoneSendPageState
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('OK', style: TextStyle(fontWeight: FontWeight.w700)),
+                  child: const Text(
+                    'OK',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),
@@ -409,22 +490,26 @@ class _PixelInnovMobileZoneSendPageState
               mainAxisSize: MainAxisSize.min,
               children: [
                 _confirmRow(
-                  Icons.flag,
-                  'Expéditeur',
-                  '${_mzFlags[_senderCountry!['country_iso2']?.toString().toUpperCase()] ?? '🌍'}  ${_senderCountry!['country'] ?? ''}',
-                ),
-                const SizedBox(height: 6),
-                _confirmRow(
-                  Icons.phone_android,
-                  'Opérateur expéditeur',
+                  _isRobusSelected
+                      ? Icons.account_balance_wallet
+                      : Icons.phone_android,
+                  'Source de débit',
                   _operatorName(_senderOperator),
                 ),
-                const SizedBox(height: 6),
-                _confirmRow(
-                  Icons.phone,
-                  'N° expéditeur',
-                  _senderPhoneWithDialCode,
-                ),
+                if (!_isRobusSelected) ...[
+                  const SizedBox(height: 6),
+                  _confirmRow(
+                    Icons.flag,
+                    'Expéditeur',
+                    '${_mzFlags[_senderCountry!['country_iso2']?.toString().toUpperCase()] ?? '🌍'}  ${_senderCountry!['country'] ?? ''}',
+                  ),
+                  const SizedBox(height: 6),
+                  _confirmRow(
+                    Icons.phone,
+                    'N° expéditeur',
+                    _senderPhoneWithDialCode,
+                  ),
+                ],
                 const Divider(height: 16),
                 _confirmRow(
                   Icons.flag_outlined,
@@ -805,7 +890,7 @@ class _PixelInnovMobileZoneSendPageState
                     children: [
                       // ── Section expéditeur ──────────────────────────────
                       _sectionTitle(
-                        'Expéditeur (votre compte mobile money)',
+                        'Source à débiter',
                         Icons.person_outline,
                         Colors.indigo.shade600,
                       ),
@@ -814,95 +899,103 @@ class _PixelInnovMobileZoneSendPageState
                       if (_isLoadingSenderServices)
                         const Center(child: CircularProgressIndicator())
                       else ...[
-                        _buildCountrySelector(scheme),
-                        const SizedBox(height: 12),
                         _buildSenderOperatorChips(scheme),
-                        const SizedBox(height: 12),
-                        _buildPhoneField(
-                          controller: _senderPhoneCtrl,
-                          label: 'Votre numéro de téléphone *',
-                          hint: 'Ex: 0700000000',
-                          icon: Icons.phone,
-                          scheme: scheme,
-                          prefixText: _senderDialCode,
-                          validator: (v) {
-                            if (v == null || v.trim().isEmpty) {
-                              return 'Le numéro de l\'expéditeur est obligatoire';
-                            }
-                            if (v.trim().length < 8) {
-                              return 'Numéro invalide (min 8 chiffres)';
-                            }
-                            return null;
-                          },
-                        ),
-                        if (_senderOperator != null) ...[
+                        if (_isRobusSelected) ...[
                           const SizedBox(height: 12),
-                          PixelConfirmHelper.buildFormBanner(
-                            _operatorName(_senderOperator),
-                            _senderCountry?['country_iso2']?.toString(),
-                            context,
-                            operationType: 'Cash Out',
-                          ),
+                          _buildRobusBalanceNotice(),
                         ],
-                        if (_requiresOtp) ...[
+                        if (!_isRobusSelected) ...[
                           const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _otpCtrl,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            decoration: InputDecoration(
-                              labelText: 'Code OTP *',
-                              hintText: 'Code reçu après composition du USSD',
-                              hintStyle: TextStyle(color: Colors.grey.shade400),
-                              prefixIcon: Icon(
-                                Icons.lock_outline,
-                                color: scheme.primary,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: Colors.grey.shade300,
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: scheme.primary,
-                                  width: 2,
-                                ),
-                              ),
-                              errorBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: Colors.red.shade400,
-                                  width: 1.5,
-                                ),
-                              ),
-                              focusedErrorBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: Colors.red.shade400,
-                                  width: 2,
-                                ),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 16,
-                              ),
-                            ),
+                          _buildCountrySelector(scheme),
+                          const SizedBox(height: 12),
+                          _buildPhoneField(
+                            controller: _senderPhoneCtrl,
+                            label: 'Votre numéro de téléphone *',
+                            hint: 'Ex: 0700000000',
+                            icon: Icons.phone,
+                            scheme: scheme,
+                            prefixText: _senderDialCode,
                             validator: (v) {
-                              if (_requiresOtp &&
-                                  (v == null || v.trim().isEmpty)) {
-                                return 'Le code OTP est obligatoire pour Orange';
+                              if (v == null || v.trim().isEmpty) {
+                                return 'Le numéro de l\'expéditeur est obligatoire';
+                              }
+                              if (v.trim().length < 8) {
+                                return 'Numéro invalide (min 8 chiffres)';
                               }
                               return null;
                             },
                           ),
+                          if (_senderOperator != null) ...[
+                            const SizedBox(height: 12),
+                            PixelConfirmHelper.buildFormBanner(
+                              _operatorName(_senderOperator),
+                              _senderCountry?['country_iso2']?.toString(),
+                              context,
+                              operationType: 'Cash Out',
+                            ),
+                          ],
+                          if (_requiresOtp) ...[
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _otpCtrl,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              decoration: InputDecoration(
+                                labelText: 'Code OTP *',
+                                hintText: 'Code reçu après composition du USSD',
+                                hintStyle: TextStyle(
+                                  color: Colors.grey.shade400,
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.lock_outline,
+                                  color: scheme.primary,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: Colors.grey.shade300,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: scheme.primary,
+                                    width: 2,
+                                  ),
+                                ),
+                                errorBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: Colors.red.shade400,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                focusedErrorBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: Colors.red.shade400,
+                                    width: 2,
+                                  ),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                              ),
+                              validator: (v) {
+                                if (_requiresOtp &&
+                                    (v == null || v.trim().isEmpty)) {
+                                  return 'Le code OTP est obligatoire pour Orange';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
                         ],
                       ],
 
@@ -1124,12 +1217,72 @@ class _PixelInnovMobileZoneSendPageState
     );
   }
 
+  Widget _buildRobusBalanceNotice() {
+    final provider = Provider.of<CombineProvider>(context);
+    final maximum = _maximumRobusTransfer(context);
+    final formattedMaximum = NumberFormat.currency(
+      locale: 'fr_FR',
+      symbol: '',
+      decimalDigits: 2,
+    ).format(maximum).trim();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.blue.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.blue.shade200),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            color: Colors.blue.shade700,
+            size: 22,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Montant maximal disponible',
+                  style: TextStyle(
+                    color: Colors.blue.shade900,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '$formattedMaximum ${provider.currencie}',
+                  style: TextStyle(
+                    color: Colors.blue.shade800,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Ce maximum tient compte des frais appliqués au transfert.',
+                  style: TextStyle(color: Colors.blue.shade700, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSenderOperatorChips(ColorScheme scheme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Opérateur à débiter',
+          'Compte à débiter',
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
@@ -1171,16 +1324,29 @@ class _PixelInnovMobileZoneSendPageState
             spacing: 10,
             runSpacing: 10,
             children: _senderOperators.map((operator) {
-              final selected =
-                  _operatorServiceId(_senderOperator) ==
-                  _operatorServiceId(operator);
+              final isRobus = operator['is_robus'] == true;
+              final selected = isRobus
+                  ? _isRobusSelected
+                  : !_isRobusSelected &&
+                        _operatorServiceId(_senderOperator) ==
+                            _operatorServiceId(operator);
               final name = _operatorName(operator);
               final image = _operatorImage(operator);
+              final imageAsset = operator['image_asset']?.toString() ?? '';
 
               return ChoiceChip(
                 selected: selected,
                 showCheckmark: false,
-                avatar: image.isNotEmpty
+                avatar: imageAsset.isNotEmpty
+                    ? ClipOval(
+                        child: Image.asset(
+                          imageAsset,
+                          width: 24,
+                          height: 24,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    : image.isNotEmpty
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(999),
                         child: Image.network(
@@ -1200,7 +1366,9 @@ class _PixelInnovMobileZoneSendPageState
                     : Icon(
                         Icons.phone_android,
                         size: 18,
-                        color: selected ? scheme.onPrimary : Colors.grey.shade600,
+                        color: selected
+                            ? scheme.onPrimary
+                            : Colors.grey.shade600,
                       ),
                 label: Text(name),
                 labelStyle: TextStyle(
@@ -1220,6 +1388,10 @@ class _PixelInnovMobileZoneSendPageState
                   setState(() {
                     _senderOperator = operator;
                     _calcResult = null;
+                    if (isRobus) {
+                      _senderPhoneCtrl.clear();
+                      _otpCtrl.clear();
+                    }
                   });
 
                   final amount = double.tryParse(_amountCtrl.text) ?? 0;
@@ -1232,11 +1404,7 @@ class _PixelInnovMobileZoneSendPageState
           const SizedBox(height: 8),
           Row(
             children: [
-              Icon(
-                Icons.info_outline,
-                color: Colors.orange.shade700,
-                size: 16,
-              ),
+              Icon(Icons.info_outline, color: Colors.orange.shade700, size: 16),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(

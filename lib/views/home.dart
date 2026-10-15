@@ -49,7 +49,6 @@ import 'package:robus/views/locationSds.dart';
 import 'package:robus/views/notification.dart';
 import 'package:robus/views/rechargement/operator.dart';
 import 'package:robus/views/international/operator.dart';
-import 'package:robus/views/reloadUv/operator.dart';
 import 'package:robus/views/reloadUv/pixel_innov_services.dart';
 import 'package:robus/views/envoi/pixel_innov_international_services.dart';
 import 'package:robus/views/envoi/pixel_innov_mobile_zone_transfer.dart';
@@ -837,64 +836,6 @@ class _HomePageState extends State<HomePage>
     }
   }
 
-  String _providerName(dynamic item) {
-    if (item is Map) {
-      return item['name']?.toString().trim() ?? '';
-    }
-    return '';
-  }
-
-  bool _isProvider(dynamic item, String name) {
-    return _providerName(item).toLowerCase() == name.toLowerCase();
-  }
-
-  List<dynamic> _toReloadUvProviderList(dynamic data) {
-    if (data is List) return data;
-
-    if (data is Map<String, dynamic>) {
-      final providers = <dynamic>[];
-
-      data.forEach((key, value) {
-        if (value is List) {
-          providers.addAll(value);
-        } else if (value is Map<String, dynamic>) {
-          providers.add(
-            value['name'] == null ? {...value, 'name': key} : value,
-          );
-        }
-      });
-
-      if (providers.isNotEmpty) return providers;
-    }
-
-    return _toList(data);
-  }
-
-  Widget _createReloadUvPage(dynamic data) {
-    final items = _toReloadUvProviderList(data);
-    final hasPixelInnov = items.any((item) => _isProvider(item, 'Pixel Innov'));
-
-    if (hasPixelInnov) {
-      return const PixelInnovServicesPage();
-    }
-
-    dynamic paystackItem;
-    for (final item in items) {
-      if (_isProvider(item, 'Paystack')) {
-        paystackItem = item;
-        break;
-      }
-    }
-
-    if (paystackItem != null && items.length == 1) {
-      return SendOperatorPage(
-        item: Map<String, dynamic>.from(paystackItem as Map),
-      );
-    }
-
-    return ReloadUvOperatorPage(items: items);
-  }
-
   Future _refreshList() async {
     final combineProvider = Provider.of<CombineProvider>(
       context,
@@ -1055,12 +996,84 @@ class _HomePageState extends State<HomePage>
         return;
       }
 
+      final providerData = Map<String, dynamic>.from(data);
+      final depositZoneServices = <dynamic>[];
+      Map<String, dynamic>? robusProvider;
+
+      dynamic separatePixelDirect(dynamic value) {
+        if (value is List) {
+          final remaining = <dynamic>[];
+          for (final item in value) {
+            if (item is Map) {
+              final mapped = Map<String, dynamic>.from(item);
+              final isPixelDirect = mapped['is_pixel_innov'] == true ||
+                  mapped['pixel_service_id'] != null;
+              final providerName =
+                  (mapped['provider'] ?? mapped['name'] ?? '').toString();
+              if (isPixelDirect) {
+                depositZoneServices.add({
+                  ...mapped,
+                  'display_name': '$providerName Direct',
+                });
+                continue;
+              }
+              if (providerName.toLowerCase() == 'robus') {
+                robusProvider = {
+                  ...mapped,
+                  'provider': 'ROBUS',
+                  'display_name': 'ROBUS',
+                  'is_robus': true,
+                };
+              }
+            }
+            remaining.add(item);
+          }
+          return remaining;
+        }
+        if (value is Map<String, dynamic>) {
+          return value.map(
+            (key, nested) => MapEntry(key, separatePixelDirect(nested)),
+          );
+        }
+        return value;
+      }
+
+      if (providerData.containsKey('Transfert national')) {
+        providerData['Transfert national'] =
+            separatePixelDirect(providerData['Transfert national']);
+      }
+
+      final apiDepositZone = providerData['Dépôt zone'];
+      if (apiDepositZone is List) {
+        for (final item in apiDepositZone) {
+          if (item is Map &&
+              !depositZoneServices.any((existing) =>
+                  existing is Map &&
+                  existing['service_id'] == item['service_id'])) {
+            final mapped = Map<String, dynamic>.from(item);
+            final providerName =
+                (mapped['provider'] ?? mapped['name'] ?? '').toString();
+            depositZoneServices.add({
+              ...mapped,
+              'display_name': '$providerName Direct',
+            });
+          }
+        }
+      }
+      if (robusProvider != null) {
+        depositZoneServices.insert(0, robusProvider!);
+      }
+      if (depositZoneServices.isNotEmpty) {
+        providerData['Dépôt zone'] = depositZoneServices;
+      }
+
       final tempMenuItems = <Map<String, dynamic>>[];
       final tempCategorized = <String, List<Map<String, dynamic>>>{};
 
       final futures = <Future>[];
 
-      await Future.forEach<MapEntry<String, dynamic>>(data.entries.toList(), (
+      await Future.forEach<MapEntry<String, dynamic>>(
+          providerData.entries.toList(), (
         entry,
       ) async {
         final k = entry.key;
@@ -1107,18 +1120,29 @@ class _HomePageState extends State<HomePage>
               imagePath = '${CommonVariable.imgRoute}exchange.png';
               break;
             case "Achat UV":
-              page = _createReloadUvPage(v);
+              page = SendOperatorPage(item: {'name': 'Paystack'});
               imagePath = '${CommonVariable.imgRoute}reload-uv.png';
               break;
             case "Transfert mobile Zone":
               page = const PixelInnovMobileZoneTransferPage();
               imagePath = '${CommonVariable.imgRoute}transfert.png';
               break;
+            case "Dépôt zone":
+              page = PixelInnovServicesPage(services: _toList(v));
+              imagePath = '${CommonVariable.imgRoute}reload-uv.png';
+              break;
+            case "International zone":
+              page = const PixelInnovInternationalServicesPage();
+              imagePath = '${CommonVariable.imgRoute}transfert.png';
+              break;
           }
 
           if (page != null) {
+            final displayTitle = k == "Transfert mobile Zone"
+                ? "TRANSFERT INTERNATIONAL ZONE"
+                : k;
             final menuItem = {
-              'title': k,
+              'title': displayTitle,
               'image': imagePath,
               'link': page,
               'category': _getCategory(k),
@@ -1136,6 +1160,25 @@ class _HomePageState extends State<HomePage>
           debugPrint('Erreur catégorie $k: $e');
         }
       });
+
+      // Dépôt zone doit rester accessible même si une ancienne version de
+      // l'API user/providers ne renvoie pas encore cette rubrique. La page
+      // charge ensuite les opérateurs Pixel Innov réellement disponibles
+      // depuis l'endpoint dédié, selon le pays du client.
+      if (!tempMenuItems.any((item) => item['title'] == 'Dépôt zone')) {
+        const title = 'Dépôt zone';
+        final depositZoneItem = <String, dynamic>{
+          'title': title,
+          'image': '${CommonVariable.imgRoute}reload-uv.png',
+          'link': PixelInnovServicesPage(services: depositZoneServices),
+          'category': _getCategory(title),
+          'updatedAt': DateTime.now().toIso8601String(),
+        };
+        tempMenuItems.add(depositZoneItem);
+        tempCategorized
+            .putIfAbsent(_getCategory(title), () => <Map<String, dynamic>>[])
+            .add(depositZoneItem);
+      }
 
       if (mounted) {
         setState(() {
@@ -1156,7 +1199,11 @@ class _HomePageState extends State<HomePage>
   }
 
   String _getCategory(String title) {
-    if (title.contains('Transfert') || title.contains('Retrait')) {
+    if (title == 'Dépôt zone') {
+      return 'Dépôt zone';
+    } else if (title == 'International zone') {
+      return 'International zone';
+    } else if (title.contains('Transfert') || title.contains('Retrait')) {
       return 'Transferts';
     } else if (title.contains('Facture') || title.contains('Paiement')) {
       return 'Paiements';

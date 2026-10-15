@@ -3,7 +3,7 @@ import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/helpers/navigate.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
-import 'package:robus/views/reloadUv/pixel_innov_send.dart';
+import 'package:robus/views/reloadUv/pixel_innov_payment_source_page.dart';
 import 'package:robus/widets/operator_card.dart';
 import 'package:robus/widets/solde.dart';
 
@@ -135,7 +135,7 @@ class _PixelInnovInternationalServicesPageState
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Transfert Zone CFA',
+                                  'International zone',
                                   style: TextStyle(
                                     fontSize: (size.width * 0.05)
                                         .clamp(18.0, 26.0),
@@ -422,7 +422,7 @@ class _CountrySectionState extends State<_CountrySection> {
                     },
                     onTap: () => Helper.nextPage(
                       context,
-                      PixelInnovSendPage(
+                      PixelInnovPaymentSourcePage(
                           service: Map<String, dynamic>.from(service)),
                     ),
                   );

@@ -185,6 +185,15 @@ class EnvoiModel {
       dateTreatment: json['date_treatment'] ?? '',
       solde: json['solde_account'] ?? '',
       balance_before: json['balance_before'] ?? '',
+      phone_benef: json['phone_benef'] ?? '',
+      name_benef: json['name_benef'] ?? '',
+      num_piece: json['num_piece'] ?? '',
+      validated_date: json['validated_date'] ?? '',
+      bank_code: json['bank_code'] ?? '',
+      guichet_code: json['guichet_code'] ?? '',
+      num_authers: json['num_authers'] ?? '',
+      type_piece: json['type_piece'] ?? '',
+      provider_type: json['provider_type'] ?? '',
     );
   }
 }
