@@ -3,7 +3,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/helpers/pixel_confirm_helper.dart';
@@ -900,10 +899,6 @@ class _PixelInnovMobileZoneSendPageState
                         const Center(child: CircularProgressIndicator())
                       else ...[
                         _buildSenderOperatorChips(scheme),
-                        if (_isRobusSelected) ...[
-                          const SizedBox(height: 12),
-                          _buildRobusBalanceNotice(),
-                        ],
                         if (!_isRobusSelected) ...[
                           const SizedBox(height: 12),
                           _buildCountrySelector(scheme),
@@ -1214,66 +1209,6 @@ class _PixelInnovMobileZoneSendPageState
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildRobusBalanceNotice() {
-    final provider = Provider.of<CombineProvider>(context);
-    final maximum = _maximumRobusTransfer(context);
-    final formattedMaximum = NumberFormat.currency(
-      locale: 'fr_FR',
-      symbol: '',
-      decimalDigits: 2,
-    ).format(maximum).trim();
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.blue.shade200),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.info_outline_rounded,
-            color: Colors.blue.shade700,
-            size: 22,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Montant maximal disponible',
-                  style: TextStyle(
-                    color: Colors.blue.shade900,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '$formattedMaximum ${provider.currencie}',
-                  style: TextStyle(
-                    color: Colors.blue.shade800,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Ce maximum tient compte des frais appliqués au transfert.',
-                  style: TextStyle(color: Colors.blue.shade700, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
