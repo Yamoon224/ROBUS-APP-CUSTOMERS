@@ -1011,10 +1011,20 @@ class _HomePageState extends State<HomePage>
               final providerName =
                   (mapped['provider'] ?? mapped['name'] ?? '').toString();
               if (isPixelDirect) {
-                depositZoneServices.add({
-                  ...mapped,
-                  'display_name': '$providerName Direct',
-                });
+                // Pas de « Robus Direct » : la carte « ROBUS » suffit.
+                if (providerName.toLowerCase() == 'robus') {
+                  robusProvider ??= {
+                    ...mapped,
+                    'provider': 'ROBUS',
+                    'display_name': 'ROBUS',
+                    'is_robus': true,
+                  };
+                } else {
+                  depositZoneServices.add({
+                    ...mapped,
+                    'display_name': '$providerName Direct',
+                  });
+                }
                 continue;
               }
               if (providerName.toLowerCase() == 'robus') {

@@ -3,7 +3,7 @@ import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/helpers/navigate.dart';
 import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
-import 'package:robus/views/envoi/operator.dart';
+import 'package:robus/views/envoi/send.dart';
 import 'package:robus/views/reloadUv/pixel_innov_payment_source_page.dart';
 import 'package:robus/widets/operator_card.dart';
 import 'package:robus/widets/solde.dart';
@@ -274,9 +274,7 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
                           Helper.nextPage(
                             context,
                             isRobus
-                                ? EnvoiOperatorPage(items: {
-                                    'Dépôts': [selected],
-                                  })
+                                ? SendOperatorPage(item: selected)
                                 : PixelInnovPaymentSourcePage(
                                     service: selected,
                                   ),
