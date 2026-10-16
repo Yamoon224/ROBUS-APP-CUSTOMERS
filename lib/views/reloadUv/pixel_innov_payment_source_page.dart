@@ -67,6 +67,16 @@ class _PixelInnovPaymentSourcePageState
     _refreshRobusBalance();
   }
 
+  /// Le solde arrive formaté par l'API (« 1 421,32 ») : espaces (y compris insécables)
+  /// comme séparateurs de milliers et virgule décimale.
+  double _parseAmount(dynamic value) {
+    final cleaned = value
+        .toString()
+        .replaceAll(RegExp(r'[\s  ]'), '')
+        .replaceAll(',', '.');
+    return double.tryParse(cleaned) ?? 0.0;
+  }
+
   /// Le solde de cette carte doit toujours être celui du wallet Robus connecté,
   /// même si l'accueil n'a pas encore rafraîchi son état partagé.
   Future<void> _refreshRobusBalance() async {
@@ -118,6 +128,7 @@ class _PixelInnovPaymentSourcePageState
       pixelServiceId: _serviceId,
       amount: amount,
       currency: widget.service['currency']?.toString(),
+      debitNumber: _paymentSource == 'mobile' ? _debitCtrl.text.trim() : null,
     );
     if (mounted) {
       setState(() {
@@ -138,7 +149,7 @@ class _PixelInnovPaymentSourcePageState
         widget.service['provider'] ??
         'Pixel Innov';
 
-    if (_calcResult == null) {
+    if (_calcResult == null || _paymentSource == 'mobile') {
       await _calculate(amount);
       if (_calcResult == null) {
         Toast().errorToast(context, 'Impossible de calculer les frais');
@@ -203,7 +214,7 @@ class _PixelInnovPaymentSourcePageState
   // ─── UI — sélection source ────────────────────────────────────────────────
   Widget _buildSourceSelection(
       ColorScheme colorScheme, CombineProvider combine) {
-    final walletSolde = double.tryParse(combine.solde.toString()) ?? 0.0;
+    final walletSolde = _parseAmount(combine.solde);
     final currencie = combine.currencie;
     final amountMin = widget.service['amount_min'];
     final amountMax = widget.service['amount_max'];
@@ -392,7 +403,7 @@ class _PixelInnovPaymentSourcePageState
     final amountMin = widget.service['amount_min'];
     final amountMax = widget.service['amount_max'];
     final isWallet = _paymentSource == 'wallet';
-    final walletSolde = double.tryParse(combine.solde.toString()) ?? 0.0;
+    final walletSolde = _parseAmount(combine.solde);
 
     return Form(
       key: _formKey,
@@ -477,6 +488,10 @@ class _PixelInnovPaymentSourcePageState
             const SizedBox(height: 10),
             TextFormField(
               controller: _debitCtrl,
+              onChanged: (_) {
+                final amount = double.tryParse(_amountCtrl.text) ?? 0;
+                if (amount > 0) _onAmountChanged(_amountCtrl.text);
+              },
               keyboardType: TextInputType.phone,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: _inputDecor(

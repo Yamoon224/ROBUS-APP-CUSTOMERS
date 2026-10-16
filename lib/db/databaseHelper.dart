@@ -71,6 +71,7 @@ class DatabaseHelper extends ChangeNotifier {
     required int pixelServiceId,
     required double amount,
     String? currency,
+    String? debitNumber,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -78,6 +79,9 @@ class DatabaseHelper extends ChangeNotifier {
         'amount': amount.toInt(),
       };
       if (currency != null && currency.isNotEmpty) body['currency'] = currency;
+      if (debitNumber != null && debitNumber.length >= 8) {
+        body['debit_number'] = debitNumber;
+      }
 
       final response = await http.post(
         Uri.parse('${apiUrl}pixelInnov/calculate'),

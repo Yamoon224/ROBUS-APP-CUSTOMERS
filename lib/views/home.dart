@@ -1053,6 +1053,16 @@ class _HomePageState extends State<HomePage>
             final mapped = Map<String, dynamic>.from(item);
             final providerName =
                 (mapped['provider'] ?? mapped['name'] ?? '').toString();
+            // ROBUS n'a qu'une seule carte (« ROBUS ») : pas de « Robus Direct ».
+            if (providerName.toLowerCase() == 'robus') {
+              robusProvider ??= {
+                ...mapped,
+                'provider': 'ROBUS',
+                'display_name': 'ROBUS',
+                'is_robus': true,
+              };
+              continue;
+            }
             depositZoneServices.add({
               ...mapped,
               'display_name': '$providerName Direct',
