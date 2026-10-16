@@ -52,10 +52,45 @@ class _PixelInnovPaymentSourcePageState
 
   int get _serviceId => widget.service['service_id'] as int;
 
+  /// Opérateur du numéro à débiter (Côte d'Ivoire : déduit du préfixe, comme sur le serveur).
+  String? get _debitOperatorName {
+    if (_paymentSource != 'mobile') return null;
+    final iso2 = widget.service['country_iso2']?.toString().toUpperCase();
+    if (iso2 != 'CI') return null;
+    var number = _debitCtrl.text.replaceAll(RegExp(r'\D'), '');
+    if (number.length == 13 && number.startsWith('225')) {
+      number = number.substring(3);
+    }
+    if (number.length != 10) return null;
+    switch (number.substring(0, 2)) {
+      case '01':
+      case '02':
+      case '03':
+        return 'Moov';
+      case '04':
+      case '05':
+      case '06':
+        return 'Mtn';
+      case '07':
+      case '08':
+      case '09':
+        return 'Orange';
+    }
+    return null;
+  }
+
+  /// Fournisseur et type d'opération qui décident de la confirmation demandée au client.
+  String? get _confirmProvider =>
+      _debitOperatorName ?? widget.service['provider']?.toString();
+
+  String? get _confirmOperationType => _debitOperatorName != null
+      ? 'Cash Out'
+      : widget.service['operation_type']?.toString();
+
   PixelConfirmInfo? get _confirmInfo => PixelConfirmHelper.getInfo(
-        widget.service['provider']?.toString(),
+        _confirmProvider,
         widget.service['country_iso2']?.toString(),
-        operationType: widget.service['operation_type']?.toString(),
+        operationType: _confirmOperationType,
       );
 
   bool get _requiresOtp =>
@@ -489,6 +524,7 @@ class _PixelInnovPaymentSourcePageState
             TextFormField(
               controller: _debitCtrl,
               onChanged: (_) {
+                setState(() {});
                 final amount = double.tryParse(_amountCtrl.text) ?? 0;
                 if (amount > 0) _onAmountChanged(_amountCtrl.text);
               },
@@ -584,10 +620,10 @@ class _PixelInnovPaymentSourcePageState
           if (!isWallet) ...[
             Builder(builder: (_) {
               final banner = PixelConfirmHelper.buildFormBanner(
-                widget.service['provider']?.toString(),
+                _confirmProvider,
                 widget.service['country_iso2']?.toString(),
                 context,
-                operationType: widget.service['operation_type']?.toString(),
+                operationType: _confirmOperationType,
               );
               return banner is SizedBox
                   ? const SizedBox.shrink()
@@ -945,11 +981,10 @@ class _PixelInnovPaymentSourcePageState
                     Builder(builder: (_) {
                       final banner =
                           PixelConfirmHelper.buildResultBanner(
-                        widget.service['provider']?.toString(),
+                        _confirmProvider,
                         countryIso2,
                         ctx,
-                        operationType: widget.service['operation_type']
-                            ?.toString(),
+                        operationType: _confirmOperationType,
                         smsLink: smsLink,
                       );
                       return banner is SizedBox
