@@ -147,7 +147,7 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'DÉPÔT ZONE',
+                                  'DÉPÔT ZONE LOCALE',
                                   style: TextStyle(
                                     fontSize: (size.width * 0.05).clamp(18, 26),
                                     fontWeight: FontWeight.w700,

@@ -1179,7 +1179,9 @@ class _HomePageState extends State<HomePage>
           if (page != null) {
             final displayTitle = k == "Transfert mobile Zone"
                 ? "TRANSFERT INTERNATIONAL ZONE"
-                : k;
+                : k == "Dépôt zone"
+                    ? "Dépôt Zone Locale"
+                    : k;
             final menuItem = {
               'title': displayTitle,
               'image': imagePath,
@@ -1204,10 +1206,10 @@ class _HomePageState extends State<HomePage>
       // l'API user/providers ne renvoie pas encore cette rubrique. La page
       // charge ensuite les opérateurs Pixel Innov réellement disponibles
       // depuis l'endpoint dédié, selon le pays du client.
-      if (!tempMenuItems.any((item) => item['title'] == 'Dépôt zone')) {
+      if (!tempMenuItems.any((item) => item['title'] == 'Dépôt Zone Locale')) {
         const title = 'Dépôt zone';
         final depositZoneItem = <String, dynamic>{
-          'title': title,
+          'title': 'Dépôt Zone Locale',
           'image': '${CommonVariable.imgRoute}reload-uv.png',
           'link': PixelInnovServicesPage(services: depositZoneServices),
           'category': _getCategory(title),
@@ -1239,7 +1241,7 @@ class _HomePageState extends State<HomePage>
 
   String _getCategory(String title) {
     if (title == 'Dépôt zone') {
-      return 'Dépôt zone';
+      return 'Dépôt Zone Locale';
     } else if (title == 'International zone') {
       return 'International zone';
     } else if (title.contains('Transfert') || title.contains('Retrait')) {

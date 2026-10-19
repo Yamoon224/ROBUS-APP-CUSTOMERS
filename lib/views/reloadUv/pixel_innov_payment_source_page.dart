@@ -48,14 +48,33 @@ class _PixelInnovPaymentSourcePageState
   bool _isLoading = false;
   bool _isCalculating = false;
   Map<String, dynamic>? _calcResult;
+
+  // Opérateur du numéro à débiter (même principe que « International zone »).
+  List<Map<String, dynamic>> _debitOperators = [];
+  Map<String, dynamic>? _debitOperator;
+  bool _debitOperatorChosenByUser = false;
+  String? _debitCountryIso2;
   Timer? _debounce;
 
   int get _serviceId => widget.service['service_id'] as int;
 
-  /// Opérateur du numéro à débiter (Côte d'Ivoire : déduit du préfixe, comme sur le serveur).
-  String? get _debitOperatorName {
-    if (_paymentSource != 'mobile') return null;
-    final iso2 = widget.service['country_iso2']?.toString().toUpperCase();
+  String _operatorLabel(Map<String, dynamic>? op) =>
+      op?['provider']?.toString() ??
+      op?['operator']?.toString() ??
+      op?['name']?.toString() ??
+      '';
+
+  int? _operatorServiceId(Map<String, dynamic>? op) {
+    final id = op?['service_id'] ?? op?['pixel_gateway_service_id'];
+    if (id is int) return id;
+    return int.tryParse(id?.toString() ?? '');
+  }
+
+  /// Côte d'Ivoire : opérateur déduit du préfixe du numéro, comme sur le serveur.
+  String? get _debitOperatorFromPrefix {
+    final iso2 = (_debitCountryIso2 ?? widget.service['country_iso2'])
+        ?.toString()
+        .toUpperCase();
     if (iso2 != 'CI') return null;
     var number = _debitCtrl.text.replaceAll(RegExp(r'\D'), '');
     if (number.length == 13 && number.startsWith('225')) {
@@ -79,9 +98,20 @@ class _PixelInnovPaymentSourcePageState
     return null;
   }
 
-  /// Fournisseur et type d'opération qui décident de la confirmation demandée au client.
+  /// Opérateur du numéro à débiter : celui choisi, sinon celui déduit du préfixe.
+  String? get _debitOperatorName {
+    if (_paymentSource != 'mobile') return null;
+    if (_debitOperator != null) return _operatorLabel(_debitOperator);
+    return _debitOperatorFromPrefix;
+  }
+
+  /// Fournisseur, pays et type d'opération qui décident de la confirmation demandée au payeur.
   String? get _confirmProvider =>
       _debitOperatorName ?? widget.service['provider']?.toString();
+
+  String? get _confirmCountryIso2 => _debitOperatorName != null
+      ? (_debitCountryIso2 ?? widget.service['country_iso2']?.toString())
+      : widget.service['country_iso2']?.toString();
 
   String? get _confirmOperationType => _debitOperatorName != null
       ? 'Cash Out'
@@ -89,7 +119,7 @@ class _PixelInnovPaymentSourcePageState
 
   PixelConfirmInfo? get _confirmInfo => PixelConfirmHelper.getInfo(
         _confirmProvider,
-        widget.service['country_iso2']?.toString(),
+        _confirmCountryIso2,
         operationType: _confirmOperationType,
       );
 
@@ -100,6 +130,68 @@ class _PixelInnovPaymentSourcePageState
   void initState() {
     super.initState();
     _refreshRobusBalance();
+    _loadDebitOperators();
+  }
+
+  /// Opérateurs Cash Out du pays de l'utilisateur : même source que « International zone ».
+  Future<void> _loadDebitOperators() async {
+    try {
+      final data =
+          await _db.getMobileZoneTransferServices(operationType: 'Cash Out');
+      if (!mounted) return;
+
+      final countries = List<dynamic>.from(data['countries'] ?? []);
+      final user = context.read<CombineProvider>().user;
+      final userIso2 = user?['country_iso2']?.toString().toUpperCase();
+
+      Map<String, dynamic>? matched;
+      for (final c in countries) {
+        if (userIso2 != null &&
+            c['country_iso2']?.toString().toUpperCase() == userIso2) {
+          matched = Map<String, dynamic>.from(c);
+          break;
+        }
+      }
+      matched ??= countries.isNotEmpty
+          ? Map<String, dynamic>.from(countries.first)
+          : null;
+      if (matched == null) return;
+
+      final raw = matched['providers'] ??
+          matched['operators'] ??
+          matched['operateurs'];
+      final operators = raw is List
+          ? raw
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .where((op) {
+              final type = op['operation_type'] ?? op['pixel_operation_type'];
+              return type == null || type.toString().toLowerCase() == 'cash out';
+            }).toList()
+          : <Map<String, dynamic>>[];
+
+      setState(() {
+        _debitOperators = operators;
+        _debitCountryIso2 = matched!['country_iso2']?.toString();
+        if (operators.length == 1) _debitOperator = operators.first;
+      });
+    } catch (_) {
+      // Sans la liste, l'opérateur reste déduit du préfixe (Côte d'Ivoire).
+    }
+  }
+
+  /// Sélectionne automatiquement l'opérateur correspondant au préfixe, tant que
+  /// le client n'a pas choisi lui-même.
+  void _autoSelectDebitOperator() {
+    if (_debitOperatorChosenByUser || _debitOperators.isEmpty) return;
+    final name = _debitOperatorFromPrefix?.toLowerCase();
+    if (name == null) return;
+    for (final op in _debitOperators) {
+      if (_operatorLabel(op).toLowerCase().startsWith(name)) {
+        _debitOperator = op;
+        return;
+      }
+    }
   }
 
   /// Le solde arrive formaté par l'API (« 1 421,32 ») : espaces (y compris insécables)
@@ -164,6 +256,8 @@ class _PixelInnovPaymentSourcePageState
       amount: amount,
       currency: widget.service['currency']?.toString(),
       debitNumber: _paymentSource == 'mobile' ? _debitCtrl.text.trim() : null,
+      debitServiceId:
+          _paymentSource == 'mobile' ? _operatorServiceId(_debitOperator) : null,
     );
     if (mounted) {
       setState(() {
@@ -176,6 +270,14 @@ class _PixelInnovPaymentSourcePageState
   // ─── soumission ───────────────────────────────────────────────────────────
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (_paymentSource == 'mobile' &&
+        _debitOperators.isNotEmpty &&
+        _debitOperator == null) {
+      Toast().errorToast(
+          context, 'Sélectionnez l\'opérateur du numéro à débiter');
+      return;
+    }
 
     final amount = double.parse(_amountCtrl.text);
     final destination = _destCtrl.text.trim();
@@ -213,6 +315,7 @@ class _PixelInnovPaymentSourcePageState
           amount: amount,
           destination: destination,
           debitNumber: debitNumber.isNotEmpty ? debitNumber : null,
+          debitServiceId: _operatorServiceId(_debitOperator),
           omOtp: _requiresOtp ? _otpCtrl.text.trim() : null,
           currency: widget.service['currency']?.toString(),
         );
@@ -519,12 +622,58 @@ class _PixelInnovPaymentSourcePageState
 
           // ── Numéro à débiter (Mobile Money uniquement) ──────────────────
           if (!isWallet) ...[
+            if (_debitOperators.isNotEmpty) ...[
+              _fieldLabel('Opérateur du numéro à débiter :', colorScheme),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: _debitOperators.map((op) {
+                  final selected = _debitOperator != null &&
+                      _operatorServiceId(_debitOperator) ==
+                          _operatorServiceId(op);
+                  return ChoiceChip(
+                    selected: selected,
+                    showCheckmark: false,
+                    label: Text(_operatorLabel(op)),
+                    labelStyle: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: selected
+                          ? colorScheme.onPrimary
+                          : Colors.grey.shade700,
+                    ),
+                    selectedColor: colorScheme.primary,
+                    backgroundColor: Colors.grey.shade100,
+                    side: BorderSide(
+                      color: selected
+                          ? colorScheme.primary
+                          : Colors.grey.shade300,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    onSelected: (_) {
+                      setState(() {
+                        _debitOperator = op;
+                        _debitOperatorChosenByUser = true;
+                        _otpCtrl.clear();
+                        _calcResult = null;
+                      });
+                      final amount = double.tryParse(_amountCtrl.text) ?? 0;
+                      if (amount > 0) _onAmountChanged(_amountCtrl.text);
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
+            ],
             _fieldLabel('Numéro à débiter :', colorScheme),
             const SizedBox(height: 10),
             TextFormField(
               controller: _debitCtrl,
               onChanged: (_) {
-                setState(() {});
+                setState(_autoSelectDebitOperator);
                 final amount = double.tryParse(_amountCtrl.text) ?? 0;
                 if (amount > 0) _onAmountChanged(_amountCtrl.text);
               },
@@ -621,7 +770,7 @@ class _PixelInnovPaymentSourcePageState
             Builder(builder: (_) {
               final banner = PixelConfirmHelper.buildFormBanner(
                 _confirmProvider,
-                widget.service['country_iso2']?.toString(),
+                _confirmCountryIso2,
                 context,
                 operationType: _confirmOperationType,
               );
@@ -632,6 +781,39 @@ class _PixelInnovPaymentSourcePageState
                       child: banner,
                     );
             }),
+            if (_debitOperatorName != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.blue.shade100),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline_rounded,
+                          color: Colors.blue.shade700, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _requiresOtp
+                              ? 'Le numéro à débiter peut être sur un autre téléphone. Son titulaire compose le code USSD ci-dessus sur son téléphone, puis vous donne le code OTP à saisir ici.'
+                              : 'Le numéro à débiter peut être sur un autre téléphone. Son titulaire recevra la demande de validation et devra la confirmer sur son téléphone.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.4,
+                            color: Colors.blue.shade900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             if (_requiresOtp) ...[
               const SizedBox(height: 16),
               _fieldLabel(
@@ -800,7 +982,6 @@ class _PixelInnovPaymentSourcePageState
         Provider.of<CombineProvider>(context, listen: false);
     final currencie = combine.currencie;
     final receivedCurrency = recipientCurrency ?? currencie;
-    final countryIso2 = widget.service['country_iso2']?.toString();
     final isWallet = _paymentSource == 'wallet';
 
     await showDialog(
@@ -982,7 +1163,7 @@ class _PixelInnovPaymentSourcePageState
                       final banner =
                           PixelConfirmHelper.buildResultBanner(
                         _confirmProvider,
-                        countryIso2,
+                        _confirmCountryIso2,
                         ctx,
                         operationType: _confirmOperationType,
                         smsLink: smsLink,

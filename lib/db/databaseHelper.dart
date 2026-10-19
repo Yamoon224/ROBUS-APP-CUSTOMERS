@@ -72,6 +72,7 @@ class DatabaseHelper extends ChangeNotifier {
     required double amount,
     String? currency,
     String? debitNumber,
+    int? debitServiceId,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -81,6 +82,7 @@ class DatabaseHelper extends ChangeNotifier {
       if (currency != null && currency.isNotEmpty) body['currency'] = currency;
       if (debitNumber != null && debitNumber.length >= 8) {
         body['debit_number'] = debitNumber;
+        if (debitServiceId != null) body['debit_service_id'] = debitServiceId;
       }
 
       final response = await http.post(
@@ -120,6 +122,7 @@ class DatabaseHelper extends ChangeNotifier {
     required double amount,
     required String destination,
     String? debitNumber,
+    int? debitServiceId,
     String? omOtp,
     String? currency,
   }) async {
@@ -129,7 +132,10 @@ class DatabaseHelper extends ChangeNotifier {
         'amount': amount.toInt(),
         'destination': destination,
       };
-      if (debitNumber != null && debitNumber.isNotEmpty) body['debit_number'] = debitNumber;
+      if (debitNumber != null && debitNumber.isNotEmpty) {
+        body['debit_number'] = debitNumber;
+        if (debitServiceId != null) body['debit_service_id'] = debitServiceId;
+      }
       if (omOtp != null && omOtp.isNotEmpty) body['om_otp'] = omOtp;
       if (currency != null && currency.isNotEmpty) body['currency'] = currency;
 
@@ -250,7 +256,7 @@ class DatabaseHelper extends ChangeNotifier {
           data['data'] is List) {
         return List<dynamic>.from(data['data']);
       }
-      throw Exception(data['message'] ?? 'Services Dépôt zone indisponibles');
+      throw Exception(data['message'] ?? 'Services Dépôt Zone Locale indisponibles');
     } catch (e) {
       rethrow;
     }
