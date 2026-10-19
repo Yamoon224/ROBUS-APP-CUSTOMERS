@@ -26,7 +26,8 @@ android {
     ndkVersion = "28.2.13676358" 
 
     defaultConfig {
-        applicationId = "com.carrementweb.robus"
+        // ROBUS_APP_ID_SUFFIX=.test : build de test installable à côté de la version Play Store.
+        applicationId = "com.carrementweb.robus" + (System.getenv("ROBUS_APP_ID_SUFFIX") ?: "")
         minSdk = flutter.minSdkVersion 
         targetSdk = 36
         versionCode = 23  

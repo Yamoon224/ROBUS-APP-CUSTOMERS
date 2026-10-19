@@ -49,6 +49,7 @@ import 'package:robus/views/locationSds.dart';
 import 'package:robus/views/notification.dart';
 import 'package:robus/views/rechargement/operator.dart';
 import 'package:robus/views/international/operator.dart';
+import 'package:robus/views/reloadUv/operator.dart';
 import 'package:robus/views/reloadUv/pixel_innov_services.dart';
 import 'package:robus/views/envoi/pixel_innov_international_services.dart';
 import 'package:robus/views/envoi/pixel_innov_mobile_zone_transfer.dart';
@@ -821,6 +822,24 @@ class _HomePageState extends State<HomePage>
     }
   }
 
+  /// Achat d'UV : le formulaire suit les moyens de paiement activés par l'administration.
+  /// Paystack seul : formulaire Paystack. Pixel Innov seul : services Pixel Innov.
+  /// Les deux : choix entre les deux. Aucun : le menu « Achat UV » n'apparaît pas.
+  Widget? _buildUvPurchasePage(List<dynamic> items) {
+    final names = items
+        .whereType<Map>()
+        .map((e) => (e['name'] ?? e['provider'] ?? '').toString().toLowerCase().trim())
+        .toList();
+    final hasPaystack = names.any((n) => n.startsWith('paystack'));
+    final hasPixel = names.any((n) => n.startsWith('pixel innov'));
+
+    if (hasPaystack && hasPixel) return ReloadUvOperatorPage(items: items);
+    if (hasPixel) return const PixelInnovServicesPage();
+    if (hasPaystack) return SendOperatorPage(item: {'name': 'Paystack'});
+    if (items.isNotEmpty) return ReloadUvOperatorPage(items: items);
+    return null;
+  }
+
   List<dynamic> _toList(dynamic data) {
     if (data is List) {
       return data;
@@ -1140,7 +1159,7 @@ class _HomePageState extends State<HomePage>
               imagePath = '${CommonVariable.imgRoute}exchange.png';
               break;
             case "Achat UV":
-              page = SendOperatorPage(item: {'name': 'Paystack'});
+              page = _buildUvPurchasePage(_toList(v));
               imagePath = '${CommonVariable.imgRoute}reload-uv.png';
               break;
             case "Transfert mobile Zone":
