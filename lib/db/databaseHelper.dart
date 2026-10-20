@@ -211,6 +211,19 @@ class DatabaseHelper extends ChangeNotifier {
     }
   }
 
+  /// Mode du lien de paiement partagé selon l'API active : 'pixel' (avec 'link') ou 'paystack'.
+  Future<Map<String, dynamic>> getShareLinkConfig() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${apiUrl}pixelInnov/share-link'),
+        headers: await getHeader(),
+      );
+      return json.decode(response.body);
+    } catch (e) {
+      return {'status': false, 'mode': 'paystack'};
+    }
+  }
+
   Future<Map<String, dynamic>> checkPixelInnovStatus({
     required String transactionId,
   }) async {

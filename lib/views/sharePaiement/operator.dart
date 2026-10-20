@@ -159,6 +159,24 @@ Téléchargez Robus pour gérer vos finances facilement!
   }
 
   Future<void> _generatePaymentLink() async {
+    // Pixel Innov actif : le lien partagé ouvre la page web Robus (Pixel Innov),
+    // le payeur y saisit lui-même le montant.
+    setState(() => _isProcessingPayment = true);
+    final shareConfig = await _databaseHelper.getShareLinkConfig();
+    if (!mounted) return;
+    if (shareConfig['status'] == true &&
+        shareConfig['mode'] == 'pixel' &&
+        (shareConfig['link'] ?? '').toString().isNotEmpty) {
+      setState(() {
+        _paymentLink = shareConfig['link'].toString();
+        _linkGenerated = true;
+        _isProcessingPayment = false;
+      });
+      _showLinkGeneratedDialog();
+      return;
+    }
+    setState(() => _isProcessingPayment = false);
+
     if (!_formKey.currentState!.validate()) return;
 
     final amount = double.tryParse(_amountController.text) ?? 0;
