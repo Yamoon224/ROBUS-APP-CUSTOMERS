@@ -869,6 +869,8 @@ class _HomePageState extends State<HomePage>
       _currentPageIds.clear();
       _currentPageItems.clear();
       _loadedKeys.clear();
+      // La liste des services est mémorisée 5 min : on force son rechargement à l'actualisation
+      await getProvider(forceRefresh: true);
       await _loadInitialData();
       Future.delayed(const Duration(seconds: 1), () {
         _loadBackgroundData();
@@ -1016,6 +1018,8 @@ class _HomePageState extends State<HomePage>
       }
 
       final providerData = Map<String, dynamic>.from(data);
+      // Services fermés depuis l'admin (ex. mobile_zone) : retirés du menu
+      final mobileZoneClosed = DatabaseHelper.closedServices.contains('mobile_zone');
       final depositZoneServices = <dynamic>[];
       Map<String, dynamic>? robusProvider;
 
@@ -1098,6 +1102,11 @@ class _HomePageState extends State<HomePage>
             });
           }
         }
+      }
+      if (mobileZoneClosed) {
+        depositZoneServices.clear();
+        robusProvider = null;
+        providerData.remove('Dépôt zone');
       }
       if (robusProvider != null) {
         depositZoneServices.insert(0, robusProvider!);
@@ -1206,7 +1215,8 @@ class _HomePageState extends State<HomePage>
       // l'API user/providers ne renvoie pas encore cette rubrique. La page
       // charge ensuite les opérateurs Pixel Innov réellement disponibles
       // depuis l'endpoint dédié, selon le pays du client.
-      if (!tempMenuItems.any((item) => item['title'] == 'Dépôt Zone Locale')) {
+      if (!mobileZoneClosed &&
+          !tempMenuItems.any((item) => item['title'] == 'Dépôt Zone Locale')) {
         const title = 'Dépôt zone';
         final depositZoneItem = <String, dynamic>{
           'title': 'Dépôt Zone Locale',

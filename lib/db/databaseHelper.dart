@@ -25,6 +25,9 @@ import '../config.dart';
 import '../models/command.dart';
 
 class DatabaseHelper extends ChangeNotifier {
+  /// Services fermés depuis l'admin (ex. mobile_zone, international_zone), renvoyés avec la liste des services.
+  static List<String> closedServices = [];
+
   var status;
   var token;
 
@@ -36,6 +39,9 @@ class DatabaseHelper extends ChangeNotifier {
         headers: await getHeader(),
       );
       Map<String, dynamic> extractedData = json.decode(response.body);
+      closedServices = ((extractedData["closed_services"] as List?) ?? const [])
+          .map((e) => e.toString())
+          .toList();
       Map<String, dynamic> data = extractedData["Wallets"];
       return data;
     } catch (error) {}
