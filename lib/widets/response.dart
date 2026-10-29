@@ -9,11 +9,25 @@ import 'package:robus/widets/toast.dart';
 class Response {
   response(BuildContext context, dynamic data, {page = null, dialog = true}) {
     EasyLoading.dismiss();
-    if (data['success']) {
+    final bool ok = data is Map && data['success'] == true;
+    if (ok) {
       Toast().successToast(context, data['message']);
       if (page != null)
         Timer(const Duration(seconds: 3), () => Helper.nextPage(context, page));
-    } else
-      Toast().errorToast(context, data['message']);
+    } else {
+      // Message du serveur (ou 1re erreur de validation) ; sinon message générique
+      String message = 'Une erreur est survenue';
+      if (data is Map) {
+        final dynamic msg = data['message'];
+        final dynamic errors = data['errors'];
+        if (msg != null && msg.toString().trim().isNotEmpty) {
+          message = msg.toString();
+        } else if (errors is Map && errors.isNotEmpty) {
+          final dynamic first = errors.values.first;
+          message = (first is List && first.isNotEmpty ? first.first : first).toString();
+        }
+      }
+      Toast().errorToast(context, message);
+    }
   }
 }

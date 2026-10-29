@@ -825,7 +825,10 @@ class _HomePageState extends State<HomePage>
   /// Achat d'UV : le formulaire suit les moyens de paiement activés par l'administration.
   /// Paystack seul : formulaire Paystack. Pixel Innov seul : services Pixel Innov.
   /// Les deux : choix entre les deux. Aucun : le menu « Achat UV » n'apparaît pas.
-  Widget? _buildUvPurchasePage(List<dynamic> items) {
+  Widget? _buildUvPurchasePage(
+    List<dynamic> items, {
+    List<dynamic> pixelServices = const [],
+  }) {
     final names = items
         .whereType<Map>()
         .map((e) => (e['name'] ?? e['provider'] ?? '').toString().toLowerCase().trim())
@@ -833,8 +836,16 @@ class _HomePageState extends State<HomePage>
     final hasPaystack = names.any((n) => n.startsWith('paystack'));
     final hasPixel = names.any((n) => n.startsWith('pixel innov'));
 
-    if (hasPaystack && hasPixel) return ReloadUvOperatorPage(items: items);
-    if (hasPixel) return const PixelInnovServicesPage();
+    if (hasPaystack && hasPixel) {
+      return ReloadUvOperatorPage(items: items, pixelServices: pixelServices);
+    }
+    if (hasPixel) {
+      return PixelInnovServicesPage(
+        services: pixelServices,
+        title: 'Achat UV',
+        subtitle: 'Choisissez votre opérateur',
+      );
+    }
     if (hasPaystack) return SendOperatorPage(item: {'name': 'Paystack'});
     if (items.isNotEmpty) return ReloadUvOperatorPage(items: items);
     return null;
@@ -1168,7 +1179,11 @@ class _HomePageState extends State<HomePage>
               imagePath = '${CommonVariable.imgRoute}exchange.png';
               break;
             case "Achat UV":
-              page = _buildUvPurchasePage(_toList(v));
+              // Mêmes services que « Dépôt Zone Locale » (carte ROBUS + opérateurs Direct)
+              page = _buildUvPurchasePage(
+                _toList(v),
+                pixelServices: depositZoneServices,
+              );
               imagePath = '${CommonVariable.imgRoute}reload-uv.png';
               break;
             case "Transfert mobile Zone":
@@ -1229,6 +1244,30 @@ class _HomePageState extends State<HomePage>
         tempCategorized
             .putIfAbsent(_getCategory(title), () => <Map<String, dynamic>>[])
             .add(depositZoneItem);
+      }
+
+      // Achat UV via Pixel Innov : le serveur ne renvoie aucun fournisseur UV
+      // (type 30) quand seul Pixel Innov est actif, l'entrée disparaissait.
+      // Elle reste accessible dès que des opérateurs Pixel Innov sont disponibles.
+      if (!mobileZoneClosed &&
+          depositZoneServices.isNotEmpty &&
+          !tempMenuItems.any((item) => item['title'] == 'Achat UV')) {
+        const title = 'Achat UV';
+        final uvItem = <String, dynamic>{
+          'title': title,
+          'image': '${CommonVariable.imgRoute}reload-uv.png',
+          'link': PixelInnovServicesPage(
+            services: depositZoneServices,
+            title: 'Achat UV',
+            subtitle: 'Choisissez votre opérateur',
+          ),
+          'category': _getCategory(title),
+          'updatedAt': DateTime.now().toIso8601String(),
+        };
+        tempMenuItems.add(uvItem);
+        tempCategorized
+            .putIfAbsent(_getCategory(title), () => <Map<String, dynamic>>[])
+            .add(uvItem);
       }
 
       if (mounted) {

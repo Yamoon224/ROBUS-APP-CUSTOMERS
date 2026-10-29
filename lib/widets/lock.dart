@@ -1,6 +1,7 @@
 // ignore_for_file: prefer_typing_uninitialized_variables, use_build_context_synchronously
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:pinput/pinput.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/config.dart';
@@ -576,7 +577,17 @@ class _LockState extends State<Lock> {
       }
 
       if (mounted) {
-        Response().response(context, data, page: const HomePage());
+        if (data == null) {
+          // Réponse perdue : l'opération a pu être enregistrée côté serveur
+          EasyLoading.dismiss();
+          _pinController.clear();
+          Toast().errorToast(
+            context,
+            'Réponse du serveur non reçue. Vérifiez votre historique avant de refaire l\'opération.',
+          );
+        } else {
+          Response().response(context, data, page: const HomePage());
+        }
       }
     } catch (error) {
       if (mounted) {

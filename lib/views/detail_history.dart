@@ -654,10 +654,17 @@ class _DetailHistoryState extends State<DetailHistory> {
         );
       }
 
-      if (widget.item.type == 'Réequilibrage' ||
+      // Rééquilibrage reçu : le solde de l'expéditeur n'est pas affiché au bénéficiaire
+      final bool isReceiverReequilibrage = widget.item.type == 'Réequilibrage' &&
+          (widget.item.walletReceiverEnvoi == provider.wallet ||
+              widget.item.walletReceiverTransfert == provider.wallet_id ||
+              widget.item.walletReceiverTransfert == provider.wallet);
+
+      if (!isReceiverReequilibrage &&
+          (widget.item.type == 'Réequilibrage' ||
           widget.item.type == 'Compense' ||
           (widget.item.type == 'Transfert international' &&
-              widget.item.provider == 'Robus')) {
+              widget.item.provider == 'Robus'))) {
         details.add(
           _buildInfoCard(
             title: 'Solde avant opération',

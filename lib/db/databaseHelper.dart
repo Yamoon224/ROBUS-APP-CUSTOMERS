@@ -25,6 +25,25 @@ import '../config.dart';
 import '../models/command.dart';
 
 class DatabaseHelper extends ChangeNotifier {
+  /// Décode la réponse du serveur : renvoie toujours une Map (ou une List) exploitable.
+  dynamic _safeDecode(http.Response response) {
+    try {
+      final decoded = json.decode(response.body);
+      if (decoded is Map || decoded is List) return decoded;
+    } catch (_) {}
+    return {
+      'success': false,
+      'message':
+          'Réponse invalide du serveur (code ${response.statusCode}). Vérifiez votre historique avant de refaire l\'opération.',
+    };
+  }
+
+  Map<String, dynamic> _networkError() => {
+        'success': false,
+        'message':
+            'Connexion impossible ou interrompue. Vérifiez votre historique avant de refaire l\'opération.',
+      };
+
   /// Services fermés depuis l'admin (ex. mobile_zone, international_zone), renvoyés avec la liste des services.
   static List<String> closedServices = [];
 
@@ -782,15 +801,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendTresortMoney(
@@ -814,15 +829,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendTresortMoneyDrawal(
@@ -846,15 +857,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendVersmentInterTwo(
@@ -888,15 +895,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendVersment(
@@ -926,15 +929,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendDjamo(
@@ -964,18 +963,10 @@ class DatabaseHelper extends ChangeNotifier {
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
 
-      if (response.statusCode == 200) {
-        var data = json.decode(response.body);
-        bool status = response.body.contains('errors');
-        if (status) {
-        } else {
-          return data;
-        }
-      } else {
-        print('Erreur serveur: ${response.body}');
-      }
+      // Réponse du serveur renvoyée quel que soit le code HTTP (le serveur utilise des codes métier, ex. 333)
+      return _safeDecode(response);
     } catch (error) {
-      print('Erreur sendDjamo: $error');
+      return _networkError();
     }
   }
 
@@ -1035,18 +1026,10 @@ class DatabaseHelper extends ChangeNotifier {
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
 
-      if (response.statusCode == 200) {
-        var data = json.decode(response.body);
-        bool status = response.body.contains('errors');
-        if (status) {
-        } else {
-          return data;
-        }
-      } else {
-        print('Erreur serveur: ${response.body}');
-      }
+      // Réponse du serveur renvoyée quel que soit le code HTTP (le serveur utilise des codes métier, ex. 333)
+      return _safeDecode(response);
     } catch (error) {
-      print('Erreur sendDjamo: $error');
+      return _networkError();
     }
   }
 
@@ -1077,18 +1060,10 @@ class DatabaseHelper extends ChangeNotifier {
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
 
-      if (response.statusCode == 200) {
-        var data = json.decode(response.body);
-        bool status = response.body.contains('errors');
-        if (status) {
-        } else {
-          return data;
-        }
-      } else {
-        print('Erreur serveur: ${response.body}');
-      }
+      // Réponse du serveur renvoyée quel que soit le code HTTP (le serveur utilise des codes métier, ex. 333)
+      return _safeDecode(response);
     } catch (error) {
-      print('Erreur sendDjamo: $error');
+      return _networkError();
     }
   }
 
@@ -1112,15 +1087,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendTransfertDrawal(
@@ -1145,15 +1116,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendPushDrawal(
@@ -1181,15 +1148,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   search(
@@ -1404,15 +1367,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendTransfertInternationalFacture(
@@ -1473,15 +1432,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   Future<dynamic> sendTransfertInternationalMobileMoney(
@@ -1555,22 +1510,9 @@ class DatabaseHelper extends ChangeNotifier {
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
 
-      final data = json.decode(response.body);
-      final status = response.body.contains('errors');
-
-      if (status) {
-        if (kDebugMode) {
-          print('Erreur : ${data["error"] ?? response.body}');
-        }
-        return null;
-      }
-
-      return data;
+      return _safeDecode(response);
     } catch (error) {
-      if (kDebugMode) {
-        print('Exception sendTransfertInternationalMobileMoney: $error');
-      }
-      return null;
+      return _networkError();
     }
   }
 
@@ -1596,15 +1538,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendTransfertInternationalVersement(
@@ -1635,15 +1573,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendTransfertInternationalPush(
@@ -1670,15 +1604,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendTransfertInternationalDjamo(
@@ -1713,17 +1643,11 @@ class DatabaseHelper extends ChangeNotifier {
       var streamedResponse = await request.send();
       var response = await http.Response.fromStream(streamedResponse);
 
-      if (response.statusCode == 200) {
-        var data = json.decode(response.body);
-        bool status = response.body.contains('errors');
-        if (status) {
-        } else {
-          return data;
-        }
-      } else {
-        print('Erreur serveur: ${response.body}');
-      }
-    } catch (error) {}
+      // Réponse du serveur renvoyée quel que soit le code HTTP (le serveur utilise des codes métier, ex. 333)
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendTransfertInternationalRechargement(
@@ -1750,15 +1674,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendVirement(
@@ -1786,15 +1706,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendRechargement(
@@ -1819,15 +1735,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendCommandeSoisMeme(String email, String address, int providerId) async {
@@ -1846,10 +1758,10 @@ class DatabaseHelper extends ChangeNotifier {
       http.Response resp = await http.Response.fromStream(
         await response.send(),
       );
-      final extractedData = json.decode(resp.body);
-      final data = extractedData;
-      return data;
-    } catch (error) {}
+      return _safeDecode(resp);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendCommandeOther(
@@ -1916,15 +1828,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   sendWave(String phone, dynamic montantEnvoyer, int providerId) async {
@@ -2032,15 +1940,11 @@ class DatabaseHelper extends ChangeNotifier {
       );
 
       status = response.body.contains('errors');
-      var data = json.decode(response.body);
-      if (status) {
-        if (kDebugMode) {
-          print('data : ${data["error"]}');
-        }
-      } else {
-        return data;
-      }
-    } catch (error) {}
+      // Toujours renvoyer la réponse du serveur pour afficher son vrai message
+      return _safeDecode(response);
+    } catch (error) {
+      return _networkError();
+    }
   }
 
   moneyConversion() async {

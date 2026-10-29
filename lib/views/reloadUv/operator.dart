@@ -10,7 +10,12 @@ import 'package:robus/widets/solde.dart';
 
 class ReloadUvOperatorPage extends StatefulWidget {
   final List items;
-  const ReloadUvOperatorPage({super.key, required this.items});
+  final List<dynamic> pixelServices;
+  const ReloadUvOperatorPage({
+    super.key,
+    required this.items,
+    this.pixelServices = const [],
+  });
 
   @override
   State<ReloadUvOperatorPage> createState() => _ReloadUvOperatorPageState();
@@ -253,7 +258,11 @@ class _ReloadUvOperatorPageState extends State<ReloadUvOperatorPage> {
                         onTap: () => Helper.nextPage(
                           context,
                           isPixelInnov
-                              ? const PixelInnovServicesPage()
+                              ? PixelInnovServicesPage(
+                                  services: widget.pixelServices,
+                                  title: 'Achat UV',
+                                  subtitle: 'Choisissez votre opérateur',
+                                )
                               : SendOperatorPage(item: item),
                         ),
                       );

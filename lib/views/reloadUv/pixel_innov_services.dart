@@ -10,8 +10,15 @@ import 'package:robus/widets/solde.dart';
 
 class PixelInnovServicesPage extends StatefulWidget {
   final List<dynamic> services;
+  final String title;
+  final String subtitle;
 
-  const PixelInnovServicesPage({super.key, this.services = const []});
+  const PixelInnovServicesPage({
+    super.key,
+    this.services = const [],
+    this.title = 'DÉPÔT ZONE LOCALE',
+    this.subtitle = 'Orange, MTN, Moov ou Wave',
+  });
 
   @override
   State<PixelInnovServicesPage> createState() => _PixelInnovServicesPageState();
@@ -147,7 +154,7 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'DÉPÔT ZONE LOCALE',
+                                  widget.title,
                                   style: TextStyle(
                                     fontSize: (size.width * 0.05).clamp(18, 26),
                                     fontWeight: FontWeight.w700,
@@ -159,7 +166,7 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  'Orange, MTN, Moov ou Wave',
+                                  widget.subtitle,
                                   style: TextStyle(
                                     fontSize: (size.width * 0.035).clamp(12, 16),
                                     color: Colors.grey.shade600,
