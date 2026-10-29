@@ -1246,30 +1246,6 @@ class _HomePageState extends State<HomePage>
             .add(depositZoneItem);
       }
 
-      // Achat UV via Pixel Innov : le serveur ne renvoie aucun fournisseur UV
-      // (type 30) quand seul Pixel Innov est actif, l'entrée disparaissait.
-      // Elle reste accessible dès que des opérateurs Pixel Innov sont disponibles.
-      if (!mobileZoneClosed &&
-          depositZoneServices.isNotEmpty &&
-          !tempMenuItems.any((item) => item['title'] == 'Achat UV')) {
-        const title = 'Achat UV';
-        final uvItem = <String, dynamic>{
-          'title': title,
-          'image': '${CommonVariable.imgRoute}reload-uv.png',
-          'link': PixelInnovServicesPage(
-            services: depositZoneServices,
-            title: 'Achat UV',
-            subtitle: 'Choisissez votre opérateur',
-          ),
-          'category': _getCategory(title),
-          'updatedAt': DateTime.now().toIso8601String(),
-        };
-        tempMenuItems.add(uvItem);
-        tempCategorized
-            .putIfAbsent(_getCategory(title), () => <Map<String, dynamic>>[])
-            .add(uvItem);
-      }
-
       if (mounted) {
         setState(() {
           menuItem = tempMenuItems;
