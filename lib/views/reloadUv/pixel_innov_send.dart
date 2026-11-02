@@ -186,7 +186,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
               children: [
                 _confirmRow(Icons.phone_android, 'Opérateur', provider),
                 const SizedBox(height: 8),
-                _confirmRow(Icons.phone, 'N° destination', destination),
+                _confirmRow(Icons.phone, 'N° à débiter', destination),
                 const SizedBox(height: 8),
                 _confirmRow(
                   Icons.money,
@@ -782,9 +782,9 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Numéro de destination
+                      // Numéro à débiter (les UV sont crédités sur le compte Robus du client)
                       Text(
-                        'Numéro de destination :',
+                        'Numéro à débiter :',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -805,7 +805,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Veuillez entrer le numéro de destination';
+                            return 'Veuillez entrer le numéro à débiter';
                           }
                           if (value.trim().length < 8) {
                             return 'Numéro invalide (min 8 chiffres)';

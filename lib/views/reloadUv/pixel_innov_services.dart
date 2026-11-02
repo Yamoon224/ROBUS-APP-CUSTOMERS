@@ -5,6 +5,7 @@ import 'package:robus/settings/color.dart';
 import 'package:robus/views/layouts/navbar.dart';
 import 'package:robus/views/envoi/send.dart';
 import 'package:robus/views/reloadUv/pixel_innov_payment_source_page.dart';
+import 'package:robus/views/reloadUv/pixel_innov_send.dart';
 import 'package:robus/widets/operator_card.dart';
 import 'package:robus/widets/solde.dart';
 
@@ -13,11 +14,16 @@ class PixelInnovServicesPage extends StatefulWidget {
   final String title;
   final String subtitle;
 
+  /// Achat d'UV : opérateurs sans carte ROBUS, puis formulaire « Numéro à débiter »
+  /// (les UV sont crédités sur le compte Robus du client).
+  final bool uvPurchase;
+
   const PixelInnovServicesPage({
     super.key,
     this.services = const [],
     this.title = 'DÉPÔT ZONE LOCALE',
     this.subtitle = 'Orange, MTN, Moov ou Wave',
+    this.uvPurchase = false,
   });
 
   @override
@@ -34,7 +40,7 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.services.isNotEmpty) {
+    if (widget.services.isNotEmpty && !widget.uvPurchase) {
       _services = List<dynamic>.from(widget.services);
       _isLoading = false;
     } else {
@@ -44,11 +50,21 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
 
   Future<void> _loadServices() async {
     try {
-      final services =
-          await _databaseHelper.getPixelInnovDepositZoneServices();
+      // Achat d'UV : services Cash Out (Pixel Innov débite le numéro Mobile Money,
+      // le wallet Robus est crédité). Les services Cash In (Dépôt zone) font l'inverse :
+      // ils débitent le wallet.
+      final services = widget.uvPurchase
+          ? await _databaseHelper.getPixelInnovServices(
+              operationType: 'Cash Out',
+            )
+          : await _databaseHelper.getPixelInnovDepositZoneServices();
       if (mounted) {
         setState(() {
-          _services = services.map((s) => {
+          _services = services
+              .where((s) =>
+                  !widget.uvPurchase ||
+                  s['operation_type']?.toString().toLowerCase() == 'cash out')
+              .map((s) => {
                 'name': 'Pixel Innov',
                 'provider': s['provider']?.toString() ?? '',
                 'image': s['image']?.toString() ?? '',
@@ -280,7 +296,9 @@ class _PixelInnovServicesPageState extends State<PixelInnovServicesPage> {
                                   'robus';
                           Helper.nextPage(
                             context,
-                            isRobus
+                            widget.uvPurchase
+                                ? PixelInnovSendPage(service: selected)
+                                : isRobus
                                 ? SendOperatorPage(item: selected)
                                 : PixelInnovPaymentSourcePage(
                                     service: selected,
