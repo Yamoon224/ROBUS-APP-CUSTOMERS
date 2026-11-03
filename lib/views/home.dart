@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:robus/services/app_update_service.dart';
 import 'package:badges/badges.dart' as badges;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:connectivity_wrapper/connectivity_wrapper.dart';
@@ -1286,6 +1287,10 @@ class _HomePageState extends State<HomePage>
 
     _initializePusher();
 
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppUpdateService.checkForUpdate(context);
+    });
+
     _pagingController.addPageRequestListener(getHistories);
 
     _loadInitialData()
@@ -2155,6 +2160,7 @@ class _HomePageState extends State<HomePage>
     // Gérer la connexion Pusher selon l'état de l'app
     switch (state) {
       case AppLifecycleState.resumed:
+        AppUpdateService.checkForUpdate(context);
         if (!_isPusherConnected) {
           _pusherManager.connect();
         }
