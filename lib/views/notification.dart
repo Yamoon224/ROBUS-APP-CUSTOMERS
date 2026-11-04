@@ -421,7 +421,7 @@ class _NotificationPageState extends State<NotificationPage> {
         notification.data['image'] != null &&
         notification.data['image'].isNotEmpty;
     final imageUrl = hasImage
-        ? 'https://test.robus.africa/public/${notification.data['image']}'
+        ? 'https://manager.robus.africa/public/${notification.data['image']}'
         : null;
 
     return Container(

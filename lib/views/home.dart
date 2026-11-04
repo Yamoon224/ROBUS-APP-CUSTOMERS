@@ -322,7 +322,7 @@ class _HomePageState extends State<HomePage>
   ) {
     final hasImage = card['image'] != null && card['image'].isNotEmpty;
     final imageUrl = hasImage
-        ? 'https://test.robus.africa/public/${card['image']}'
+        ? 'https://manager.robus.africa/public/${card['image']}'
         : null;
     final isUnread = card['read_at'] == null;
     final title = card['title'] ?? card['title'] ?? 'Notification';

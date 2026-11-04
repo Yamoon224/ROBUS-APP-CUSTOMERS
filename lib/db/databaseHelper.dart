@@ -2344,7 +2344,7 @@ class DatabaseHelper extends ChangeNotifier {
       await pusher.init(
         apiKey: '1b59c82b6a43f178073f',
         cluster: 'eu',
-        authEndpoint: 'https://test.robus.africa/broadcasting/auth',
+        authEndpoint: 'https://manager.robus.africa/broadcasting/auth',
         authParams: {
           'headers': {
             'Accept': 'application/json',
