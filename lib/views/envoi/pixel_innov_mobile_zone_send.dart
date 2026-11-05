@@ -205,9 +205,7 @@ class _PixelInnovMobileZoneSendPageState
           }
         }
       }
-      matched ??= countries.isNotEmpty
-          ? Map<String, dynamic>.from(countries.first)
-          : null;
+      // Pays de l'utilisateur sans service Pixel Innov (ex. Tunisie) : source de débit = portefeuille Robus uniquement
 
       // 2. Récupérer la liste des opérateurs pour ce pays.
       // L'API peut exposer ces entrées sous plusieurs alias selon l'endpoint.
