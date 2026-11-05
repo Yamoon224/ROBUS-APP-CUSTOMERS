@@ -468,6 +468,16 @@ class _PixelInnovMobileZoneSendPageState
     final feePct = (_calcResult?['total_fee_pct'] as num?)?.toDouble() ?? 0;
     final recipientCurrency =
         _calcResult?['recipient_currency'] as String? ?? currencie;
+    // Transfert entre devises différentes : taux, montant converti et frais dans la devise du destinataire
+    final senderCurrency =
+        _calcResult?['sender_currency'] as String? ?? currencie;
+    final exchangeRate =
+        (_calcResult?['exchange_rate'] as num?)?.toDouble() ?? 1;
+    final convertedAmount = (_calcResult?['converted_amount'] as num?)
+        ?.toDouble();
+    final feesConverted = (_calcResult?['fees_converted'] as num?)?.toDouble();
+    final isConverted =
+        (exchangeRate - 1).abs() > 0.000000001 && convertedAmount != null;
 
     return await showDialog<bool>(
           context: context,
@@ -530,19 +540,35 @@ class _PixelInnovMobileZoneSendPageState
                 const Divider(height: 16),
                 _confirmRow(
                   Icons.money,
-                  'Montant',
-                  '${amount.toStringAsFixed(0)} $currencie',
+                  isConverted ? 'Montant envoyé' : 'Montant',
+                  '${amount.toStringAsFixed(0)} ${isConverted ? senderCurrency : currencie}',
                 ),
+                if (isConverted) ...[
+                  const SizedBox(height: 6),
+                  _confirmRow(
+                    Icons.currency_exchange,
+                    'Taux de change',
+                    '1 $senderCurrency = ${exchangeRate.toStringAsFixed(exchangeRate >= 10 ? 0 : 4)} $recipientCurrency',
+                  ),
+                  const SizedBox(height: 6),
+                  _confirmRow(
+                    Icons.swap_horiz,
+                    'Montant converti',
+                    '${convertedAmount.toStringAsFixed(0)} $recipientCurrency',
+                  ),
+                ],
                 const SizedBox(height: 6),
                 _confirmRow(
                   Icons.money_off,
                   'Frais (${feePct.toStringAsFixed(1)}%)',
-                  '${fees.toStringAsFixed(0)} $currencie',
+                  isConverted && feesConverted != null
+                      ? '${feesConverted.toStringAsFixed(0)} $recipientCurrency'
+                      : '${fees.toStringAsFixed(0)} $currencie',
                 ),
                 const SizedBox(height: 6),
                 _confirmRow(
                   Icons.account_balance_wallet,
-                  'Montant reçu',
+                  isConverted ? 'Montant à recevoir' : 'Montant reçu',
                   '${received.toStringAsFixed(0)} $recipientCurrency',
                   highlight: true,
                 ),
