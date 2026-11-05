@@ -1551,6 +1551,15 @@ class _PixelInnovMobileZoneSendPageState
     final feePct = (_calcResult!['total_fee_pct'] as num?)?.toDouble() ?? 0;
     final recipientCurrency =
         _calcResult!['recipient_currency'] as String? ?? currencie;
+    final senderCurrency =
+        _calcResult!['sender_currency'] as String? ?? currencie;
+    final exchangeRate =
+        (_calcResult!['exchange_rate'] as num?)?.toDouble() ?? 1;
+    final convertedAmount =
+        (_calcResult!['converted_amount'] as num?)?.toDouble();
+    final feesConverted = (_calcResult!['fees_converted'] as num?)?.toDouble();
+    final isConverted =
+        (exchangeRate - 1).abs() > 0.000000001 && convertedAmount != null;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1561,13 +1570,27 @@ class _PixelInnovMobileZoneSendPageState
       ),
       child: Column(
         children: [
+          if (isConverted) ...[
+            _feeRow(
+              'Taux de change',
+              '1 $senderCurrency = ${exchangeRate.toStringAsFixed(exchangeRate >= 10 ? 0 : 4)} $recipientCurrency',
+            ),
+            const Divider(height: 12),
+            _feeRow(
+              'Montant converti',
+              '${convertedAmount.toStringAsFixed(0)} $recipientCurrency',
+            ),
+            const Divider(height: 12),
+          ],
           _feeRow(
             'Frais (${feePct.toStringAsFixed(1)}%)',
-            '${fees.toStringAsFixed(0)} $currencie',
+            isConverted && feesConverted != null
+                ? '- ${feesConverted.toStringAsFixed(0)} $recipientCurrency'
+                : '${fees.toStringAsFixed(0)} $currencie',
           ),
           const Divider(height: 12),
           _feeRow(
-            'Montant reçu',
+            isConverted ? 'Montant à recevoir' : 'Montant reçu',
             '${received.toStringAsFixed(0)} $recipientCurrency',
             highlight: true,
           ),
