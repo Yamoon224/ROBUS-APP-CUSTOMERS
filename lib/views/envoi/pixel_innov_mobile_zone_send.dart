@@ -1572,8 +1572,8 @@ class _PixelInnovMobileZoneSendPageState
         children: [
           if (isConverted) ...[
             _feeRow(
-              'Taux de change',
-              '1 $senderCurrency = ${exchangeRate.toStringAsFixed(exchangeRate >= 10 ? 0 : 4)} $recipientCurrency',
+              'Montant envoyé',
+              '${(double.tryParse(_amountCtrl.text.replaceAll(' ', '').replaceAll(',', '.')) ?? 0).toStringAsFixed(0)} $senderCurrency',
             ),
             const Divider(height: 12),
             _feeRow(
@@ -1581,19 +1581,28 @@ class _PixelInnovMobileZoneSendPageState
               '${convertedAmount.toStringAsFixed(0)} $recipientCurrency',
             ),
             const Divider(height: 12),
+            _feeRow(
+              'Montant à recevoir',
+              '${received.toStringAsFixed(0)} $recipientCurrency',
+              highlight: true,
+            ),
+            const Divider(height: 12),
+            _feeRow(
+              'Frais (${feePct.toStringAsFixed(1)}%)',
+              '${(feesConverted ?? fees).toStringAsFixed(0)} $recipientCurrency',
+            ),
+          ] else ...[
+            _feeRow(
+              'Frais (${feePct.toStringAsFixed(1)}%)',
+              '${fees.toStringAsFixed(0)} $currencie',
+            ),
+            const Divider(height: 12),
+            _feeRow(
+              'Montant reçu',
+              '${received.toStringAsFixed(0)} $recipientCurrency',
+              highlight: true,
+            ),
           ],
-          _feeRow(
-            'Frais (${feePct.toStringAsFixed(1)}%)',
-            isConverted && feesConverted != null
-                ? '- ${feesConverted.toStringAsFixed(0)} $recipientCurrency'
-                : '${fees.toStringAsFixed(0)} $currencie',
-          ),
-          const Divider(height: 12),
-          _feeRow(
-            isConverted ? 'Montant à recevoir' : 'Montant reçu',
-            '${received.toStringAsFixed(0)} $recipientCurrency',
-            highlight: true,
-          ),
         ],
       ),
     );
