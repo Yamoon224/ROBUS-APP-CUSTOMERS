@@ -2016,7 +2016,7 @@ class DatabaseHelper extends ChangeNotifier {
           print('data : ${data["error"]}');
         }
       } else {
-        if (data["success"] == true && data["pending_validation"] != true) {
+        if (data["success"] == true && data["access_token"] != null) {
           final userInfo = json.encode({
             "user": data["user"],
             'token': data["access_token"],
@@ -2124,7 +2124,7 @@ class DatabaseHelper extends ChangeNotifier {
           print('data : ${data["error"]}');
         }
       } else {
-        if (data["success"] == true && data["pending_validation"] != true) {
+        if (data["success"] == true && data["access_token"] != null) {
           final userInfo = json.encode({
             "user": data["user"],
             'token': data["access_token"],

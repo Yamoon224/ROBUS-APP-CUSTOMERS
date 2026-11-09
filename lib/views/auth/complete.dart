@@ -6,7 +6,6 @@ import 'package:robus/db/databaseHelper.dart';
 import 'package:robus/views/home.dart';
 import 'package:robus/widets/toast.dart';
 import '../../widets/response.dart';
-import 'pending_validation.dart';
 
 class CompletePage extends StatefulWidget {
   final String code;
@@ -55,14 +54,7 @@ class _CompletePageState extends State<CompletePage> {
         widget.code,
       );
 
-      if (data['success'] && data['pending_validation'] == true) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => PendingValidationPage(message: data['message']),
-          ),
-          (route) => false,
-        );
-      } else if (data['success']) {
+      if (data['success']) {
         Response().response(context, data, page: const HomePage());
       } else {
         Response().response(context, data, dialog: false);
