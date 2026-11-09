@@ -503,6 +503,47 @@ class _HomePageState extends State<HomePage>
     );
   }
 
+  Widget _buildKycGuideCard() {
+    const stepStyle = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: Colors.black87,
+      height: 1.5,
+    );
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('1. Cliquez sur les 3 traits à gauche', style: stepStyle),
+          const Text('2. Cliquez sur COORDONNEES KYC', style: stepStyle),
+          const Text('3. Renseignez les différents cases', style: stepStyle),
+          const Text('   - photo de profil', style: stepStyle),
+          const Text("   - Pièce d'identité recto", style: stepStyle),
+          const Text("   - Pièce d'identité en verso", style: stepStyle),
+          const Text('4. Cliquez sur ENVOYER', style: stepStyle),
+          const SizedBox(height: 10),
+          Text(
+            'NB: Votre compte sera activé dans un délai de 24H par la Banque, '
+            'une fois que vos coordonnées KYC renseignées sont bien lisibles et correctes.',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: Colors.brown.shade400,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildServiceItem({
     required BuildContext context,
     required int index,
@@ -2535,7 +2576,7 @@ class _HomePageState extends State<HomePage>
                           _buildMenuItem(
                             context,
                             icon: Icons.verified_user_outlined,
-                            title: 'Documents KYC',
+                            title: 'COORDONNEES KYC',
                             color: AppColors.marron,
                             onTap: () =>
                                 Helper.nextPage(context, const KYCPage()),
@@ -2797,6 +2838,9 @@ class _HomePageState extends State<HomePage>
                             children: [
                               const Solde(),
                               const SizedBox(height: 8),
+                              if (combineProvider.user != null &&
+                                  combineProvider.user['is_active'] == 0)
+                                _buildKycGuideCard(),
                             ],
                           ),
                         ),
