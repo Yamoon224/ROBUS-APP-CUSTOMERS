@@ -1120,44 +1120,6 @@ class _PixelInnovPaymentSourcePageState
                           highlight: true),
                     ],
                   ],
-                  // Lien SMS (Mobile Money uniquement)
-                  if (!isWallet &&
-                      smsLink != null &&
-                      smsLink.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    InkWell(
-                      onTap: () async => openPaymentLink(smsLink),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.orange.shade50,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                              color: Colors.orange.shade200),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.sms,
-                                color: Colors.orange.shade700,
-                                size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                  'Appuyer pour ouvrir le lien de validation SMS',
-                                  style: TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.orange.shade800,
-                                      fontWeight:
-                                          FontWeight.w500)),
-                            ),
-                            Icon(Icons.open_in_new,
-                                size: 16,
-                                color: Colors.orange.shade700),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
                   if (!isWallet)
                     Builder(builder: (_) {
                       final banner =
@@ -1184,9 +1146,15 @@ class _PixelInnovPaymentSourcePageState
               ),
               actions: [
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     pollTimer?.cancel();
                     Navigator.of(ctx).pop();
+                    if (smsLink != null && smsLink.isNotEmpty) {
+                      // Avec un lien de paiement : OK ouvre uniquement le lien
+                      await openPaymentLink(smsLink);
+                      return;
+                    }
+                    if (!mounted) return;
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(
                           builder: (_) => const HomePage()),

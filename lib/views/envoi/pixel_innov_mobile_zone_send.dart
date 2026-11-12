@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:robus/db/databaseHelper.dart';
+import 'package:robus/helpers/payment_link_helper.dart';
 import 'package:robus/helpers/pixel_confirm_helper.dart';
 import 'package:robus/providers/combine.dart';
 import 'package:robus/settings/color.dart';
@@ -147,17 +148,6 @@ class _PixelInnovMobileZoneSendPageState
         .trim();
     if (rawDialCode == null || rawDialCode.isEmpty) return '';
     return rawDialCode.startsWith('+') ? rawDialCode : '+$rawDialCode';
-  }
-
-  String get _recipientPhoneWithDialCode {
-    final localPhone = _recipientPhoneCtrl.text.trim();
-    final dialCode = _recipientDialCode;
-    if (dialCode.isEmpty || localPhone.isEmpty) return localPhone;
-
-    final dialDigits = dialCode.replaceAll(RegExp(r'\D'), '');
-    if (localPhone.startsWith(dialDigits)) return '+$localPhone';
-
-    return '$dialCode$localPhone';
   }
 
   @override
@@ -397,6 +387,7 @@ class _PixelInnovMobileZoneSendPageState
           recipientCurrency:
               result['recipient_currency'] as String? ??
               _calcResult?['recipient_currency'] as String?,
+          smsLink: result['sms_link']?.toString(),
         );
       } else {
         final errMsg = (result['message']?.toString().trim() ?? '').isNotEmpty
@@ -605,12 +596,16 @@ class _PixelInnovMobileZoneSendPageState
     double? fees,
     double? amountReceived,
     String? recipientCurrency,
+    String? smsLink,
   }) async {
     final currencie = Provider.of<CombineProvider>(
       context,
       listen: false,
     ).currencie;
     final receivedCurrency = recipientCurrency ?? currencie;
+
+    // Le lien de paiement (Wave, etc.) est ouvert au clic sur le bouton OK.
+    final hasLink = smsLink != null && smsLink.trim().isNotEmpty;
 
     await showDialog(
       context: context,
@@ -743,9 +738,15 @@ class _PixelInnovMobileZoneSendPageState
               ),
               actions: [
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     pollTimer?.cancel();
                     Navigator.of(ctx).pop();
+                    if (hasLink) {
+                      // Avec un lien de paiement : OK ouvre uniquement le lien
+                      await openPaymentLink(smsLink);
+                      return;
+                    }
+                    if (!mounted) return;
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(builder: (_) => const HomePage()),
                       (route) => false,

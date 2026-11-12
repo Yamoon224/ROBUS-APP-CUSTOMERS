@@ -13,7 +13,15 @@ Uri? normalizePaymentLink(String? link) {
 
 Future<bool> openPaymentLink(String? link) async {
   final uri = normalizePaymentLink(link);
-  if (uri == null || !await canLaunchUrl(uri)) return false;
+  if (uri == null) return false;
 
-  return launchUrl(uri, mode: LaunchMode.externalApplication);
+  // On ne conditionne pas à canLaunchUrl (faux négatif possible sur Android 11+).
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return true;
+  } catch (_) {}
+  try {
+    return await launchUrl(uri, mode: LaunchMode.platformDefault);
+  } catch (_) {
+    return false;
+  }
 }
