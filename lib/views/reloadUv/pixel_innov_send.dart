@@ -390,7 +390,7 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Appuyer pour ouvrir le lien de validation SMS',
+                                'Appuyer ici pour ouvrir le paiement (Wave / opérateur)',
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: Colors.orange.shade800,
@@ -435,9 +435,16 @@ class _PixelInnovSendPageState extends State<PixelInnovSendPage> {
               ),
               actions: [
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     pollTimer?.cancel();
                     Navigator.of(ctx).pop();
+                    // Wave, Orange Money… : le paiement se confirme dans l'application de l'opérateur.
+                    // OK ouvre ce lien (comme l'écran des transferts de zone), puis ramène à l'accueil
+                    // où l'opération apparaît « En cours » jusqu'à sa confirmation.
+                    if (smsLink != null && smsLink.trim().isNotEmpty) {
+                      await openPaymentLink(smsLink);
+                    }
+                    if (!mounted) return;
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(builder: (_) => const HomePage()),
                       (route) => false,
