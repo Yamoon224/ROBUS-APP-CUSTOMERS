@@ -117,11 +117,21 @@ class _PixelInnovPaymentSourcePageState
       ? 'Cash Out'
       : widget.service['operation_type']?.toString();
 
-  PixelConfirmInfo? get _confirmInfo => PixelConfirmHelper.getInfo(
-        _confirmProvider,
-        _confirmCountryIso2,
-        operationType: _confirmOperationType,
-      );
+  /// Wave n'utilise pas de code OTP.
+  bool get _isWaveDebit =>
+      (_debitOperatorName ?? '').toLowerCase().startsWith('wave');
+
+  /// Tant que l'opérateur à débiter n'est pas déterminé (alors que la liste est
+  /// proposée), aucune consigne OTP n'est affichée.
+  PixelConfirmInfo? get _confirmInfo {
+    if (_isWaveDebit) return null;
+    if (_debitOperators.isNotEmpty && _debitOperatorName == null) return null;
+    return PixelConfirmHelper.getInfo(
+      _confirmProvider,
+      _confirmCountryIso2,
+      operationType: _confirmOperationType,
+    );
+  }
 
   bool get _requiresOtp =>
       _paymentSource == 'mobile' && (_confirmInfo?.requiresAppOtp ?? false);
@@ -768,12 +778,14 @@ class _PixelInnovPaymentSourcePageState
           // Bannière OTP opérateur — uniquement pour Mobile Money
           if (!isWallet) ...[
             Builder(builder: (_) {
-              final banner = PixelConfirmHelper.buildFormBanner(
-                _confirmProvider,
-                _confirmCountryIso2,
-                context,
-                operationType: _confirmOperationType,
-              );
+              final banner = _confirmInfo == null
+                  ? const SizedBox.shrink()
+                  : PixelConfirmHelper.buildFormBanner(
+                      _confirmProvider,
+                      _confirmCountryIso2,
+                      context,
+                      operationType: _confirmOperationType,
+                    );
               return banner is SizedBox
                   ? const SizedBox.shrink()
                   : Padding(
