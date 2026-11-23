@@ -294,7 +294,17 @@ class PixelConfirmHelper {
   /// [provider] : valeur retournée par l'API (ex: "Orange Money", "MTN MoMo", "Wave")
   /// [countryIso2] : code pays (ex: "CI", "SN", "BF")
   /// [operationType] : "Cash In" ou "Cash Out"
+  /// Le code OTP Orange n'est plus utilisé : aucune consigne ni champ OTP n'est affiché.
   static PixelConfirmInfo? getInfo(
+    String? provider,
+    String? countryIso2, {
+    String? operationType,
+  }) {
+    final info = _getInfoRaw(provider, countryIso2, operationType: operationType);
+    return info?.type == PixelConfirmType.ussdOtp ? null : info;
+  }
+
+  static PixelConfirmInfo? _getInfoRaw(
     String? provider,
     String? countryIso2, {
     String? operationType,

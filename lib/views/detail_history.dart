@@ -448,7 +448,7 @@ class _DetailHistoryState extends State<DetailHistory> {
             widget.item.type == 'Depot' ||
             widget.item.type == 'Réequilibrage')) {
       amountText = '${widget.item.amountReceiver} ${widget.item.devise ?? ''}';
-      subTitle = widget.item.descbodyription ?? '';
+      subTitle = widget.item.description ?? '';
     } else if (isReceiver && (widget.item.type == 'Transfert international')) {
       amountText = '${widget.item.amountReceiver}';
       subTitle = widget.item.description ?? '';
