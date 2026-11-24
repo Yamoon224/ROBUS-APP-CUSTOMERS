@@ -34,14 +34,20 @@ class AppUpdateService {
       if (_promptShown) return;
       _promptShown = true;
 
-      if (info.immediateUpdateAllowed) {
-        // Écran de mise à jour plein écran géré par Google Play
-        await InAppUpdate.performImmediateUpdate();
-      } else if (info.flexibleUpdateAllowed) {
+      // Proposer la mise à jour à l'utilisateur avant de la lancer
+      if (!context.mounted) return;
+      final accepted = await _askUserToUpdate(context);
+      if (!accepted) return;
+
+      if (info.flexibleUpdateAllowed) {
+        // Téléchargement en arrière-plan, puis proposition de redémarrer
         final result = await InAppUpdate.startFlexibleUpdate();
         if (result == AppUpdateResult.success && context.mounted) {
           _showRestartSnack(context);
         }
+      } else if (info.immediateUpdateAllowed) {
+        // Écran de mise à jour plein écran géré par Google Play
+        await InAppUpdate.performImmediateUpdate();
       }
     } catch (e) {
       // Échec silencieux : app non installée depuis le Play Store, hors-ligne, etc.
@@ -49,6 +55,30 @@ class AppUpdateService {
     } finally {
       _checking = false;
     }
+  }
+
+  static Future<bool> _askUserToUpdate(BuildContext context) async {
+    final res = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mise à jour disponible'),
+        content: const Text(
+          "Une nouvelle version de l'application est disponible sur le Play Store. "
+          'Voulez-vous la mettre à jour maintenant ?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Plus tard'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Mettre à jour'),
+          ),
+        ],
+      ),
+    );
+    return res ?? false;
   }
 
   static void _showRestartSnack(BuildContext context) {

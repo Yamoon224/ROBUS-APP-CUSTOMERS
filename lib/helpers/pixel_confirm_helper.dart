@@ -300,8 +300,8 @@ class PixelConfirmHelper {
     String? countryIso2, {
     String? operationType,
   }) {
-    final info = _getInfoRaw(provider, countryIso2, operationType: operationType);
-    return info?.type == PixelConfirmType.ussdOtp ? null : info;
+    // Les services ussdOtp (ex. Orange CI) doivent rester visibles : bandeau USSD + champ om_otp requis par Pixel.
+    return _getInfoRaw(provider, countryIso2, operationType: operationType);
   }
 
   static PixelConfirmInfo? _getInfoRaw(

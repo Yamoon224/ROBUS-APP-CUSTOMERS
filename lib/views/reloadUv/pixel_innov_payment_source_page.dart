@@ -828,6 +828,31 @@ class _PixelInnovPaymentSourcePageState
               ),
             if (_requiresOtp) ...[
               const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.deepOrange.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: Colors.deepOrange.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.dialpad,
+                        size: 18, color: Colors.deepOrange),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _confirmInfo?.instruction ?? '',
+                        style: const TextStyle(fontSize: 12.5, height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
               _fieldLabel(
                   'Code OTP (${_confirmInfo?.ussdCode ?? ''}) :', colorScheme),
               const SizedBox(height: 8),

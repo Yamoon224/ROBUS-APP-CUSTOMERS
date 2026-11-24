@@ -30,7 +30,7 @@ android {
         applicationId = "com.carrementweb.robus" + (System.getenv("ROBUS_APP_ID_SUFFIX") ?: "")
         minSdk = flutter.minSdkVersion 
         targetSdk = 36
-        versionCode = 31
+        versionCode = 32
         versionName = "1.0.0" 
         multiDexEnabled = true
         
