@@ -14,6 +14,7 @@ import 'package:robus/constant.dart';
 
 // Database & Providers
 import 'package:robus/db/databaseHelper.dart';
+import 'package:robus/helpers/http_guard.dart' show appNavigatorKey;
 import 'package:robus/providers/combine.dart';
 import 'package:robus/services/app_state_manager.dart';
 import 'package:robus/services/pusher_manager.dart';
@@ -68,6 +69,7 @@ class MyApp extends StatelessWidget {
       overlayColor: Colors.black.withOpacity(0.4),
       overlayWidget: _buildLoaderOverlay(),
       child: MaterialApp(
+        navigatorKey: appNavigatorKey,
         title: appTitle,
         debugShowCheckedModeBanner: false,
         theme: _buildAppTheme(),
