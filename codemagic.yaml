@@ -11,11 +11,11 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
-      ios_signing:
-        # Codemagic génère ou récupère le certificat de distribution et le profil
-        # de provisionnement App Store pour cet identifiant de bundle.
-        distribution_type: app_store
-        bundle_identifier: com.carrementweb.robus
+      groups:
+        # Groupe contenant la variable secrète CERTIFICATE_PRIVATE_KEY (voir le bas du fichier).
+        - robus_ios_signing
+      vars:
+        BUNDLE_ID: com.carrementweb.robus
     triggering:
       events:
         - push
@@ -31,8 +31,22 @@ workflows:
         script: |
           flutter pub get
 
-      - name: Appliquer les profils de signature au projet Xcode
+      - name: Préparer le trousseau de signature
         script: |
+          keychain initialize
+
+      - name: Récupérer ou créer le certificat et le profil App Store
+        script: |
+          # Utilise la clé API App Store Connect de l'intégration. Crée le profil
+          # (et le certificat de distribution si besoin) s'ils n'existent pas encore.
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --platform IOS \
+            --type IOS_APP_STORE \
+            --create
+
+      - name: Installer les certificats et appliquer les profils
+        script: |
+          keychain add-certificates
           xcode-project use-profiles
 
       - name: Construire l'IPA
@@ -60,3 +74,10 @@ workflows:
       #   notify:
       #     success: true
       #     failure: true
+
+# Variable à créer dans le groupe "robus_ios_signing" (cocher "Secure") :
+#   CERTIFICATE_PRIVATE_KEY   clé privée RSA utilisée pour créer le certificat de distribution.
+#                             La générer une seule fois (PowerShell ou Git Bash) :
+#                               ssh-keygen -t rsa -b 2048 -m PEM -f robus_ios_cert_key -q -N ""
+#                             puis coller TOUT le contenu du fichier robus_ios_cert_key (clé privée,
+#                             lignes BEGIN et END comprises). Ne jamais le commiter.

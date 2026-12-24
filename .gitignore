@@ -49,3 +49,4 @@ app.*.map.json
 /*.jks
 /*.keystore
 /*.pem
+/robus_ios_cert_key*
