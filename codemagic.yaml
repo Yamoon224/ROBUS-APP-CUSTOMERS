@@ -3,19 +3,20 @@ workflows:
     name: ROBUS Customers - iOS (IPA)
     instance_type: mac_mini_m2
     max_build_duration: 60
-    integrations:
-      # Nom de la clé API App Store Connect enregistrée dans Codemagic
-      # (Teams > Integrations > App Store Connect). Adapter si le nom est différent.
-      app_store_connect: codemagic
+    # Intégration App Store Connect : désactivée tant que son nom exact n'est pas connu.
+    # Pour l'envoi automatique vers App Store Connect, décommenter ce bloc (en mettant le nom
+    # exact de l'intégration, visible dans Codemagic > Integrations) et le bloc "publishing".
+    # integrations:
+    #   app_store_connect: NOM_DE_L_INTEGRATION
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
-      groups:
-        # Groupe contenant la variable secrète CERTIFICATE_PRIVATE_KEY (voir le bas du fichier).
-        - robus_ios_signing
-      vars:
-        BUNDLE_ID: com.carrementweb.robus
+      ios_signing:
+        # Utilise le certificat de distribution et le profil App Store déjà enregistrés
+        # dans Codemagic (Code signing identities) pour cet identifiant de bundle.
+        distribution_type: app_store
+        bundle_identifier: com.carrementweb.robus
     triggering:
       events:
         - push
@@ -31,22 +32,8 @@ workflows:
         script: |
           flutter pub get
 
-      - name: Préparer le trousseau de signature
+      - name: Appliquer les profils de signature au projet Xcode
         script: |
-          keychain initialize
-
-      - name: Récupérer ou créer le certificat et le profil App Store
-        script: |
-          # Utilise la clé API App Store Connect de l'intégration. Crée le profil
-          # (et le certificat de distribution si besoin) s'ils n'existent pas encore.
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --platform IOS \
-            --type IOS_APP_STORE \
-            --create
-
-      - name: Installer les certificats et appliquer les profils
-        script: |
-          keychain add-certificates
           xcode-project use-profiles
 
       - name: Construire l'IPA
@@ -62,22 +49,17 @@ workflows:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
       - flutter_drive.log
-    publishing:
-      # Envoi de l'IPA vers App Store Connect (l'app doit déjà y exister avec ce bundle id).
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: false
-      # Pour recevoir un e-mail à la fin du build, décommenter et renseigner l'adresse :
-      # email:
-      #   recipients:
-      #     - votre-adresse@exemple.com
-      #   notify:
-      #     success: true
-      #     failure: true
-
-# Variable à créer dans le groupe "robus_ios_signing" (cocher "Secure") :
-#   CERTIFICATE_PRIVATE_KEY   clé privée RSA utilisée pour créer le certificat de distribution.
-#                             La générer une seule fois (PowerShell ou Git Bash) :
-#                               ssh-keygen -t rsa -b 2048 -m PEM -f robus_ios_cert_key -q -N ""
-#                             puis coller TOUT le contenu du fichier robus_ios_cert_key (clé privée,
-#                             lignes BEGIN et END comprises). Ne jamais le commiter.
+    # Envoi automatique de l'IPA vers App Store Connect (nécessite l'intégration ci-dessus) :
+    # publishing:
+    #   app_store_connect:
+    #     auth: integration
+    #     submit_to_testflight: false
+    #
+    # Pour recevoir un e-mail à la fin du build :
+    # publishing:
+    #   email:
+    #     recipients:
+    #       - votre-adresse@exemple.com
+    #     notify:
+    #       success: true
+    #       failure: true
