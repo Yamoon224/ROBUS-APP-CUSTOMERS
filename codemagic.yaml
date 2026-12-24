@@ -1,15 +1,21 @@
 workflows:
-  android-release:
-    name: ROBUS Customers - Android (AAB + APK)
+  ios-release:
+    name: ROBUS Customers - iOS (IPA)
     instance_type: mac_mini_m2
     max_build_duration: 60
+    integrations:
+      # Nom de la clé API App Store Connect enregistrée dans Codemagic
+      # (Teams > Integrations > App Store Connect). Adapter si le nom est différent.
+      app_store_connect: codemagic
     environment:
       flutter: stable
-      java: 17
-      groups:
-        # Groupe de variables à créer dans Codemagic (Teams > Global variables and secrets),
-        # voir la liste des variables en bas de ce fichier.
-        - robus_android_signing
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        # Codemagic génère ou récupère le certificat de distribution et le profil
+        # de provisionnement App Store pour cet identifiant de bundle.
+        distribution_type: app_store
+        bundle_identifier: com.carrementweb.robusUndersDistributor
     triggering:
       events:
         - push
@@ -19,51 +25,38 @@ workflows:
       cancel_previous_builds: true
     cache:
       cache_paths:
-        - $HOME/.gradle/caches
-        - $HOME/.pub-cache
+        - $HOME/Library/Caches/CocoaPods
     scripts:
       - name: Récupérer les dépendances Flutter
         script: |
           flutter pub get
 
-      - name: Analyser le code
+      - name: Appliquer les profils de signature au projet Xcode
         script: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings
+          xcode-project use-profiles
 
-      - name: Créer le fichier de signature android/key.properties
+      - name: Construire l'IPA
         script: |
-          # Le keystore est décodé depuis la variable secrète ANDROID_KEYSTORE_BASE64.
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$CM_BUILD_DIR/android/upload-keystore.jks"
-          cat > "$CM_BUILD_DIR/android/key.properties" <<EOF
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyPassword=$ANDROID_KEY_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=upload-keystore.jks
-          EOF
-
-      - name: Construire l'AAB (Play Store)
-        script: |
-          flutter build appbundle --release
-
-      - name: Construire l'APK (installation directe)
-        script: |
-          flutter build apk --release
+          # Le Podfile est généré par Flutter s'il est absent, puis pod install est lancé par la commande.
+          # Le numéro de build est le compteur Codemagic : il doit rester supérieur
+          # à ceux déjà envoyés sur App Store Connect.
+          flutter build ipa --release \
+            --build-name=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/') \
+            --build-number=$PROJECT_BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
     artifacts:
-      - build/app/outputs/bundle/release/*.aab
-      - build/app/outputs/flutter-apk/*.apk
-      - build/app/outputs/mapping/release/mapping.txt
-    # Pour recevoir un e-mail à la fin du build, décommenter et renseigner l'adresse :
-    # publishing:
-    #   email:
-    #     recipients:
-    #       - votre-adresse@exemple.com
-    #     notify:
-    #       success: true
-    #       failure: true
-
-# Variables à créer dans le groupe "robus_android_signing" (cocher "Secure") :
-#   ANDROID_KEYSTORE_BASE64   contenu du fichier .jks encodé en base64
-#                             (Windows PowerShell : [Convert]::ToBase64String([IO.File]::ReadAllBytes("robus-upload-key.jks")))
-#   ANDROID_KEYSTORE_PASSWORD mot de passe du keystore (storePassword)
-#   ANDROID_KEY_PASSWORD      mot de passe de la clé (keyPassword)
-#   ANDROID_KEY_ALIAS         alias de la clé (keyAlias)
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      # Envoi de l'IPA vers App Store Connect (l'app doit déjà y exister avec ce bundle id).
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+      # Pour recevoir un e-mail à la fin du build, décommenter et renseigner l'adresse :
+      # email:
+      #   recipients:
+      #     - votre-adresse@exemple.com
+      #   notify:
+      #     success: true
+      #     failure: true
