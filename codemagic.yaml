@@ -15,7 +15,7 @@ workflows:
         # Codemagic génère ou récupère le certificat de distribution et le profil
         # de provisionnement App Store pour cet identifiant de bundle.
         distribution_type: app_store
-        bundle_identifier: com.carrementweb.robusUndersDistributor
+        bundle_identifier: com.carrementweb.robus
     triggering:
       events:
         - push
