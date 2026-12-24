@@ -9,7 +9,7 @@ workflows:
     # integrations:
     #   app_store_connect: NOM_DE_L_INTEGRATION
     environment:
-      flutter: stable
+      flutter: 3.41.7  # même version qu'en local ; "stable" récent casse infinite_scroll_pagination 4.1.0
       xcode: latest
       cocoapods: default
       ios_signing:
