@@ -1,0 +1,69 @@
+workflows:
+  android-release:
+    name: ROBUS Customers - Android (AAB + APK)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      java: 17
+      groups:
+        # Groupe de variables à créer dans Codemagic (Teams > Global variables and secrets),
+        # voir la liste des variables en bas de ce fichier.
+        - robus_android_signing
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.pub-cache
+    scripts:
+      - name: Récupérer les dépendances Flutter
+        script: |
+          flutter pub get
+
+      - name: Analyser le code
+        script: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Créer le fichier de signature android/key.properties
+        script: |
+          # Le keystore est décodé depuis la variable secrète ANDROID_KEYSTORE_BASE64.
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$CM_BUILD_DIR/android/upload-keystore.jks"
+          cat > "$CM_BUILD_DIR/android/key.properties" <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+
+      - name: Construire l'AAB (Play Store)
+        script: |
+          flutter build appbundle --release
+
+      - name: Construire l'APK (installation directe)
+        script: |
+          flutter build apk --release
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/mapping/release/mapping.txt
+    # Pour recevoir un e-mail à la fin du build, décommenter et renseigner l'adresse :
+    # publishing:
+    #   email:
+    #     recipients:
+    #       - votre-adresse@exemple.com
+    #     notify:
+    #       success: true
+    #       failure: true
+
+# Variables à créer dans le groupe "robus_android_signing" (cocher "Secure") :
+#   ANDROID_KEYSTORE_BASE64   contenu du fichier .jks encodé en base64
+#                             (Windows PowerShell : [Convert]::ToBase64String([IO.File]::ReadAllBytes("robus-upload-key.jks")))
+#   ANDROID_KEYSTORE_PASSWORD mot de passe du keystore (storePassword)
+#   ANDROID_KEY_PASSWORD      mot de passe de la clé (keyPassword)
+#   ANDROID_KEY_ALIAS         alias de la clé (keyAlias)
