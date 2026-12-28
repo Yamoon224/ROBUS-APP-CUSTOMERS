@@ -3,11 +3,10 @@ workflows:
     name: ROBUS Customers - iOS (IPA)
     instance_type: mac_mini_m2
     max_build_duration: 60
-    # Intégration App Store Connect : désactivée tant que son nom exact n'est pas connu.
-    # Pour l'envoi automatique vers App Store Connect, décommenter ce bloc (en mettant le nom
-    # exact de l'intégration, visible dans Codemagic > Integrations) et le bloc "publishing".
-    # integrations:
-    #   app_store_connect: NOM_DE_L_INTEGRATION
+    # Intégration App Store Connect : nom de la clé API enregistrée dans Codemagic
+    # (Settings > Integrations > Developer Portal > Manage keys).
+    integrations:
+      app_store_connect: Keita_Fraya
     environment:
       flutter: 3.41.7  # même version qu'en local ; "stable" récent casse infinite_scroll_pagination 4.1.0
       xcode: latest
@@ -49,17 +48,18 @@ workflows:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
       - flutter_drive.log
-    # Envoi automatique de l'IPA vers App Store Connect (nécessite l'intégration ci-dessus) :
-    # publishing:
-    #   app_store_connect:
-    #     auth: integration
-    #     submit_to_testflight: false
-    #
-    # Pour recevoir un e-mail à la fin du build :
-    # publishing:
-    #   email:
-    #     recipients:
-    #       - votre-adresse@exemple.com
-    #     notify:
-    #       success: true
-    #       failure: true
+    # Envoi automatique de l'IPA vers App Store Connect (nécessite l'intégration ci-dessus).
+    # L'IPA apparaît dans TestFlight après traitement par Apple ; la soumission à la revue App Store
+    # se fait ensuite depuis App Store Connect (fiche, captures, version).
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+      # Pour recevoir aussi un e-mail à la fin du build, ajouter sous "publishing" :
+      # email:
+      #   recipients:
+      #     - votre-adresse@exemple.com
+      #   notify:
+      #     success: true
+      #     failure: true
