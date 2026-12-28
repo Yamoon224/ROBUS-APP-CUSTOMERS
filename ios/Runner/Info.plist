@@ -45,5 +45,13 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Robus utilise l'appareil photo pour prendre en photo votre pièce d'identité (vérification KYC) et vos justificatifs de paiement, et pour scanner des codes QR.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Robus accède à vos contacts pour vous permettre de choisir facilement le destinataire d'un transfert d'argent ou d'une recharge, sans saisir son numéro.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Robus accède à votre photothèque pour que vous puissiez joindre une photo de pièce d'identité ou un justificatif de paiement.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Robus utilise Face ID pour vous connecter rapidement et en toute sécurité à votre compte.</string>
 </dict>
 </plist>
